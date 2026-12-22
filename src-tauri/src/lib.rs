@@ -27,7 +27,7 @@ mod wealth;
 use serde::Serialize;
 
 /// Said to the sites asked: this version, and the project it comes from.
-pub const USER_AGENT: &str = concat!("LazyPoe2-Cacador/", env!("CARGO_PKG_VERSION"), " (fork of github.com/andyanthoine/LazyPoe2)");
+pub const USER_AGENT: &str = concat!("Garimpo/", env!("CARGO_PKG_VERSION"), " (fork of github.com/andyanthoine/LazyPoe2)");
 
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::ShortcutState;
@@ -365,7 +365,7 @@ pub fn run() {
             // The live searches' TLS (hunter.rs).
             #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
-            log::line(format!("LazyPoe2 {} started.", handle.package_info().version));
+            log::line(format!("Garimpo {} started.", handle.package_info().version));
             crash::install(&handle);
             tray::create(app)?;
             // Loaded here unless a window already asked for them (see SettingsState).

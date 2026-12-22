@@ -1,19 +1,18 @@
 import { expect, it } from "vitest";
 import titleBar from "./components/TitleBar.vue?raw";
+import sideNav from "./components/SideNav.vue?raw";
 import mainView from "./views/MainView.vue?raw";
 
 // No component mount harness exists, so this checks the wiring in the sources.
-it("Wealth and Notepad are left through the title bar's back arrow", () => {
-  expect(titleBar).toContain("backOpen?: boolean");
+it("the title bar's back arrow only returns to the overlay that opened the options or help", () => {
   expect(titleBar).toMatch(/v-if="backOpen"[\s\S]*?:aria-label="t\('Back'\)"[\s\S]*?@click="\$emit\('back'\)"/);
-  // The back arrow comes before Help.
-  expect(titleBar.indexOf('v-if="backOpen"')).toBeLessThan(titleBar.indexOf('class="help"'));
-  expect(mainView).toContain(':back-open="anyTool"');
-  expect(mainView).toContain('@back="wealthOpen = false; notepadOpen = false; tool = \'\'"');
-  expect(mainView).toContain('const anyTool = computed(() => wealthOpen.value || notepadOpen.value || !!tool.value);');
-  // The content buttons only show when none of these views is open, and no longer turn into "Back".
-  expect(mainView).toMatch(/<template v-if="!anyTool">\s*<button class="wealth-access"[\s\S]*?<button class="wealth-access"[\s\S]*?<\/template>/);
-  expect(mainView).not.toMatch(/wealth-access[^\n]*t\("Back"\)/);
+  expect(mainView).toContain(':back-open="!!openedFrom?.fromOverlay && (optionsOpen || helpOpen)"');
+  expect(mainView).toContain('@back="optionsOpen = helpOpen = false"');
+  // Choosing a view in the menu stays in the main window.
+  expect(mainView).toMatch(/function go\(to: Place\) \{\s*openedFrom\.value = null;/);
+});
+it("every view of the menu is reachable", () => {
+  for (const place of ["home", "hunter", "market", "profit", "item", "wealth", "notepad", "help", "options"]) expect(sideNav).toContain(`{ id: "${place}"`);
   // The notepad hotkey still opens it.
   expect(mainView).toContain('listen("open-notepad", openNotepad)');
 });

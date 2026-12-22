@@ -45,7 +45,7 @@ export function marketRows(currency: CurrencyPrices | null, uniques: UniqueSnaps
   return rows;
 }
 
-export type MarketKind = "all" | "unique" | "currency";
+export type MarketKind = "all" | "followed" | "unique" | "currency";
 export type MarketTrend = "all" | "up" | "down";
 export type MarketSort = "price" | "change" | "activity" | "name";
 export interface MarketFilter {
@@ -62,11 +62,38 @@ export interface MarketFilter {
 /** Smaller moves are noise. */
 export const MOVE = 5;
 
-export function filterRows(rows: MarketRow[], f: MarketFilter): MarketRow[] {
+/** An item followed, with its price in Exalted Orbs when it was added. */
+export interface FollowedItem {
+  name: string;
+  base: string;
+  exalted: number;
+  since: number;
+}
+export const isSame = (a: { name: string; base: string }, b: { name: string; base: string }) => a.name === b.name && a.base === b.base;
+
+/** The items followed, with or without it. */
+export const toggleFollowed = (list: FollowedItem[], r: MarketRow, now: number): FollowedItem[] =>
+  list.some((x) => isSame(x, r)) ? list.filter((x) => !isSame(x, r)) : [...list, { name: r.name, base: r.base, exalted: r.exalted, since: now }];
+
+/** Each item followed, its row in the market (none: not priced now) and its move since it was added, in %. */
+export function followedRows(rows: MarketRow[], list: FollowedItem[]): { item: FollowedItem; row?: MarketRow; since?: number }[] {
+  return list.map((item) => {
+    const row = rows.find((r) => isSame(r, item));
+    return { item, row, since: row && item.exalted > 0 ? (row.exalted / item.exalted - 1) * 100 : undefined };
+  });
+}
+
+/** Fewer copies on sale or fewer days known: the week's change is mostly noise (+16000%). */
+const STEADY = { listings: 20, days: 5 };
+/** The biggest moves of the week: prices that mean something, from `min` Exalted Orbs up. */
+export const movers = (rows: MarketRow[], trend: "up" | "down", min: number, count: number) =>
+  filterRows(rows.filter((r) => (r.listings ?? Infinity) >= STEADY.listings && r.days.filter((d) => d !== null).length >= STEADY.days), { text: "", kind: "all", trend, min, solid: true, sort: "change" }).slice(0, count);
+
+export function filterRows(rows: MarketRow[], f: MarketFilter, followed: FollowedItem[] = []): MarketRow[] {
   const words = f.text.toLowerCase().split(/\s+/).filter(Boolean);
   const kept = rows.filter(
     (r) =>
-      (f.kind === "all" || (f.kind === "unique") === !!r.base) &&
+      (f.kind === "all" || (f.kind === "followed" ? followed.some((x) => isSame(x, r)) : (f.kind === "unique") === !!r.base)) &&
       (f.trend === "all" || (r.change !== undefined && (f.trend === "up" ? r.change >= MOVE : r.change <= -MOVE))) &&
       r.exalted >= (f.min || 0) &&
       !(f.solid && r.shaky) &&
@@ -91,6 +118,9 @@ export function sparkline(days: (number | null)[]): string {
   const span = Math.max(...points.map((p) => p.v)) - lo || 1;
   return points.map((p, k) => `${k ? "L" : "M"}${((p.i / Math.max(days.length - 1, 1)) * 60).toFixed(1)} ${(18 - ((p.v - lo) / span) * 16).toFixed(1)}`).join(" ");
 }
+
+export const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)}%`;
+export const tone = (v: number | undefined) => (v === undefined ? "" : v >= MOVE ? "good" : v <= -MOVE ? "bad" : "dim");
 
 /** "1.2 div" from one divine up, "35 ex" under it. */
 export function shortPrice(exalted: number, divine: number | undefined, format: (v: number) => string): string {

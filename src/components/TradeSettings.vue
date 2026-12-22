@@ -103,7 +103,7 @@ onUnmounted(() => unlisten?.());
         <option :value="20">{{ t("The 20 cheapest") }}</option>
       </select>
     </div>
-    <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: LazyPoe2 keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
+    <p class="help">{{ t("Each price check is one search on the trade site, plus one request per 10 prices. The site limits how many it accepts: Garimpo keeps within its limits and says when to wait. For more, open the search on the trade site.") }}</p>
 
     <p class="name next">{{ t("Rows ticked at first") }}</p>
     <label class="check">
@@ -198,15 +198,15 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .trade-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.name { color: #e8e2d0; margin: 0.3rem 0; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
+.name { color: #eaf0ea; margin: 0.3rem 0; }
 .next { margin-top: 0.8rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.25rem 0; }
+.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c0cdca; margin: 0.25rem 0; }
 .slider { display: grid; grid-template-columns: 4rem 1fr 6rem; align-items: center; gap: 0.6rem; max-width: 32rem; margin: 0.3rem 0 0 1.6rem; }
-.slider input { accent-color: #2fd6a6; }
-.value { color: #c9c2ad; text-align: right; }
+.slider input { accent-color: #6fd08c; }
+.value { color: #c0cdca; text-align: right; }
 .row { display: flex; align-items: center; gap: 0.8rem; }
-.count { width: 3.5rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit; }
-select { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.count { width: 3.5rem; background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit; }
+select { background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; }
+.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
 </style>

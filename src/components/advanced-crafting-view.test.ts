@@ -173,7 +173,7 @@ it("instils an amulet: by effect, by emotions, replaced, then undone", async () 
   const picker = () => root.all("div", "instil")[0]!;
   const extras = () => root.all("div", "side")[0]!.all("li", "extra").map((x) => [x.all("span", "line")[0]!.text, x.hasClass("changed")]);
   expect(extras()).toEqual([["Allocates Something New", false]]);
-  expect(picker().all("div", "now")[0]!.text).toContain("Not in LazyPoe2's data");
+  expect(picker().all("div", "now")[0]!.text).toContain("Not in Garimpo's data");
   // Envy, Suffering, Isolation: Cataclysm; the other way round, it is offered as another order.
   const place = (name: string) => click(picker().all("button", "emotion").find((b) => b.text.startsWith(name))!);
   for (const name of ["Concentrated Liquid Isolation", "Concentrated Liquid Suffering", "Liquid Envy"]) await place(name);

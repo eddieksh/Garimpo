@@ -221,9 +221,9 @@ onBeforeUnmount(() => {
   z-index: 1000;
   max-width: min(46em, calc(100vw - 16px));
   padding: 0.45em 0.65em;
-  background: #1b1713;
-  color: #e8e2d0;
-  border: 1px solid #6b604c;
+  background: #142124;
+  color: #eaf0ea;
+  border: 1px solid #46626a;
   border-radius: 5px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
   line-height: 1.4;
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
   column-gap: 1.5em;
 }
 .app-tooltip > div { break-inside: avoid; }
-.dim { color: #7d725d; }
+.dim { color: #7a8f92; }
 .highlight {
   color: #e3b457;
   font-weight: 600;

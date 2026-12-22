@@ -50,9 +50,9 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.league { border: 1px solid #4a4234; border-radius: 6px; background: #1e1a15; padding: 0.5rem 0.7rem; margin-bottom: 0.8rem; }
+.league { border: 1px solid #365057; border-radius: 6px; background: #17262a; padding: 0.5rem 0.7rem; margin-bottom: 0.8rem; }
 .row { display: flex; align-items: center; gap: 0.8rem; }
-.name { color: #d8b36a; font-size: 1.1rem; }
-select { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.3rem 0 0; }
+.name { color: #f2b84b; font-size: 1.1rem; }
+select { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; }
+.help { color: #84989a; font-size: 0.85em; margin: 0.3rem 0 0; }
 </style>

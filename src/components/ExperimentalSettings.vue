@@ -51,7 +51,7 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Read the screen ({key})", { key: settings.shortcuts.screenRead?.label || t("Not set") }) }}</span>
         <span class="help">{{
           t(
-            "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you press a key, click or scroll (10 seconds at most). LazyPoe2 reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.",
+            "For what can't be copied. On the Well of Souls: the tier of each option, for the last item you checked. On the Runeshape tome: the price of each rune beside its line, until you press a key, click or scroll (10 seconds at most). Garimpo reads the screen with Windows' text recognition only when you press the key, and sends nothing to the game. Turned off, the key goes back to the game.",
           )
         }}</span>
       </span>
@@ -65,7 +65,7 @@ onUnmounted(() => unlisten?.());
           <input
             type="color"
             class="color"
-            :value="settings.screenReadBestColor || '#2fd6a6'"
+            :value="settings.screenReadBestColor || '#6fd08c'"
             :disabled="!settings.screenRead || !settings.screenReadBest"
             :title="t('Colour of the highlight')"
             @click.stop
@@ -79,19 +79,19 @@ onUnmounted(() => unlisten?.());
 
 <style scoped>
 .experimental { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
 .badge {
   font-size: 0.65em; vertical-align: middle; padding: 0.05em 0.45em; border-radius: 3px;
-  color: #14110e; background: #e0a84a; text-transform: uppercase; letter-spacing: 0.05em;
+  color: #101c1f; background: #e0a84a; text-transform: uppercase; letter-spacing: 0.05em;
 }
 .check + .check { margin-top: 0.6rem; }
 .check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; }
 .check input { margin-top: 0.25rem; }
 .check.sub { margin-left: 1.6rem; }
-.interval { margin: 0.4rem 0 0 3.2rem; color: #e8e2d0; }
-.interval input { width: 4.5em; margin: 0 0.3em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; }
-.color { width: 2.2em; height: 1.4em; margin-left: 0.4em; padding: 0; border: 1px solid #3a342a; background: none; vertical-align: middle; cursor: pointer; }
+.interval { margin: 0.4rem 0 0 3.2rem; color: #eaf0ea; }
+.interval input { width: 4.5em; margin: 0 0.3em; background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.1rem 0.3rem; }
+.color { width: 2.2em; height: 1.4em; margin-left: 0.4em; padding: 0; border: 1px solid #2b3d42; background: none; vertical-align: middle; cursor: pointer; }
 .check.off { opacity: 0.5; cursor: default; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; max-width: 42rem; }
+.name { display: block; color: #eaf0ea; }
+.help { display: block; color: #84989a; font-size: 0.85em; max-width: 42rem; }
 </style>

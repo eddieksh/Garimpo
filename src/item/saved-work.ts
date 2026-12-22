@@ -1,6 +1,6 @@
 // Crafts and trades saved by the user: what goes in the file, and how it is read back. The app keeps
 // them in saved.json (src-tauri/src/saved.rs). Reading never trusts the file: it may be damaged, or
-// from a version of LazyPoe2, the game or the trade site that had other methods and filters. What
+// from a version of Garimpo, the game or the trade site that had other methods and filters. What
 // can still be used opens, and each thing left out or changed is said.
 
 import { craftContext, craftMethods, type CraftMethod } from "./craft-catalogue";
@@ -73,7 +73,7 @@ const isBoolean = (x: unknown) => typeof x === "boolean";
 
 /** Said once, before anything else. */
 const newer = (version: unknown): Problem[] =>
-  isNumber(version) && version > SAVED_VERSION ? [{ text: say("Saved by a newer LazyPoe2: what this version doesn't know is left out.") }] : [];
+  isNumber(version) && version > SAVED_VERSION ? [{ text: say("Saved by a newer Garimpo: what this version doesn't know is left out.") }] : [];
 
 /** The list's row of an entry: a damaged one keeps its name, so it can be told and deleted. */
 export function readEntry(x: unknown): SavedEntry | undefined {
@@ -95,7 +95,7 @@ export const itemLabel = (item: ParsedItem) => [item.name, item.baseLabel ?? ite
 export function packCraft(session: CraftSession, draft: CraftDraft): unknown {
   return JSON.parse(JSON.stringify({
     start: session.start,
-    // The method by its name: what it does is read again from LazyPoe2's own data.
+    // The method by its name: what it does is read again from Garimpo's own data.
     steps: session.steps.map((s) => ({ ...s, method: s.method.name })),
     draft,
   }));
@@ -197,14 +197,14 @@ export function openCraft(data: unknown, version: unknown, modData: ModData): { 
     steps.push({ method: known.get(s.method) ?? gone, omens, materials: readMaterials(s.materials), log, state });
   }
   if (lost) problems.push({ text: say("{n} modifiers of the item can't be read: they are left out."), vars: { n: lost } });
-  if (unknown.size) problems.push({ text: say("No longer among LazyPoe2's methods: {names}. The steps already done with them are kept as saved."), vars: { names: [...unknown].join(", ") } });
+  if (unknown.size) problems.push({ text: say("No longer among Garimpo's methods: {names}. The steps already done with them are kept as saved."), vars: { names: [...unknown].join(", ") } });
 
   const draft = raw(source.draft);
   const now = steps[steps.length - 1]?.state ?? start;
   // What was prepared belongs to the last step saved.
   const whole = from + steps.length === saved.length;
   const method = whole && isText(draft.method) && known.has(draft.method) ? draft.method : null;
-  if (whole && isText(draft.method) && !method) problems.push({ text: say("The method being prepared, {name}, is no longer in LazyPoe2."), vars: { name: draft.method } });
+  if (whole && isText(draft.method) && !method) problems.push({ text: say("The method being prepared, {name}, is no longer in Garimpo."), vars: { name: draft.method } });
   return {
     session: { start, steps },
     draft: {

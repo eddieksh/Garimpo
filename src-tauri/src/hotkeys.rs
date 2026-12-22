@@ -2,7 +2,7 @@
 //! plugin) and mouse buttons (low-level mouse hook). The crafting shortcuts are only
 //! active while the game (or the overlay) is in front, and keep their key from other apps
 //! then: one press makes one action in the game (the item copy), never two.
-//! "Open the LazyPoe2 window" acts nowhere in the game, so its key is only watched, never
+//! "Open the Garimpo window" acts nowhere in the game, so its key is only watched, never
 //! reserved: it still reaches the game and other apps (Exiled Exchange's F5, a browser…).
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -287,7 +287,7 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
-/// "Open the LazyPoe2 window" on a keyboard key: the key state is read every few milliseconds,
+/// "Open the Garimpo window" on a keyboard key: the key state is read every few milliseconds,
 /// like any app checking whether a key is held, so the key keeps working everywhere else.
 /// One press opens the window once (holding the key doesn't repeat it).
 pub fn watch_show_window_key(app: AppHandle) {
@@ -311,7 +311,7 @@ pub fn watch_show_window_key(app: AppHandle) {
         });
         let down = pressed.is_some();
         if let Some(b) = pressed.filter(|_| !was_down) {
-            debug::line(format!("[keys] {} seen: opening the LazyPoe2 window (the key still reaches other apps)", b.label));
+            debug::line(format!("[keys] {} seen: opening the Garimpo window (the key still reaches other apps)", b.label));
             let app = app.clone();
             std::thread::spawn(move || run_action(&app, Action::ShowWindow));
         }
@@ -340,12 +340,12 @@ fn front_window(app: &AppHandle) -> String {
         return format!("the game{size}");
     }
     if overlay::is_focused(app) {
-        return "the LazyPoe2 overlay".into();
+        return "the Garimpo overlay".into();
     }
     if let Some(main) = app.get_webview_window("main")
         && main.hwnd().is_ok_and(|h| h.0 as isize == fg)
     {
-        return "the LazyPoe2 window".into();
+        return "the Garimpo window".into();
     }
     let game = if crate::win::find_game_window().is_some() { "running" } else { "not found" };
     format!("another window (game window {game})")
@@ -358,7 +358,7 @@ pub fn log_registered(app: &AppHandle) {
     debug::line(format!("[keys] reserved now: {}", if list.is_empty() { "none".into() } else { list }));
 }
 
-/// Keys LazyPoe2 released for the item copy (Alt, the shortcut's key) while the user still held
+/// Keys Garimpo released for the item copy (Alt, the shortcut's key) while the user still held
 /// them: Windows then thinks them up, so they count as held until the keyboard really releases
 /// them. Only kept while the keyboard hook runs (it sees that release).
 static RELEASED_BY_COPY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];

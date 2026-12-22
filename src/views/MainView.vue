@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AppIcon from "../components/AppIcon.vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
@@ -8,6 +7,8 @@ import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
+import SideNav, { type Place } from "../components/SideNav.vue";
+import HomePanel from "../components/HomePanel.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
@@ -19,9 +20,8 @@ import HunterPanel from "../components/HunterPanel.vue";
 import MarketPanel from "../components/MarketPanel.vue";
 import CraftProfitPanel from "../components/CraftProfitPanel.vue";
 import { startHunter } from "../hunter/service";
-import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
-import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
+import { installUpdate, watchUpdates, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
 import { prices, refreshPrices } from "../prices";
 import { marketName } from "../item/market";
@@ -41,18 +41,26 @@ const market = computed(() => (item.value ? marketName(item.value, modData, pric
 const error = ref<string | null>(null);
 const pasted = ref("");
 const settings = ref<Settings | null>(null);
-/** Options view (gear button in the title bar) instead of the item tester. */
+/** Options view, instead of the others. */
 const optionsOpen = ref(false);
-/** Help view ("?" in the title bar): each feature and how to use it. */
+/** Help view: each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
-/** Deal hunter, market or craft profit, over the item. */
-const tool = ref<"" | "hunter" | "market" | "profit">("");
-const anyTool = computed(() => wealthOpen.value || notepadOpen.value || !!tool.value);
-function openTool(name: "hunter" | "market" | "profit") {
-  optionsOpen.value = helpOpen.value = wealthOpen.value = notepadOpen.value = false;
-  openedFrom = null;
-  tool.value = name;
+/** Deal hunter, market, craft profit or the item; "": home. */
+type Tool = "hunter" | "market" | "profit" | "item";
+const tool = ref<"" | Tool>("");
+/** The view shown, for the navigation. */
+const place = computed<Place>(() =>
+  notepadOpen.value ? "notepad" : wealthOpen.value ? "wealth" : optionsOpen.value ? "options" : helpOpen.value ? "help" : tool.value || "home",
+);
+function go(to: Place) {
+  openedFrom.value = null;
+  if (to === "notepad") return openNotepad();
+  notepadOpen.value = false;
+  wealthOpen.value = to === "wealth";
+  optionsOpen.value = to === "options";
+  helpOpen.value = to === "help";
+  tool.value = to === "hunter" || to === "market" || to === "profit" || to === "item" ? to : "";
 }
 const playedPending = ref(false);
 const playedReturn = createPlayedReturn(
@@ -66,7 +74,7 @@ const noteToEdit = ref<{ index: number; seq: number }>();
 function openNotepad(event?: { payload?: unknown }) {
   const index = event?.payload;
   if (typeof index === "number" && Number.isInteger(index) && index >= 0) noteToEdit.value = { index, seq: (noteToEdit.value?.seq ?? 0) + 1 };
-  openedFrom = null;
+  openedFrom.value = null;
   optionsOpen.value = false;
   helpOpen.value = false;
   wealthOpen.value = false;
@@ -83,16 +91,16 @@ watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
 
-/** Options or help opened from the overlay's buttons: "Back" goes back to the overlay. */
+/** Options or help opened from the overlay's buttons: "Back" in the title bar goes back to the overlay. */
 interface OpenedFrom {
   fromOverlay: boolean;
   wasVisible: boolean;
 }
-let openedFrom: OpenedFrom | null = null;
+const openedFrom = ref<OpenedFrom | null>(null);
 watch([optionsOpen, helpOpen], ([options, help]) => {
-  if (options || help || !openedFrom) return;
-  const hideMain = !openedFrom.wasVisible;
-  openedFrom = null;
+  if (options || help || !openedFrom.value) return;
+  const hideMain = !openedFrom.value.wasVisible;
+  openedFrom.value = null;
   invoke("back_to_overlay", { hideMain }).catch(() => {});
 });
 
@@ -103,20 +111,18 @@ async function saveGear(slot: string, text: string | null) {
 }
 
 /**
- * Shows an item. A copy in game (fromGame) keeps the options or help open: the overlay shows the
- * item, and the main window (often pinned on the options) stays where it was, the item ready behind.
+ * Shows an item. A copy in game (fromGame) keeps the view in use: the overlay shows the
+ * item, and the main window (often pinned) stays where it was, the item ready under "Item".
  */
 function showItem(text: string, fromGame = false) {
-  if (!fromGame) {
-    openedFrom = null;
-    optionsOpen.value = false;
-  }
+  if (!fromGame || place.value === "home") go("item");
   itemText.value = text;
   item.value = readItem(text);
   error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
 }
 
 let stopHunter: (() => void) | undefined;
+let stopUpdates: (() => void) | undefined;
 let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
@@ -130,7 +136,7 @@ function dismissMainView() {
   notepadOpen.value = false;
   tool.value = "";
   // Clear the return route first: closing must never reopen an overlay.
-  openedFrom = null;
+  openedFrom.value = null;
   optionsOpen.value = false;
   helpOpen.value = false;
   optionsSearch.value = null;
@@ -139,7 +145,7 @@ onMounted(async () => {
   watchDebugState();
   try {
     settings.value = await getSettings();
-    dailyUpdateCheck();
+    stopUpdates = watchUpdates();
     stopHunter = startHunter(() => settings.value);
     refreshPrices(settings.value.prices);
     refreshModData();
@@ -149,10 +155,10 @@ onMounted(async () => {
     });
     unlistenHelp = await listen<OpenedFrom | null>("open-help", ({ payload }) => {
       helpOpen.value = true;
-      openedFrom = payload?.fromOverlay ? payload : null;
+      openedFrom.value = payload?.fromOverlay ? payload : null;
     });
     unlistenOptions = await listen<OpenedFrom | null>("open-options", ({ payload }) => {
-      openedFrom = payload?.fromOverlay ? payload : null;
+      openedFrom.value = payload?.fromOverlay ? payload : null;
       optionsOpen.value = true;
     });
     unlistenNotepad = await listen("open-notepad", openNotepad);
@@ -168,6 +174,7 @@ onMounted(async () => {
 onUnmounted(() => {
   playedReturn.cancel();
   stopHunter?.();
+  stopUpdates?.();
   unlisten?.();
   unlistenSettings?.();
   unlistenOptions?.();
@@ -175,6 +182,9 @@ onUnmounted(() => {
   unlistenSearch?.();
   unlistenNotepad?.();
 });
+/** Each view starts at its top, not where the one before was scrolled to. */
+const content = ref<HTMLElement | null>(null);
+watch(place, () => content.value?.scrollTo(0, 0), { flush: "post" });
 </script>
 
 <template>
@@ -184,46 +194,41 @@ onUnmounted(() => {
     @closing="dismissMainView"
     @abandon-played="playedReturn.cancel()"
     @pinned="(on) => (pinned = on)"
-    :options-open="optionsOpen"
-    :help-open="helpOpen"
-    :back-open="anyTool"
-    @toggle-options="optionsOpen = !optionsOpen"
-    @toggle-help="helpOpen = !helpOpen"
-    @back="wealthOpen = false; notepadOpen = false; tool = ''"
+    :back-open="!!openedFrom?.fromOverlay && (optionsOpen || helpOpen)"
+    @back="optionsOpen = helpOpen = false"
   />
-  <main class="container">
-    <!-- These views are left through the title bar's back arrow, so their buttons only show elsewhere. -->
-    <template v-if="!anyTool">
-    <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false"><AppIcon name="vault" /> {{ t("Wealth") }}</button>
-    <button class="wealth-access" @click="openNotepad()"><AppIcon name="notebook-pen" /> {{ t("Notepad") }}</button>
-    <button class="wealth-access" @click="openTool('hunter')"><AppIcon name="search" /> {{ t("Deal hunter") }}</button>
-    <button class="wealth-access" @click="openTool('market')"><AppIcon name="coins" /> {{ t("Market") }}</button>
-    <button class="wealth-access" @click="openTool('profit')"><AppIcon name="hammer" /> {{ t("Craft profit") }}</button>
-    </template>
+  <div class="body">
+  <SideNav :place="place" :hunting="!!settings?.hunter.enabled" :update="!!updateState.available" @go="go" />
+  <main ref="content" class="container">
+    <div v-if="updateState.available" class="update-banner">
+      <strong>{{ t("Garimpo {version} is available.", { version: updateState.available.version }) }}</strong>
+      <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
+      <span v-else>{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
+      <span v-if="updateState.failed" class="failed">{{ t(updateState.message) }}</span>
+    </div>
+    <div v-if="debugState.recording" class="recording-banner">
+      <span class="dot"></span> {{ t("Recording a problem") }}
+      <button @click="go('options')">{{ t("Options") }}</button>
+    </div>
     <NotepadPanel v-if="notepadOpen && settings" :settings="settings" :focus-note="noteToEdit" @saved="settings = $event" />
     <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @played-sending="playedReturn.begin()" @played-finished="playedReturn.finish()" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
     <HunterPanel v-else-if="tool === 'hunter' && settings" :settings="settings" @saved="settings = $event" @login-options="optionsSearch = { text: 'POESESSID' }; optionsOpen = true" />
     <MarketPanel v-else-if="tool === 'market' && settings" :settings="settings" @saved="settings = $event" />
     <CraftProfitPanel v-else-if="tool === 'profit' && settings" :settings="settings" />
+    <HomePanel v-else-if="place === 'home' && settings" :settings="settings" @go="go" />
     <template v-else>
-    <div v-if="debugState.recording" class="recording-banner">
-      <span class="dot"></span> {{ t("Recording a problem") }}
-      <button @click="optionsOpen = true">{{ t("Options") }}</button>
-    </div>
-    <div v-if="updateState.available" class="update-banner">
-      {{ t("LazyPoe2 {version} is available.", { version: updateState.available.version }) }}
-      <button v-if="updateState.progress === null" @click="installUpdate">{{ t("Install and restart") }}</button>
-      <span v-else>{{ t("Downloading… {percent}%", { percent: updateState.progress }) }}</span>
-    </div>
     <template v-if="optionsOpen">
       <h1 class="options-title">{{ t("Options") }}</h1>
       <OptionsPanel :start-search="optionsSearch" />
     </template>
     <HelpPage v-else-if="helpOpen" :settings="settings" @open-options="optionsOpen = true" />
     <template v-else>
-    <HelpGuide v-if="!item" :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
-    <details v-else class="guide-folded">
-      <summary>{{ t("What LazyPoe2 does") }}</summary>
+    <div v-if="!item" class="no-item">
+      <h1>{{ t("No item yet") }}</h1>
+      <p class="hint">{{ t("Hover an item in the game and press {key}: it shows over the game, and here.", { key: settings?.shortcuts.modCheck.label ?? "Alt + V" }) }}</p>
+    </div>
+    <details class="guide-folded">
+      <summary>{{ t("What Garimpo does") }}</summary>
       <HelpGuide :settings="settings" @open-options="optionsOpen = true" @open-help="helpOpen = true" />
     </details>
 
@@ -258,20 +263,21 @@ onUnmounted(() => {
     </template>
     </template>
   </main>
+  </div>
   <WhatsNew />
-  <SpanishNote />
   <CrashDialog />
   </div>
 </template>
 
 <style scoped>
-.wealth-access { margin-right:.4rem; background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .85rem; margin-bottom:.75rem; font:inherit; cursor:pointer; }
-.wealth-access:hover { border-color:#8a7c60; }
-.wealth-access:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
 /* The title bar stays put; only the content scrolls. */
-.window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #2a251e; box-sizing: border-box; }
-.container { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; }
-.hint { color: #a59d8a; margin: 0 0 0.4rem; }
+.window { display: flex; flex-direction: column; height: 100vh; border: 1px solid #203236; box-sizing: border-box; }
+.body { flex: 1; min-height: 0; display: flex; }
+.container { flex: 1; min-width: 0; overflow-y: auto; padding: 1.4rem 1.7rem; }
+.no-item { margin-bottom: 1rem; }
+.no-item h1 { margin: 0 0 0.3rem; font-size: 1.25rem; color: #f2b84b; }
+.failed { color: #ff8a7a; }
+.hint { color: #9db0b0; margin: 0 0 0.4rem; }
 .recording-banner {
   display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; padding: 0.35rem 0.7rem;
   border: 1px solid #e0574a; background: #2a1210; color: #ff8a7e; border-radius: 4px;
@@ -281,15 +287,15 @@ onUnmounted(() => {
 @keyframes blink { 50% { opacity: 0.25; } }
 .update-banner {
   display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; padding: 0.4rem 0.7rem;
-  border: 1px solid #2fd6a6; border-radius: 4px; background: #10302a; color: #e8e2d0;
+  border: 1px solid #6fd08c; border-radius: 4px; background: #15352a; color: #eaf0ea;
 }
-.update-banner button { background: #2fd6a6; color: #0f0d0a; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
+.update-banner button { margin-left: auto; border-radius: 6px; background: #6fd08c; color: #0a1416; border: none; padding: 0.2rem 0.7rem; cursor: pointer; }
 .error { color: #e07a5f; }
-.guide-folded { color: #a59d8a; margin-bottom: 0.6rem; }
+.guide-folded { color: #9db0b0; margin-bottom: 0.6rem; }
 .guide-folded summary { cursor: pointer; margin-bottom: 0.4rem; }
 .data { margin-top: 1rem; font-size: 0.85em; opacity: 0.8; }
-.options-title { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.debug { margin-top: 1.5rem; color: #a59d8a; }
-.debug textarea { width: 100%; margin: 0.5rem 0; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; }
-.debug button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.3rem 0.8rem; cursor: pointer; }
+.options-title { font-size: 1.25rem; color: #f2b84b; margin: 0 0 0.4rem; }
+.debug { margin-top: 1.5rem; color: #9db0b0; }
+.debug textarea { width: 100%; margin: 0.5rem 0; background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; }
+.debug button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.3rem 0.8rem; cursor: pointer; }
 </style>

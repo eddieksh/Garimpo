@@ -5,8 +5,8 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { checkForUpdate, installUpdate, UPDATES_ENABLED, updateState } from "../updates";
-import { AUTHOR_HANDLE, DISCORD_URL, REDDIT_URL, REPO_URL as REPO } from "../links";
+import { checkForUpdate, installUpdate, updateState } from "../updates";
+import { ORIGINAL_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
 
@@ -56,7 +56,7 @@ async function toggleRecording() {
     await setRecording(!debugState.recording);
     message.value = debugState.recording
       ? t("Recording. Now do what causes the problem, then come back here and click Stop.")
-      : t("Recording stopped. Click \"Copy the report\" and paste it (Ctrl + V) on Discord or GitHub.");
+      : t("Recording stopped. Click \"Copy the report\" and paste it (Ctrl + V) on GitHub.");
   } catch (e) {
     message.value = `Couldn't change the recording: ${e}`;
   }
@@ -66,7 +66,7 @@ async function copyReport() {
   try {
     await navigator.clipboard.writeText(await debugReport());
     message.value = t(
-      "Report copied. Paste it (Ctrl + V) on Discord or GitHub. It holds what LazyPoe2 did and the items you checked, nothing else: read it before posting.",
+      "Report copied. Paste it (Ctrl + V) on GitHub. It holds what Garimpo did and the items you checked, nothing else: read it before posting.",
     );
   } catch (e) {
     message.value = `Couldn't copy the report: ${e}`;
@@ -101,24 +101,17 @@ onUnmounted(() => {
   window.clearInterval(countdown);
 });
 
-/** The author's in-game name, copied to paste in a whisper or a friend request. */
-const handleCopied = ref(false);
-async function copyHandle() {
-  await navigator.clipboard.writeText(AUTHOR_HANDLE).catch(() => {});
-  handleCopied.value = true;
-  window.setTimeout(() => (handleCopied.value = false), 1500);
-}
 </script>
 
 <template>
   <section v-if="settings" class="about">
     <h2>{{ t("About") }}</h2>
     <p class="line">
-      <strong>LazyPoe2 {{ version }}</strong>
+      <strong>Garimpo {{ version }}</strong>
       <span class="muted">{{ t(" · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs") }}</span>
     </p>
 
-    <div v-if="UPDATES_ENABLED" class="row">
+    <div class="row">
       <button :disabled="updateState.checking" @click="checkForUpdate(true)">
         {{ t(updateState.checking ? "Checking…" : "Check for updates") }}
       </button>
@@ -136,16 +129,14 @@ async function copyHandle() {
     <div class="row">
       <button @click="showWhatsNew">{{ t("What's new") }}</button>
       <button @click="openUrl(REPO)">{{ t("GitHub page") }}</button>
-      <button @click="openUrl(DISCORD_URL)">{{ t("Discord server") }}</button>
-      <button @click="openUrl(REDDIT_URL)">Reddit</button>
       <button @click="openUrl(`${REPO}/issues`)">{{ t("Send feedback") }}</button>
       <button @click="copyDiagnostic">{{ t("Copy diagnostic info") }}</button>
       <button @click="openLog">{{ t("Open the log") }}</button>
     </div>
 
     <p class="line contact">
-      {{ t("The author in game:") }} <strong class="handle">{{ AUTHOR_HANDLE }}</strong>
-      <button class="small" @click="copyHandle">{{ t(handleCopied ? "Copied" : "Copy") }}</button>
+      {{ t("Based on LazyPoe2, by Andy Anthoine and contributors (GPL-3.0).") }}
+      <button class="small" @click="openUrl(ORIGINAL_URL)">{{ t("Original project") }}</button>
     </p>
 
     <div class="record" :class="{ on: debugState.recording }">
@@ -154,7 +145,7 @@ async function copyHandle() {
         <span class="muted">
           {{
             t(
-              " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what LazyPoe2 does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.",
+              " · something goes wrong? Start a recording, do it again, stop, and send the report. It notes what Garimpo does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.",
             )
           }}
         </span>
@@ -176,25 +167,24 @@ async function copyHandle() {
 
 <style scoped>
 .about { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
 .line { margin: 0 0 0.5rem; }
-.muted { color: #8a8170; font-size: 0.9em; }
+.muted { color: #84989a; font-size: 0.9em; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.4rem 0; }
 button {
-  background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer;
+  background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer;
 }
-button:hover { border-color: #8a7c60; }
+button:hover { border-color: #6d8e97; }
 button:disabled { opacity: 0.6; cursor: default; }
-button.primary { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
-.contact { margin-top: 0.6rem; color: #c9c2ad; }
-.handle { color: #d8b36a; user-select: all; margin: 0 0.3rem; }
+button.primary { background: #15352a; border-color: #6fd08c; color: #6fd08c; }
+.contact { margin-top: 0.6rem; color: #c0cdca; }
 button.small { padding: 0.05rem 0.5rem; font-size: 0.85em; }
-.check { display: flex; align-items: center; gap: 0.3rem; color: #c9c2ad; }
-.record { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
+.check { display: flex; align-items: center; gap: 0.3rem; color: #c0cdca; }
+.record { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #2b3d42; border-radius: 4px; }
 .record.on { border-color: #c0392b; }
-.record p { margin: 0 0 0.3rem; color: #c9c2ad; }
+.record p { margin: 0 0 0.3rem; color: #c0cdca; }
 button.stop { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
 .dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: #ff4b3e; margin-right: 0.3em; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.message { color: #a59d8a; font-size: 0.9em; }
+.message { color: #9db0b0; font-size: 0.9em; }
 </style>

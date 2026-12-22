@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Startup and how to open the LazyPoe2 window: hot corner (the shortcut is in the Shortcuts section).
+// Startup and how to open the Garimpo window: hot corner (the shortcut is in the Shortcuts section).
 import { onMounted, onUnmounted, ref } from "vue";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -54,7 +54,7 @@ onUnmounted(() => unlisten?.());
     <h2>{{ t("Theme") }}</h2>
     <label>{{ t("Theme") }}
       <select class="theme-select" :value="normalizeTheme(settings.theme)" @change="saveSettings({ theme: ($event.target as HTMLSelectElement).value as Settings['theme'] })">
-        <option value="amethyst">{{ t("Amethyst and gold") }}</option>
+        <option value="garimpo">Garimpo</option>
         <option value="minimal">{{ t("Minimal") }}</option>
       </select>
     </label>
@@ -69,22 +69,22 @@ onUnmounted(() => unlisten?.());
       <input type="checkbox" :checked="autostart" :disabled="devBuild && !autostart" @change="toggleAutostart" />
       <span>
         <span class="name">{{ t("Start with Windows") }}</span>
-        <span class="help">{{ t("LazyPoe2 waits in the tray, ready when you start the game.") }}</span>
-        <span v-if="devBuild" class="help">{{ t("Development build: set it in the installed LazyPoe2, or this build would start with Windows.") }}</span>
+        <span class="help">{{ t("Garimpo waits in the tray, ready when you start the game.") }}</span>
+        <span v-if="devBuild" class="help">{{ t("Development build: set it in the installed Garimpo, or this build would start with Windows.") }}</span>
       </span>
     </label>
     <label class="check">
       <input type="checkbox" :checked="settings.quitWithGame" @change="toggleQuitWithGame" />
       <span>
-        <span class="name">{{ t("Quit LazyPoe2 when Path of Exile 2 closes") }}</span>
-        <span class="help">{{ t("After the game has run, LazyPoe2 quits once it stays closed for 10 seconds, so a restart doesn't count.") }}</span>
+        <span class="name">{{ t("Quit Garimpo when Path of Exile 2 closes") }}</span>
+        <span class="help">{{ t("After the game has run, Garimpo quits once it stays closed for 10 seconds, so a restart doesn't count.") }}</span>
       </span>
     </label>
     <label class="check">
       <input type="checkbox" :checked="settings.hotCorner.enabled" @change="update({ enabled: !settings.hotCorner.enabled })" />
       <span>
         <span class="name">{{ t("Hot corner") }}</span>
-        <span class="help">{{ t("Keep the mouse in a corner of any screen to open LazyPoe2.") }}</span>
+        <span class="help">{{ t("Keep the mouse in a corner of any screen to open Garimpo.") }}</span>
       </span>
     </label>
     <div class="options" :class="{ off: !settings.hotCorner.enabled }">
@@ -107,22 +107,22 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.theme-select { background:#211c16; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .5rem; margin-left:.5rem; max-width:100%; }
-.theme-select:focus-visible { outline:2px solid #c9aa71; outline-offset:2px; }
+.theme-select { background:#192a2e; color:#eaf0ea; border:1px solid #46626a; border-radius:3px; padding:.35rem .5rem; margin-left:.5rem; max-width:100%; }
+.theme-select:focus-visible { outline:2px solid #f2b84b; outline-offset:2px; }
 .window-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
 h2.next { margin-top: 1rem; }
-.language { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.25rem 0.5rem; margin-bottom: 0.2rem; }
+.language { background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; padding: 0.25rem 0.5rem; margin-bottom: 0.2rem; }
 .startup { margin-bottom: 0.6rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; }
+.name { display: block; color: #eaf0ea; }
+.help { display: block; color: #84989a; font-size: 0.85em; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.4rem 1.6rem; }
 .options.off { opacity: 0.45; }
 .corner { display: flex; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
+button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; }
 .corner button + button { border-left: none; }
-button.on { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
-.delay { color: #c9c2ad; }
-.delay input { width: 4rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.15rem 0.3rem; }
+button.on { background: #15352a; border-color: #6fd08c; color: #6fd08c; }
+.delay { color: #c0cdca; }
+.delay input { width: 4rem; background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; padding: 0.15rem 0.3rem; }
 </style>

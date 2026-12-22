@@ -52,7 +52,7 @@ pub fn summary(app: &AppHandle) -> String {
         None => "not running".into(),
     };
     [
-        format!("LazyPoe2 {}", app.package_info().version),
+        format!("Garimpo {}", app.package_info().version),
         format!("System: {}", windows_version()),
         format!("Game window: {game}"),
         format!(

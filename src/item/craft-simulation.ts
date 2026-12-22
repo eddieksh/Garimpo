@@ -1,4 +1,4 @@
-// Advanced Crafting: one step after another on a copy of the item, kept in LazyPoe2 only. Nothing
+// Advanced Crafting: one step after another on a copy of the item, kept in Garimpo only. Nothing
 // is sent to the game. The user says what each random result was: no result, value or chance is
 // invented, and a method whose results aren't known stops the chain and says so.
 
@@ -81,8 +81,8 @@ export const unrolled = (line: string) => line.replace(/-?\d+(?:\.\d+)?\((-?\d+(
 
 const TO_REMOVE = say("To be removed");
 /** Said before and after: a deduction, not a rule read somewhere. */
-export const INSTIL_REPLACES = say("Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. LazyPoe2 found no official text stating it.");
-const UNKNOWN_RESULT = say("LazyPoe2 doesn't know every possible result of this method, so the simulated item can't continue from it.");
+export const INSTIL_REPLACES = say("Deduced, not confirmed: an item has one instilled passive skill unless it says it can have more, so the new one takes the place of the old one here. Garimpo found no official text stating it.");
+const UNKNOWN_RESULT = say("Garimpo doesn't know every possible result of this method, so the simulated item can't continue from it.");
 const ASSUMPTIONS = say("This depends on something the copied item doesn't say. Fill in the assumptions under the method to simulate it.");
 
 /** The materials of one use, with the omens it consumes. */
@@ -126,7 +126,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     return familyStage(title, side("prefix", possible?.prefixes), side("suffix", possible?.suffixes), (family, tier) => next(withFamily(item, family, tier, more.qualifier), tier), more);
   }
   function familyStage(title: string, prefixes: ModFamily[] | null, suffixes: ModFamily[] | null, next: (family: ModFamily, tier: ModTier) => CraftStage, more: { vars?: Record<string, number>; weighted?: boolean } = {}): CraftStage {
-    if (!prefixes?.length && !suffixes?.length) return blocked(say("No modifier in LazyPoe2's data can be added here."));
+    if (!prefixes?.length && !suffixes?.length) return blocked(say("No modifier in Garimpo's data can be added here."));
     return { type: "family", title, vars: more.vars, prefixes: prefixes ?? [], suffixes: suffixes ?? [], weighted: more.weighted ?? true, next };
   }
   /** Why a prefix or suffix the engine leaves out can't be marked. */
@@ -251,7 +251,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const enchants = (outcome.enchants ?? []).flatMap((f) => f.tiers.map((t) => t.text));
       return {
         type: "text",
-        title: say("What did the Vaal Orb do? Its other results aren't in LazyPoe2's data."),
+        title: say("What did the Vaal Orb do? Its other results aren't in Garimpo's data."),
         options: [{ text: say("Corrupted, with no other change") }, ...enchants.map((text) => ({ text, mod: true }))],
         next: (i) =>
           i === 0
@@ -334,7 +334,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       if (!isAffix(m) || m.qualifier?.includes("Fractured")) return [];
       const tier = better(index);
       const known = tiers[index]?.some((x) => x.name === m.name);
-      return [{ index, blocked: tier ? undefined : known ? say("Already at its best tier.") : say("Its tiers aren't in LazyPoe2's data.") }];
+      return [{ index, blocked: tier ? undefined : known ? say("Already at its best tier.") : say("Its tiers aren't in Garimpo's data.") }];
     });
     return markStage(options, { title: say("Click the modifier to upgrade by one tier"), mark: say("To be upgraded"), removes: false }, ([index]) => {
       const tier = better(index)!;
@@ -364,7 +364,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         return blocked(gone ? say("Another modifier of the same family as the result would stay on the item.") : say("The item already has a modifier of the guaranteed one's family."));
       const mod: SimulatedMod = { kind: target.kind ?? "other", qualifier, tags: [], lines: target.text.split("\n"), family: target.type ?? undefined, change: ADDED_MOD };
       const stopped = !target.kind
-        ? say("Whether this modifier is a prefix or a suffix isn't in LazyPoe2's data, so the next steps can't be simulated.")
+        ? say("Whether this modifier is a prefix or a suffix isn't in Garimpo's data, so the next steps can't be simulated.")
         : /Modifiers? allowed/.test(target.text)
           ? say("This modifier changes how many modifiers the item can have, which isn't simulated: the chain stops here.")
           : undefined;
@@ -454,8 +454,8 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
       const recipe = anvilRecipes().find((r) => r.output === p.outputBase && r.input === (ctx.baseName ?? start.baseType) && (r.oreInput || start.rarity !== "Unique" || r.inputUnique === start.name));
       const baseType = start.rarity === "Magic" && ctx.baseName ? start.baseType.replace(ctx.baseName, p.outputBase) : p.outputBase;
       const stopped = recipe?.oreInput || recipe?.outputUnique || start.rarity === "Unique"
-        ? say("The final modifiers of this Unique aren't in LazyPoe2's data: the chain stops here.")
-        : data.bases[p.outputBase] ? undefined : say("The new base isn't in LazyPoe2's data: the chain stops here.");
+        ? say("The final modifiers of this Unique aren't in Garimpo's data: the chain stops here.")
+        : data.bases[p.outputBase] ? undefined : say("The new base isn't in Garimpo's data: the chain stops here.");
       return confirm(() =>
         done({ ...start, baseType, baseLabel: undefined, name: recipe?.outputUnique || start.name, ...(recipe?.oreInput ? { rarity: "Unique" } : {}) }, [{ text: say("New base: {base}"), vars: { base: p.outputBase! } }], { stopped }),
       );

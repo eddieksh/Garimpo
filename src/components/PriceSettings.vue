@@ -72,18 +72,18 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #8a7c60; }
+button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { border-color: #6d8e97; }
 button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
 
 .prices { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.name { color: #e8e2d0; min-width: 6rem; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
+.name { color: #eaf0ea; min-width: 6rem; }
 .row { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; flex-wrap: wrap; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c9c2ad; }
+.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c0cdca; }
 .unit { gap: 0.3rem; }
 .refresh { margin: 0.3rem 0 0; }
-select { background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+select { background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; }
+.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
 </style>

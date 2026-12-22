@@ -166,9 +166,9 @@ const panelStyle = computed(() => ({
   width: detached.value ? "100vw" : `${contentWidth() * zoom.value}px`,
   height: detached.value ? "100vh" : undefined,
   fontSize: `${BASE_FONT_SIZE * zoom.value}px`,
-  background: `rgba(20, 17, 14, ${settings.value?.overlay.opacity ?? 0.95})`,
+  background: `rgba(13, 24, 27, ${settings.value?.overlay.opacity ?? 0.95})`,
   // Behind the sticky item name: nearly opaque, so what scrolls under it doesn't show through.
-  "--panel-bg": `rgba(20, 17, 14, ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
+  "--panel-bg": `rgba(13, 24, 27, ${Math.max(settings.value?.overlay.opacity ?? 0.95, 0.97)})`,
   ...(frameAt("title") ? { "--head-tint": frameAt("title") } : {}),
   ...(frameAt("border") ? { borderColor: frameAt("border"), boxShadow: `inset 0 0 0 1px ${frameAt("border")}` } : {}),
 }));
@@ -870,8 +870,8 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   max-height: 100vh;
   overflow-y: auto;
   padding: 0.6rem 0.8rem;
-  background: rgba(20, 17, 14, 0.94);
-  border: 1px solid #6b604c;
+  background: rgba(13, 24, 27, 0.94);
+  border: 1px solid #46626a;
   border-radius: 4px;
 }
 .panel.detached { max-height: none; }
@@ -881,11 +881,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 /* A narrow overlay: the tabs wrap before the buttons. */
 .tabs { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 var(--actions-room, 8.4rem) 0.5rem 0; }
 .tabs button {
-  background: #1e1a15; color: #a59e8a; border: 1px solid #3a342a; border-radius: 4px;
+  background: #17262a; color: #9db0b0; border: 1px solid #2b3d42; border-radius: 4px;
   padding: 0.15rem 0.6rem; font: inherit; font-size: 0.85em; cursor: pointer;
 }
-.tabs button.active { color: #e8c477; border-color: #8a7140; background: #2a2318; }
-.tabs button:hover { color: #e8e2d0; }
+.tabs button.active { color: #ffcf70; border-color: #a37a2c; background: #2e2a18; }
+.tabs button:hover { color: #eaf0ea; }
 .panel { position: relative; min-height: 2.8rem; }
 .recording {
   position: absolute; top: 4px; left: 4px; z-index: 5; width: 8px; height: 8px; border-radius: 50%;
@@ -922,7 +922,7 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 /* The title bar in the item's colour (Options → Item check): a tint behind the name. */
 /* The tint reaches both edges of the panel (a wide shadow, clipped to the bar's own height). */
 .panel[style*="--head-tint"] :deep(.item-head) {
-  --tint: color-mix(in srgb, var(--head-tint) 32%, rgb(20, 17, 14));
+  --tint: color-mix(in srgb, var(--head-tint) 32%, rgb(13, 24, 27));
   background: var(--tint);
   box-shadow: 0 0 0 100vmax var(--tint);
   clip-path: inset(0 -100vmax);
@@ -936,11 +936,11 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   display: flex; align-items: center; justify-content: center;
   /* Smaller only in an overlay narrower than its default width, to leave room for the title. */
   width: clamp(20px, 5.4vw, 28px); height: clamp(20px, 5.4vw, 28px); padding: 0; flex: none;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
-  color: #7d725d; cursor: pointer;
+  background: #17262a; border: 1px solid #365057; border-radius: 4px;
+  color: #7a8f92; cursor: pointer;
 }
-.icon:hover { border-color: #8a7c60; color: #c9c2ad; }
-.currency-toggle.active, .craft-toggle.active, .pin.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
+.icon:hover { border-color: #6d8e97; color: #c0cdca; }
+.currency-toggle.active, .craft-toggle.active, .pin.active { color: #6fd08c; border-color: #6fd08c; background: #15352a; }
 /* Red like the main window's close button, in every theme (the theme colours any hovered button). */
 .actions .icon.close:hover { background: #b3302a; border-color: #b3302a; color: #fff; }
 .resize { position: fixed; z-index: 10; }
@@ -954,6 +954,6 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
 .SouthEast { bottom: 0; right: 0; cursor: nwse-resize; }
 .grip {
   position: fixed; right: 3px; bottom: 3px; width: 10px; height: 10px; pointer-events: none;
-  border-right: 2px solid #2fd6a6; border-bottom: 2px solid #2fd6a6; opacity: 0.7;
+  border-right: 2px solid #6fd08c; border-bottom: 2px solid #6fd08c; opacity: 0.7;
 }
 </style>

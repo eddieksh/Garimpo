@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+First version named Garimpo. The versions below are those of LazyPoe2, the project it is based on.
+
+- New name, icon and look, with every view in a menu on the left.
+- Home: Divine price, the week's biggest moves, items followed, deal hunter and the keys to use in game.
+- Follow an item in the market with its star, and see how its price moved since.
+- Updates from this repository's releases, signed with Garimpo's own key, checked at startup and once a day while it runs.
+- Donation button, bar and supporter codes removed.
+
 ## 0.3.34
 
 - Instil an amulet in Advanced Crafting: search a passive skill by name or effect, and see its three Liquid Emotions, their order and the total price. Or place the emotions and see what they give: 960 passive skills, from GGG's own data.

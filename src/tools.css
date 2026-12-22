@@ -1,29 +1,30 @@
 /* Shared by the Deal hunter, Market and Craft profit views (.tool). */
-.tool { max-width: 62rem; color: #e8e2d0; line-height: 1.45; }
+.tool { max-width: 62rem; color: #eaf0ea; line-height: 1.45; }
 .tool p { margin: 0 0 .5rem; }
-.tool h1, .tool h2 { color: #d8b36a; margin: 0 0 .5rem; }
+.tool h1, .tool h2 { color: #f2b84b; margin: 0 0 .5rem; }
 .tool h1 { font-size: 1.25rem; }
+.tool h1 .dim { font-weight: 400; letter-spacing: 0; }
 .tool h2 { font-size: 1rem; margin-top: 1.1rem; }
-.tool .dim { color: #a59d8a; font-size: .9em; }
-.tool .good { color: #2fd6a6; }
+.tool .dim { color: #9db0b0; font-size: .9em; }
+.tool .good { color: #6fd08c; }
 .tool .bad { color: #ff8a7e; }
 .tool .warn { color: #f0a65a; }
 .tool .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; margin-bottom: .6rem; }
-.tool .box { border: 1px solid #3a342a; border-radius: 4px; background: #1e1a15; padding: .6rem .8rem; margin-bottom: .7rem; }
-.tool button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: .3rem .8rem; cursor: pointer; font: inherit; }
-.tool button:hover:not(:disabled) { border-color: #8a7c60; }
+.tool .box { border: 1px solid #2b3d42; border-radius: 4px; background: #17262a; padding: .6rem .8rem; margin-bottom: .7rem; }
+.tool button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; border-radius: 3px; padding: .3rem .8rem; cursor: pointer; font: inherit; }
+.tool button:hover:not(:disabled) { border-color: #6d8e97; }
 .tool button:disabled { cursor: default; opacity: .6; }
 .tool button.small { font-size: .85em; padding: .15rem .6rem; }
-.tool .actions .primary { background: #2fd6a6; border-color: #2fd6a6; color: #0f0d0a; font-weight: 600; }
-.tool :is(button, input, select, summary):focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
-.tool input:not([type="checkbox"]), .tool select { box-sizing: border-box; max-width: 100%; background: #17140f; color: #e8e2d0; border: 1px solid #6b604c; border-radius: 3px; padding: .3rem .5rem; font: inherit; }
+.tool .actions .primary { background: #f2b84b; border-color: #f2b84b; color: #0a1416; font-weight: 600; }
+.tool :is(button, input, select, summary):focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
+.tool input:not([type="checkbox"]), .tool select { box-sizing: border-box; max-width: 100%; background: #0f1b1e; color: #eaf0ea; border: 1px solid #46626a; border-radius: 3px; padding: .3rem .5rem; font: inherit; }
 .tool input[type="number"] { width: 6rem; }
-.tool input[type="checkbox"] { accent-color: #2fd6a6; }
+.tool input[type="checkbox"] { accent-color: #6fd08c; }
 .tool label { display: inline-flex; align-items: center; gap: .4rem; }
 .tool .scroll { overflow-x: auto; }
 .tool table { width: 100%; border-collapse: collapse; }
-.tool th { color: #d8b36a; font-weight: 600; }
-.tool th, .tool td { text-align: right; padding: .3rem .5rem; border-bottom: 1px solid #3a342a; white-space: nowrap; }
+.tool th { color: #f2b84b; font-weight: 600; }
+.tool th, .tool td { text-align: right; padding: .3rem .5rem; border-bottom: 1px solid #2b3d42; white-space: nowrap; }
 .tool th:first-child, .tool td:first-child { text-align: left; white-space: normal; }
 .tool svg.spark { width: 60px; height: 20px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .tool ul.plain { list-style: none; margin: 0; padding: 0; }

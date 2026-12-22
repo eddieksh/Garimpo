@@ -218,7 +218,7 @@ watch([unfolded, entries, asked, renaming, error, done, problems, filter, unread
         <button type="button" class="primary" :disabled="busy" @click="save">{{ t("Save") }}</button>
       </form>
       <input v-if="entries.length > SHOWN_WITHOUT_FILTER" class="search" type="search" :value="filter" :placeholder="t('Find a saved entry')" :aria-label="t('Find a saved entry')" @input="filter = typed($event)" />
-      <p v-if="!entries.length" class="hint">{{ t("Nothing saved yet. What you save stays on this computer, in LazyPoe2's own file.") }}</p>
+      <p v-if="!entries.length" class="hint">{{ t("Nothing saved yet. What you save stays on this computer, in Garimpo's own file.") }}</p>
       <p v-else-if="!found.length" class="hint">{{ t("Nothing matches this search.") }}</p>
       <ul class="entries">
         <li v-for="e in found" :key="e.id" class="entry" :class="{ current: e.id === current }">
@@ -245,31 +245,31 @@ watch([unfolded, entries, asked, renaming, error, done, problems, filter, unread
 </template>
 
 <style scoped>
-.saved { border: 1px solid #3a342a; border-radius: 4px; margin: 0.35rem 0; padding: 0.15rem 0.4rem; }
+.saved { border: 1px solid #2b3d42; border-radius: 4px; margin: 0.35rem 0; padding: 0.15rem 0.4rem; }
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.85em; cursor: pointer; }
-button:hover:not(:disabled) { border-color: #d8b36a; }
-button:focus-visible, input:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
+button { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.15rem 0.5rem; font: inherit; font-size: 0.85em; cursor: pointer; }
+button:hover:not(:disabled) { border-color: #f2b84b; }
+button:focus-visible, input:focus-visible { outline: 2px solid #f2b84b; outline-offset: 1px; }
 button:disabled { opacity: 0.6; cursor: default; }
-.saved-toggle { flex: 1; text-align: left; background: transparent; border-color: transparent; color: #e8e2d0; font-size: 0.9em; }
-.primary { background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
-input { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.2rem 0.4rem; font: inherit; font-size: 0.85em; min-width: 0; }
-input::placeholder { color: #8a8170; }
+.saved-toggle { flex: 1; text-align: left; background: transparent; border-color: transparent; color: #eaf0ea; font-size: 0.9em; }
+.primary { background: #1d4034; color: #6fd08c; border-color: #6fd08c; font-weight: 600; }
+input { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.2rem 0.4rem; font: inherit; font-size: 0.85em; min-width: 0; }
+input::placeholder { color: #84989a; }
 .save { display: flex; flex: 1; gap: 0.35rem; margin: 0.25rem 0; }
 .save input { flex: 1; }
 .search { width: 100%; box-sizing: border-box; margin: 0.2rem 0; }
 p { margin: 0.25rem 0; font-size: 0.85em; line-height: 1.35; }
 ul { list-style: none; margin: 0; padding: 0; }
 .entries { max-height: 18em; overflow-y: auto; }
-.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; padding: 0.3rem 0.35rem; border-top: 1px solid #2a251e; }
-.entry.current { box-shadow: inset 3px 0 #2fd6a6; }
+.entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; padding: 0.3rem 0.35rem; border-top: 1px solid #203236; }
+.entry.current { box-shadow: inset 3px 0 #6fd08c; }
 .what { flex: 1 1 14em; min-width: 0; overflow-wrap: anywhere; }
-.what strong { display: block; color: #e8c477; font-size: 0.9em; }
-.hint { color: #a59d8a; font-size: 0.8em; }
+.what strong { display: block; color: #ffcf70; font-size: 0.9em; }
+.hint { color: #9db0b0; font-size: 0.8em; }
 .buttons { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 .entry .ask { flex: 1 1 100%; }
 .error { color: #ff8a7a; }
 .done { color: #8fd6a8; }
-.problems { color: #d8b36a; font-size: 0.85em; line-height: 1.35; margin: 0.25rem 0; }
+.problems { color: #f2b84b; font-size: 0.85em; line-height: 1.35; margin: 0.25rem 0; }
 .problems li::before { content: "⚠ "; }
 </style>

@@ -2,7 +2,7 @@
 import AppIcon from "./AppIcon.vue";
 // Price check in the overlay: the item as rows to tick (defences or DPS, totals, implicits,
 // prefixes, suffixes), each with its lowest value, pre-ticked by tier; then one click opens the
-// search on the official trade site. LazyPoe2 sends no request to the trade site itself.
+// search on the official trade site. Garimpo sends no request to the trade site itself.
 import { latestSearch } from "../item/latest-search";
 import { instantBuyoutFromSearch } from "../item/listing-sale-type";
 import { withPriceCurrency, filterListingCurrencies, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "../item/listing-currency-filter";
@@ -299,7 +299,7 @@ watch([found, () => props.league], () => {
       <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
-    <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#a59d8a' }">
+    <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#9db0b0' }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
     </p>
 
@@ -473,36 +473,36 @@ watch([found, () => props.league], () => {
 </template>
 
 <style scoped>
-.rarity { margin-left: 0.4em; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
+.rarity { margin-left: 0.4em; background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.1rem 0.3rem; font: inherit; }
 .trade { display: flex; flex-direction: column; gap: 0.3rem; }
-.head h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
-.meta { margin: 0.1rem 0 0.2rem; color: #8a8170; font-size: 0.8em; }
+.head h2 { margin: 0; font-size: 1.15em; color: #ffcf70; }
+.meta { margin: 0.1rem 0 0.2rem; color: #84989a; font-size: 0.8em; }
 .presets { display: flex; gap: 0.3rem; }
 .presets button, .actions button, .craft-open {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
+  background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
 }
-.craft-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin: 0.1rem 0 0.2rem; color: #a59d8a; font-size: 0.8em; }
-.craft-row .craft-open { font-size: 1.05em; color: #e8c477; }
-.craft-open:hover, .craft-open:focus-visible { border-color: #d8b36a; }
-.presets button.active { border-color: #2fd6a6; color: #2fd6a6; }
+.craft-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin: 0.1rem 0 0.2rem; color: #9db0b0; font-size: 0.8em; }
+.craft-row .craft-open { font-size: 1.05em; color: #ffcf70; }
+.craft-open:hover, .craft-open:focus-visible { border-color: #f2b84b; }
+.presets button.active { border-color: #6fd08c; color: #6fd08c; }
 .presets button.all { margin-left: auto; }
-.check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #1d1913; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.check { display: flex; align-items: center; gap: 0.4rem; color: #c9c2ad; font-size: 0.85em; cursor: pointer; }
-.group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #8a7c60; }
+.check .level { width: 3.4em; padding: 0.05rem 0.2rem; background: #152326; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; font: inherit; }
+.check { display: flex; align-items: center; gap: 0.4rem; color: #c0cdca; font-size: 0.85em; cursor: pointer; }
+.group h3 { margin: 0.5rem 0 0.15rem; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: #6d8e97; }
 .row { padding: 0.15rem 0.3rem; border-radius: 3px; }
 .row.on { background: #1f2a24; }
 .row.covered { opacity: 0.55; }
 .line { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
 .text { flex: 1; color: var(--current-mods, #8888ff); font-size: 0.9em; line-height: 1.25; }
-.row .text strong { color: #e8e2d0; }
-.group:has(h3) .row:not(.on) .text { color: #a59e8a; }
-.note { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
+.row .text strong { color: #eaf0ea; }
+.group:has(h3) .row:not(.on) .text { color: #9db0b0; }
+.note { margin-left: 0.3rem; font-size: 0.75em; color: #84989a; border: 1px solid #2b3d42; border-radius: 3px; padding: 0 0.2rem; }
 .note.q20 { color: #d9b45a; border-color: #6b5a2e; cursor: help; white-space: nowrap; }
-.now { margin-left: 0.3rem; font-size: 0.75em; color: #8a8170; white-space: nowrap; }
+.now { margin-left: 0.3rem; font-size: 0.75em; color: #84989a; white-space: nowrap; }
 .tier + .tier { margin-left: -0.25rem; }
-.tier { font-size: 0.75em; color: #d8b36a; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
+.tier { font-size: 0.75em; color: #f2b84b; border: 1px solid #5a4a2a; border-radius: 3px; padding: 0 0.25rem; }
 .min {
-  width: 3.9rem; background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
+  width: 3.9rem; background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.1rem 0.25rem; font: inherit; font-size: 0.85em; text-align: right;
 }
 /* A thin bar in the user's colour (Options → Overlay), filled up to the handle. */
 .slider {
@@ -519,7 +519,7 @@ watch([found, () => props.league], () => {
 .slider::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--bar) var(--fill, 0%), #3a342a var(--fill, 0%));
+  background: linear-gradient(to right, var(--bar) var(--fill, 0%), #2b3d42 var(--fill, 0%));
 }
 .slider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -528,29 +528,29 @@ watch([found, () => props.league], () => {
   margin-top: -3px;
   border-radius: 50%;
   background: var(--bar);
-  border: 1px solid #1b1713;
+  border: 1px solid #142124;
 }
 .slider:hover::-webkit-slider-thumb { filter: brightness(1.25); }
-.counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #8a8170; }
-.payment { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid #3a342a; }
+.counted { margin: 0 0 0 1.6rem; font-size: 0.72em; color: #84989a; }
+.payment { margin-top: 0.5rem; padding-top: 0.4rem; border-top: 1px solid #2b3d42; }
 .payment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
-.payment-row .check { color: #e8e2d0; }
+.payment-row .check { color: #eaf0ea; }
 .payment button {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.85em;
+  background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.1rem 0.5rem; cursor: pointer; font: inherit; font-size: 0.85em;
 }
-.payment button:hover, .payment button:focus-visible { border-color: #d8b36a; }
-.payment button.active { border-color: #2fd6a6; color: #2fd6a6; }
-.payment-help { margin: 0.25rem 0 0; color: #a59d8a; font-size: 0.8em; line-height: 1.35; }
-.payment-help.pending { color: #d8b36a; }
+.payment button:hover, .payment button:focus-visible { border-color: #f2b84b; }
+.payment button.active { border-color: #6fd08c; color: #6fd08c; }
+.payment-help { margin: 0.25rem 0 0; color: #9db0b0; font-size: 0.8em; line-height: 1.35; }
+.payment-help.pending { color: #f2b84b; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.2rem 0.6rem; margin: 0.3rem 0; }
-.unknown { color: #8a8170; font-size: 0.75em; margin: 0.3rem 0 0; }
+.unknown { color: #84989a; font-size: 0.75em; margin: 0.3rem 0 0; }
 .actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
-.actions .primary { flex: 1; background: #1f3a2f; color: #2fd6a6; border-color: #2fd6a6; font-weight: 600; }
-.min::placeholder { color: #5a5446; }
-.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
-.prices .stale { color: #d8b36a; }
+.actions .primary { flex: 1; background: #1d4034; color: #6fd08c; border-color: #6fd08c; font-weight: 600; }
+.min::placeholder { color: #4c6269; }
+.prices { margin-top: 0.4rem; border-top: 1px solid #2b3d42; padding-top: 0.3rem; }
+.prices .total { margin: 0 0 0.2rem; color: #c0cdca; font-size: 0.85em; }
+.prices .stale { color: #f2b84b; }
 .prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
-.prices .more { margin-top: 0.3rem; color: #c9c2ad; padding: 0.1rem 0.6rem; }
+.prices .more { margin-top: 0.3rem; color: #c0cdca; padding: 0.1rem 0.6rem; }
 .own-score { margin: 0.2rem 0 0.3rem; font-size: 0.95em; }
 </style>

@@ -4,7 +4,7 @@
 //!
 //! NOT compliant with GGG's rule "one key press = one action in the game": it presses Enter,
 //! pastes the command and presses Enter again. Off by default, each with its own switch; the user turns it on, after a
-//! warning, at their own risk. The rest of LazyPoe2 keeps to the rule.
+//! warning, at their own risk. The rest of Garimpo keeps to the rule.
 
 use std::thread::sleep;
 use std::time::Duration;

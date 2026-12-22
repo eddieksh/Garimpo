@@ -456,7 +456,7 @@ pub fn start(app: AppHandle) {
                     } else {
                         let Ok(w) =
                             WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html?view=note".into()))
-                                .title("LazyPoe2 Note")
+                                .title("Garimpo Note")
                                 .visible(false)
                                 .transparent(true)
                                 .decorations(false)

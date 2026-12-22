@@ -1,4 +1,4 @@
-// Advanced Crafting: every crafting method LazyPoe2 knows, by family, and whether each works on an
+// Advanced Crafting: every crafting method Garimpo knows, by family, and whether each works on an
 // item. The rules themselves stay in currency.ts, utility-crafting.ts and specialised-crafting.ts.
 
 import catalogue from "../data/crafting-catalogue.json";
@@ -100,7 +100,7 @@ const say = (text: string) => text;
 export const RUNEFORGING = "Verisium Runeforging";
 export const INSTILLING = say("Instilling");
 const NOT_ITEM = say("This isn't used on an item: shown for completeness, with nothing to simulate.");
-const NO_RULES = say("LazyPoe2 has no verified rule for this method: only the game's own text is shown.");
+const NO_RULES = say("Garimpo has no verified rule for this method: only the game's own text is shown.");
 /** GGG deleted this omen in 0.5.0 (docs/crafting-audit-2026-12-19.md); the others: LEGACY_OMENS. */
 const REMOVED = new Set([...LEGACY_OMENS, "Omen of Recombination"]);
 const REMOVED_WHY = say("No longer obtainable: GGG removed it. An old copy may still exist, but it isn't offered as a current method.");
@@ -123,7 +123,7 @@ function knownEngines(data: ModData): Map<string, [CraftFamilyId, CraftEngine]> 
   for (const [prefix, grade] of Object.entries(BONE_GRADES))
     for (const kind of ["Jawbone", "Rib", "Collarbone", "Cranium", "Vertebrae"])
       known.set(`${prefix} ${kind}`, ["desecration", { by: "currency", currency: "desecrate", grade }]);
-  known.set("Altered Collarbone", ["desecration", { by: "none", why: say("Its \"otherworldly modifiers\" and their chances aren't in LazyPoe2's data: its result can't be simulated.") }]);
+  known.set("Altered Collarbone", ["desecration", { by: "none", why: say("Its \"otherworldly modifiers\" and their chances aren't in Garimpo's data: its result can't be simulated.") }]);
   for (const grades of Object.values(REFORGE_MATERIALS))
     for (const [grade, names] of Object.entries(grades) as [Grade, string[]][])
       for (const name of names) known.set(name, ["reforging", { by: "currency", currency: "reforge", grade }]);
@@ -132,7 +132,7 @@ function knownEngines(data: ModData): Map<string, [CraftFamilyId, CraftEngine]> 
     if (REMOVED.has(name)) known.set(name, ["removed", { by: "none", why: REMOVED_WHY }]);
     else if (currencies.length) known.set(name, ["omens", { by: "omen", currencies }]);
     else if (/^Omen of Chaotic /.test(name))
-      known.set(name, ["omens", { by: "none", why: say("It works on Waystones only and isn't simulated. Players report that patch 1.0 removed it; LazyPoe2 couldn't confirm it from an official source.") }]);
+      known.set(name, ["omens", { by: "none", why: say("It works on Waystones only and isn't simulated. Players report that patch 1.0 removed it; Garimpo couldn't confirm it from an official source.") }]);
     else known.set(name, ["other", { by: "none", why: NOT_ITEM }]);
   }
   for (const c of utilityData.catalysts) known.set(c.name, ["catalysts", { by: "utility" }]);
@@ -294,7 +294,7 @@ function instillingStatus({ item, itemClass }: CraftContext): MethodStatus {
   if (item.gem) return { state: "no", reason: say("This is for equipment, not for gems.") };
   if (itemClass !== "Amulet" && !isRavenTouched(item)) return { state: "no", reason: say("Only amulets can be instilled, and Raven-Touched items: this copy doesn't say it is one.") };
   if (item.corrupted || item.mirrored || item.sanctified || item.unidentified)
-    return { state: "maybe", reason: say("Not established: LazyPoe2 found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.") };
+    return { state: "maybe", reason: say("Not established: Garimpo found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.") };
   return { state: "yes" };
 }
 
@@ -306,7 +306,7 @@ export function methodStatus(method: CraftMethod, ctx: CraftContext): MethodStat
   if (engine.by === "none") return { state: "info", reason: engine.why };
   if (ctx.blocked) return no(ctx.blocked);
   if (item.gem && !item.corrupted && engine.by === "currency" && engine.currency === "vaal")
-    return { state: "info", reason: say("A Vaal Orb can corrupt a gem too, but its results on gems aren't in LazyPoe2's data: it can't be simulated.") };
+    return { state: "info", reason: say("A Vaal Orb can corrupt a gem too, but its results on gems aren't in Garimpo's data: it can't be simulated.") };
   if (item.gem && ["catalysts", "runeforging"].includes(method.family)) return no(say("This is for equipment, not for gems."));
   if (engine.by === "instilling") return instillingStatus(ctx);
   if (engine.by === "utility" || engine.by === "runeforging") {

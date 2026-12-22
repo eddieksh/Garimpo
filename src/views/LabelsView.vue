@@ -23,7 +23,7 @@ const labels = ref<Label[]>([]);
 /** Hidden while the game isn't in front (the window stays on top of everything). */
 const away = ref(false);
 let enabled = false;
-const bestColor = ref("#2fd6a6");
+const bestColor = ref("#6fd08c");
 let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 const dpr = () => window.devicePixelRatio || 1;
@@ -38,7 +38,7 @@ onMounted(async () => {
   const applySettings = (s: Settings | null) => {
     enabled = s?.screenRead ?? false;
     if (!enabled) close();
-    bestColor.value = s?.screenReadBestColor || "#2fd6a6";
+    bestColor.value = s?.screenReadBestColor || "#6fd08c";
   };
   applySettings(await getSettings().catch(() => null));
   unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => applySettings(payload));
@@ -79,9 +79,9 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   transform: translateY(-50%);
   padding: 0.1rem 0.45rem;
   border-radius: 4px;
-  background: rgba(20, 17, 14, 0.92);
+  background: rgba(13, 24, 27, 0.92);
   border: 1px solid #6b5a2e;
-  color: #e8c477;
+  color: #ffcf70;
   font-weight: 600;
   font-size: 0.95rem;
   white-space: nowrap;
@@ -96,5 +96,5 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 @keyframes pulse { 50% { opacity: 0.35; } }
 .on { color: #3ddc84; font-weight: 700; }
 .tag.best { color: var(--best); border-color: var(--best); box-shadow: 0 0 8px var(--best); }
-.tag.muted { color: #9a9283; border-color: #4a4338; font-weight: 400; font-size: 0.85rem; }
+.tag.muted { color: #9a9283; border-color: #3d5157; font-weight: 400; font-size: 0.85rem; }
 </style>

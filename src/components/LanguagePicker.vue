@@ -3,7 +3,6 @@ import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { language, t, type Language } from "../i18n";
-import { languageSwitched } from "../spanish-note";
 defineProps<{ compact?: boolean }>();
 const chosen = ref<Settings['language']>('auto');
 const open = ref(false);
@@ -40,10 +39,8 @@ async function change(value: Language) {
   if (busy.value) return;
   busy.value = true; failed.value = false;
   try {
-    const before = chosen.value;
     const updated = await saveSettings({language: value});
     chosen.value = updated.language;
-    languageSwitched(before, updated.language);
     close(true);
   } catch { failed.value = true; }
   finally { busy.value = false; }
@@ -65,10 +62,10 @@ async function change(value: Language) {
 <style scoped>
 .language-picker { position:relative; display:inline-flex; align-items:center; }
 .flag { display:flex; padding:.3rem; border:1px solid transparent; border-radius:3px; background:transparent; cursor:pointer; }
-.flag:hover { background:#2a251e; }
-.flag:focus-visible { outline:2px solid #c9aa71; outline-offset:2px; }
+.flag:hover { background:#203236; }
+.flag:focus-visible { outline:2px solid #f2b84b; outline-offset:2px; }
 .flag:disabled { opacity:.5; }
 svg { display:block; width:24px; height:16px; }
-.flags { position:absolute; top:100%; left:0; z-index:100; display:flex; gap:.3rem; padding:.35rem; background:#1e1a15; border:1px solid #3a342a; border-radius:3px; }
+.flags { position:absolute; top:100%; left:0; z-index:100; display:flex; gap:.3rem; padding:.35rem; background:#17262a; border:1px solid #2b3d42; border-radius:3px; }
 .error { color:#e05a4f; }
 </style>

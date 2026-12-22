@@ -97,7 +97,7 @@ const ROWS: ShortcutRow[] = [
   { id: "dismissOffer", name: "Deal hunter: put the offer away", help: "Only while an offer is on screen.", hold: false, optional: true },
   {
     id: "showWindow",
-    name: "Open the LazyPoe2 window",
+    name: "Open the Garimpo window",
     help: "Works anywhere, even outside the game, and the key keeps working in other apps and in the game. Not set by default.",
     hold: false,
     optional: true,
@@ -215,12 +215,12 @@ function slotWarning(id: ShortcutId, b: Binding): string {
   const mods = [...b.modifiers].sort().join("+");
   if (mods === "Ctrl" && WINDOWS_KEYS[b.code]) {
     return t(
-      "{key} is Windows' own \"{action}\" shortcut: while the game is in front, LazyPoe2 would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.",
+      "{key} is Windows' own \"{action}\" shortcut: while the game is in front, Garimpo would take it from the game chat and from other tools (Exiled Exchange pastes its chat commands, like /hideout, with Ctrl + V). Pick another key.",
       { key: b.label, action: t(WINDOWS_KEYS[b.code]) },
     );
   }
   if (mods === "Alt+Ctrl" && b.code === "KeyC") {
-    return t("{key} is the game's own item copy, which LazyPoe2 sends itself. Pick another key.", { key: b.label });
+    return t("{key} is the game's own item copy, which Garimpo sends itself. Pick another key.", { key: b.label });
   }
   if (!["modCheck", "modCheckSticky", "tradeSearch", "tradeSite", "compare"].includes(id)) return "";
   if (b.modifiers.length) return "";
@@ -303,28 +303,28 @@ onUnmounted(() => {
 
 <style scoped>
 .shortcuts { margin-top: 0.4rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
 table { border-collapse: collapse; width: 100%; }
-td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #2a251e; vertical-align: middle; }
-.name { color: #e8e2d0; }
-.help { color: #8a8170; font-size: 0.85em; }
+td { padding: 0.35rem 0.5rem 0.35rem 0; border-bottom: 1px solid #203236; vertical-align: middle; }
+.name { color: #eaf0ea; }
+.help { color: #84989a; font-size: 0.85em; }
 .warning { color: #e0a84a; font-size: 0.85em; margin-top: 0.2rem; }
-.tip { color: #8a8170; font-size: 0.85em; margin: 0 0 0.4rem; }
+.tip { color: #84989a; font-size: 0.85em; margin: 0 0 0.4rem; }
 .binding { width: 9.5rem; }
-th { text-align: left; color: #8a7c60; font-weight: normal; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.5rem 0.2rem 0; }
+th { text-align: left; color: #6d8e97; font-weight: normal; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; padding: 0 0.5rem 0.2rem 0; }
 .slot { display: flex; align-items: center; gap: 0.25rem; }
-.key { min-width: 7.5rem; padding: 0.2rem 0.5rem; background: #1e1a15; border-radius: 3px; white-space: nowrap; }
-.key.recording { border-color: #2fd6a6; color: #2fd6a6; }
-.key.unset { color: #6b604c; font-style: italic; }
-.clear { padding: 0.1rem 0.45rem; background: none; border-color: #3a342a; color: #8a8170; }
-kbd { border: 1px solid #6b604c; border-radius: 3px; padding: 0.1rem 0.5rem; background: #1e1a15; white-space: nowrap; }
-kbd.recording { border-color: #2fd6a6; color: #2fd6a6; }
-kbd.unset { color: #6b604c; font-style: italic; }
+.key { min-width: 7.5rem; padding: 0.2rem 0.5rem; background: #17262a; border-radius: 3px; white-space: nowrap; }
+.key.recording { border-color: #6fd08c; color: #6fd08c; }
+.key.unset { color: #46626a; font-style: italic; }
+.clear { padding: 0.1rem 0.45rem; background: none; border-color: #2b3d42; color: #84989a; }
+kbd { border: 1px solid #46626a; border-radius: 3px; padding: 0.1rem 0.5rem; background: #17262a; white-space: nowrap; }
+kbd.recording { border-color: #6fd08c; color: #6fd08c; }
+kbd.unset { color: #46626a; font-style: italic; }
 /* Change and Clear: one under the other, with some room between them. */
 .actions { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
 .actions button { min-width: 5.5rem; }
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; }
-button:hover { border-color: #8a7c60; }
-.message { color: #a59d8a; font-size: 0.9em; }
+button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; }
+button:hover { border-color: #6d8e97; }
+.message { color: #9db0b0; font-size: 0.9em; }
 .reset { margin: 0.5rem 0.5rem 0 0; }
 </style>

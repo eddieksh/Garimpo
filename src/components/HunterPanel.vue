@@ -171,7 +171,7 @@ onUnmounted(() => unlisten?.());
         </tbody>
       </table>
     </div>
-    <p v-else class="dim">{{ t("The offers told since LazyPoe2 started show here.") }}</p>
+    <p v-else class="dim">{{ t("The offers told since Garimpo started show here.") }}</p>
   </section>
 </template>
 

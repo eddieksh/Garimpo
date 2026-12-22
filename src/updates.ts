@@ -9,9 +9,6 @@ import { debugLog } from "./debug";
 
 const DAY = 24 * 60 * 60;
 
-/** This is a personal version of LazyPoe2: the original project's updates would replace it. */
-export const UPDATES_ENABLED: boolean = false;
-
 export const updateState = reactive({
   /** A newer version, once found. */
   available: null as Update | null,
@@ -20,12 +17,14 @@ export const updateState = reactive({
   progress: null as number | null,
   /** Result of the last check, shown in the settings. */
   message: "",
+  /** The installation failed: its message shows in the banner too. */
+  failed: false,
 });
 
 export const logMessage = (message: string) => invoke("log_message", { message }).catch(() => {});
 
 export async function checkForUpdate(manual: boolean): Promise<void> {
-  if (!UPDATES_ENABLED || updateState.checking) return;
+  if (updateState.checking) return;
   updateState.checking = true;
   updateState.message = "";
   try {
@@ -33,7 +32,7 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
     // markRaw: the Update object uses private class fields, which fail through Vue's proxy
     // ("Cannot read private member…": the 0.1.0 and 0.2.0 updates failed so).
     updateState.available = update ? markRaw(update) : null;
-    updateState.message = update ? `Version ${update.version} is available.` : "LazyPoe2 is up to date.";
+    updateState.message = update ? `Version ${update.version} is available.` : "Garimpo is up to date.";
     debugLog(`updates: ${manual ? "checked by the user" : "daily check"}: ${update ? `${update.version} available` : "up to date"}`);
     await saveSettings({ lastUpdateCheck: Math.floor(Date.now() / 1000) });
   } catch (e) {
@@ -46,13 +45,20 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
   }
 }
 
-/** At startup: checks once a day, unless turned off in the settings. */
+/** Checks once a day, unless turned off in the settings. */
 export async function dailyUpdateCheck(): Promise<void> {
-  if (!UPDATES_ENABLED) return;
   const settings = await getSettings();
   if (!settings.checkUpdates) return;
   if (Date.now() / 1000 - settings.lastUpdateCheck < DAY) return;
   await checkForUpdate(false);
+}
+
+/** At startup, then every hour: Garimpo stays in the tray for days, and a day may pass meanwhile. */
+export function watchUpdates(): () => void {
+  const check = () => void dailyUpdateCheck().catch((e) => logMessage(`Update check failed: ${e}`));
+  check();
+  const timer = setInterval(check, 60 * 60 * 1000);
+  return () => clearInterval(timer);
 }
 
 /** Downloads, installs (the signature is checked by the updater) and restarts. Settings are kept. */
@@ -62,6 +68,7 @@ export async function installUpdate(): Promise<void> {
   let total = 0;
   let received = 0;
   updateState.progress = 0;
+  updateState.failed = false;
   try {
     await update.downloadAndInstall((event) => {
       if (event.event === "Started") total = event.data.contentLength ?? 0;
@@ -73,6 +80,7 @@ export async function installUpdate(): Promise<void> {
     logMessage(`Updated to ${update.version}, restarting.`);
     await relaunch();
   } catch (e) {
+    updateState.failed = true;
     updateState.progress = null;
     updateState.message = "The update failed. Download it from the GitHub page instead.";
     logMessage(`Update install failed: ${e}`);

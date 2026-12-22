@@ -24,7 +24,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: LazyPoe2 version
+      label: Garimpo version
       description: Shown in ⚙ Options → About.
       placeholder: "0.1.0"
   - type: dropdown
@@ -40,7 +40,7 @@ body:
     attributes:
       label: Diagnostic info (optional)
       description: |
-        In LazyPoe2, click **⚙ Options → Copy diagnostic info**, then paste it here. It contains your settings and the end of the log, but no donor name or code. Have a quick look before posting.
+        In Garimpo, click **⚙ Options → Copy diagnostic info**, then paste it here. It contains your settings and the end of the log. Have a quick look before posting.
       render: text
   - type: textarea
     id: extra

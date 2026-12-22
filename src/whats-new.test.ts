@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import packageJson from "../package.json";
 import { RELEASE_NOTES, recentNotes, unseenNotes, type ReleaseNotes } from "./whats-new";
 
 const note = (version: string): ReleaseNotes => ({ version, kind: "fixes", title: { en: version, fr: version }, sections: [] });
@@ -20,6 +21,6 @@ describe("unseenNotes", () => {
     expect(versions(recentNotes("0.4.0", 2, notes))).toEqual(["0.4.0", "0.3.7"]);
   });
   it("has notes for every release, newest first", () => {
-    expect(RELEASE_NOTES[0].version).toBe("0.3.34");
+    expect(RELEASE_NOTES[0].version).toBe(packageJson.version);
   });
 });

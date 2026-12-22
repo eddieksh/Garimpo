@@ -188,7 +188,7 @@ const decodeHtml = (s) =>
 const normalise = (text) => cleanMarkup(text).replace(/[–—�]/g, "-").replace(/\s+/g, " ").trim();
 
 async function loadEssences() {
-  const res = await fetch(POE2DB_ESSENCES, { headers: { "User-Agent": "Mozilla/5.0 (LazyPoe2 data build)" } });
+  const res = await fetch(POE2DB_ESSENCES, { headers: { "User-Agent": "Mozilla/5.0 (Garimpo data build)" } });
   if (!res.ok) throw new Error(`poe2db essences: HTTP ${res.status}`);
   const page = await res.text();
 
@@ -266,7 +266,7 @@ const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
 const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
 
 async function loadTradeStatic() {
-  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
   if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
   return (await res.json()).result;
 }
@@ -302,7 +302,7 @@ const exchange = extractExchange(tradeStatic);
 const TRADE_ITEMS = "https://www.pathofexile.com/api/trade2/data/items";
 
 async function loadTradeBases() {
-  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
   if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
   const bases = new Set();
   for (const group of (await res.json()).result) {
@@ -393,7 +393,7 @@ const fr = await loadFrench();
 const TRADE_STATS = "https://www.pathofexile.com/api/trade2/data/stats";
 
 async function loadTradeStats() {
-  const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
   if (!res.ok) throw new Error(`trade stats: HTTP ${res.status}`);
   const groups = (await res.json()).result;
   const trade = {};

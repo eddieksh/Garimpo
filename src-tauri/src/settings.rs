@@ -66,7 +66,7 @@ pub struct Shortcuts {
     pub keep_open: Binding,
     /// Closes the overlay (only active while it is shown).
     pub close_overlay: Binding,
-    /// Opens the LazyPoe2 window, from anywhere. Not set by default.
+    /// Opens the Garimpo window, from anywhere. Not set by default.
     pub show_window: Binding,
     /// Copies the hovered item and shows the price check in the overlay.
     #[serde(default = "default_trade_search")]
@@ -641,6 +641,8 @@ pub struct Settings {
     pub prices: PriceSettings,
     pub trade: TradeSettings,
     pub hunter: HunterSettings,
+    /// Items followed in the market, with their price when they were added.
+    pub followed: Vec<FollowedItem>,
     /// Also holds the build profiles (used by the map check and the item check).
     pub map_check: MapCheck,
     pub item_check: ItemCheck,
@@ -660,13 +662,25 @@ pub struct Settings {
     pub options_hidden: Vec<String>,
     /// Looks for a new version on GitHub once a day.
     pub check_updates: bool,
-    /// Quits LazyPoe2 once Path of Exile 2, seen running this session, has been closed for a while.
+    /// Quits Garimpo once Path of Exile 2, seen running this session, has been closed for a while.
     pub quit_with_game: bool,
     /// Last update check, in seconds since 1970.
     pub last_update_check: u64,
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
+}
+
+/// An item followed in the market.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct FollowedItem {
+    pub name: String,
+    /// A unique's base; empty for a currency or a material.
+    pub base: String,
+    /// Its price then, in Exalted Orbs, and when (milliseconds since 1970).
+    pub exalted: f64,
+    pub since: u64,
 }
 
 /// Deal hunter: live searches for items sold far under their price. Off by default.
@@ -712,7 +726,7 @@ pub struct HunterWatch {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "amethyst".into(),
+            theme: "garimpo".into(),
             theme_migrated: true,
             notepad: Vec::new(),
             note_details: Vec::new(),
@@ -733,6 +747,7 @@ impl Default for Settings {
             prices: PriceSettings::default(),
             trade: TradeSettings::default(),
             hunter: HunterSettings::default(),
+            followed: Vec::new(),
             map_check: MapCheck::default(),
             item_check: ItemCheck::default(),
             my_gear: Default::default(),
@@ -853,8 +868,8 @@ impl Settings {
     }
 
     fn migrate_theme(&mut self) {
-        if !self.theme_migrated || !matches!(self.theme.as_str(), "amethyst" | "minimal") {
-            self.theme = "amethyst".into();
+        if !self.theme_migrated || !matches!(self.theme.as_str(), "garimpo" | "minimal") {
+            self.theme = "garimpo".into();
         }
         self.theme_migrated = true;
     }
@@ -883,7 +898,7 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
         match fs::read_to_string(path) {
             Ok(text) => {
                 let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
-                let theme_changed = !settings.theme_migrated || !matches!(settings.theme.as_str(), "amethyst" | "minimal");
+                let theme_changed = !settings.theme_migrated || !matches!(settings.theme.as_str(), "garimpo" | "minimal");
                 settings.migrate_theme();
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
@@ -1275,7 +1290,7 @@ mod update_tests {
         fs::create_dir_all(path.with_extension("json.tmp")).unwrap();
         fs::write(&path, old).unwrap();
         let s = read_settings(&path).unwrap();
-        assert_eq!((s.theme.as_str(), s.language.as_str(), s.notepad), ("amethyst", "fr", vec!["Keep".to_string()]));
+        assert_eq!((s.theme.as_str(), s.language.as_str(), s.notepad), ("garimpo", "fr", vec!["Keep".to_string()]));
         assert_eq!(fs::read_to_string(&path).unwrap(), old);
         // Written once it can be.
         fs::remove_dir(path.with_extension("json.tmp")).unwrap();
@@ -1320,7 +1335,7 @@ mod theme_tests {
         for old in ["original", "obsidian", "minimal", "future"] {
             let mut settings: Settings = serde_json::from_value(serde_json::json!({"theme":old,"notepad":["Keep"]})).unwrap();
             settings.migrate_theme();
-            assert_eq!(settings.theme, "amethyst");
+            assert_eq!(settings.theme, "garimpo");
             assert!(settings.theme_migrated);
             settings.theme = "minimal".into();
             let mut saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
@@ -1329,13 +1344,13 @@ mod theme_tests {
             assert_eq!(saved.notepad, vec!["Keep"]);
             saved.theme = "invalid".into();
             saved.migrate_theme();
-            assert_eq!(saved.theme, "amethyst");
+            assert_eq!(saved.theme, "garimpo");
         }
     }
     #[test]
     fn theme_defaults_and_round_trips_without_losing_other_settings() {
         let mut settings: Settings = serde_json::from_str("{}").unwrap();
-        assert_eq!(settings.theme, "amethyst");
+        assert_eq!(settings.theme, "garimpo");
         settings.theme = "minimal".into();
         settings.notepad = vec!["Retain my notes".into()];
         let restored: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();

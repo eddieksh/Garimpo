@@ -9,13 +9,13 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import LanguagePicker from "./LanguagePicker.vue";
-import icon from "../assets/app-icon.png";
+import icon from "../assets/garimpo.svg";
 import { t } from "../i18n";
 import { invoke } from "@tauri-apps/api/core";
 
-// backOpen: a view without its own title bar button (Wealth, Notepad) is open; the back arrow closes it.
-const props = defineProps<{ optionsOpen?: boolean; helpOpen?: boolean; backOpen?: boolean; playedPending?: boolean }>();
-const emit = defineEmits<{ toggleOptions: []; toggleHelp: []; back: []; closing: []; abandonPlayed: []; pinned: [on: boolean] }>();
+// backOpen: options or help opened from the overlay's buttons; the back arrow returns to it.
+const props = defineProps<{ backOpen?: boolean; playedPending?: boolean }>();
+const emit = defineEmits<{ back: []; closing: []; abandonPlayed: []; pinned: [on: boolean] }>();
 
 const edition = __EDITION__;
 const version = ref("");
@@ -67,7 +67,7 @@ onUnmounted(() => unlistenGame?.());
 <template>
   <header class="titlebar" data-tauri-drag-region>
     <img :src="icon" alt="" class="icon" data-tauri-drag-region />
-    <div class="title" data-tauri-drag-region>LazyPoe2<template v-if="release"> - <button
+    <div class="title" data-tauri-drag-region><span class="brand" data-tauri-drag-region>Garimpo</span><template v-if="release"><button
       type="button"
       class="release"
       :class="{ edition }"
@@ -84,26 +84,6 @@ onUnmounted(() => unlistenGame?.());
         @click="$emit('back')"
       >
         <AppIcon name="chevron-left"/>
-      </button>
-      <button
-        class="help"
-        :class="{ on: helpOpen }"
-        :title="t(helpOpen ? 'Back' : 'Help')"
-        :aria-label="t(helpOpen ? 'Back' : 'Help')"
-        @click="$emit('toggleHelp')"
-      >
-        <AppIcon v-if="!helpOpen" name="circle-question-mark" class="big"/>
-        <AppIcon v-else name="chevron-left"/>
-      </button>
-      <button
-        class="gear"
-        :class="{ on: optionsOpen }"
-        :title="t(optionsOpen ? 'Back' : 'Options')"
-        :aria-label="t(optionsOpen ? 'Back' : 'Options')"
-        @click="$emit('toggleOptions')"
-      >
-        <AppIcon v-if="!optionsOpen" name="settings" class="big"/>
-        <AppIcon v-else name="chevron-left"/>
       </button>
       <button
         class="pin"
@@ -133,24 +113,25 @@ button.release {
   font: inherit; letter-spacing: inherit; color: inherit; border-radius: 3px;
   white-space: nowrap;
 }
-button.release.edition { color: #2fd6a6; }
-button.release:hover { background: #2a251e; }
+button.release.edition { color: #6fd08c; }
+button.release:hover { background: #203236; }
 button.release:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 .titlebar {
-  display: flex; align-items: center; gap: 0.5rem; height: 2.4rem; flex: none;
-  padding-left: 0.7rem; background: #0f0d0a; border-bottom: 1px solid #2a251e; user-select: none;
+  display: flex; align-items: center; gap: 0.5rem; height: 2.7rem; flex: none;
+  padding-left: 0.7rem; background: #0c181b; user-select: none;
 }
-.icon { width: 1.3rem; height: 1.3rem; }
-.title { display: flex; align-items: center; gap: .35rem; flex: 1; color: #d8b36a; font-weight: 600; letter-spacing: 0.02em; }
+.icon { width: 1.5rem; height: 1.5rem; }
+.title { display: flex; align-items: center; gap: .35rem; flex: 1; color: #84989a; font-size: 0.85rem; }
+.brand { color: #eaf0ea; font-size: 1.1rem; }
 .buttons { display: flex; height: 100%; }
 button {
   width: 2.9rem; height: 100%; display: flex; align-items: center; justify-content: center;
-  background: none; border: none; color: #a59d8a; cursor: pointer;
+  background: none; border: none; color: #9db0b0; cursor: pointer;
 }
-button:hover { background: #2a251e; color: #e8e2d0; }
+button:hover { background: #203236; color: #eaf0ea; }
 button.close:hover { background: #b3302a; color: #fff; }
-button.gear.on, .help.on, .back.on { color: #d8b36a; }
-button.pin.on { color: #2fd6a6; }
+.back.on { color: #f2b84b; }
+button.pin.on { color: #6fd08c; }
 button.pin.on svg { fill: none; }
 svg.lucide-icon { width: 0.75rem; height: 0.75rem; fill: none; stroke: currentColor; stroke-width: 2; }
 svg.big { width: 1.05rem; height: 1.05rem; }

@@ -117,7 +117,7 @@ describe("saved crafts", () => {
     const { session, draft, problems } = openCraft(data, 2, modData)!;
     expect(session.steps.map((s) => s.method.name)).toEqual(["Chaos Orb", "Lost Orb", "Chaos Orb", "Divine Orb"]);
     expect(draft).toEqual(NO_DRAFT);
-    expect(problems.map((p) => p.vars?.names ?? p.vars?.name ?? p.text)).toEqual(["Saved by a newer LazyPoe2: what this version doesn't know is left out.", "Lost Orb, Lost Omen", "Orb of Yesterday"]);
+    expect(problems.map((p) => p.vars?.names ?? p.vars?.name ?? p.text)).toEqual(["Saved by a newer Garimpo: what this version doesn't know is left out.", "Lost Orb, Lost Omen", "Orb of Yesterday"]);
   });
 });
 

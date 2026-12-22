@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LazyPoe2 Cacador",
-  "version": "0.3.34",
+  "productName": "Garimpo",
+  "mainBinaryName": "garimpo",
+  "version": "0.4.0",
   "identifier": "com.lazypoe2.cacador",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -15,7 +16,7 @@
         "label": "main",
         "focus": false,
         "skipTaskbar": true,
-        "title": "LazyPoe2 Cacador",
+        "title": "Garimpo",
         "width": 800,
         "height": 600,
         "visible": false,
@@ -25,7 +26,7 @@
       },
       {
         "label": "overlay",
-        "title": "LazyPoe2 Overlay",
+        "title": "Garimpo Overlay",
         "url": "index.html?view=overlay",
         "width": 460,
         "height": 600,
@@ -42,7 +43,7 @@
       },
       {
         "label": "labels",
-        "title": "LazyPoe2 Labels",
+        "title": "Garimpo Labels",
         "url": "index.html?view=labels",
         "width": 800,
         "height": 600,
@@ -57,7 +58,7 @@
       },
       {
         "label": "offer",
-        "title": "LazyPoe2 Offer",
+        "title": "Garimpo Offer",
         "url": "index.html?view=offer",
         "width": 460,
         "height": 132,
@@ -109,8 +110,8 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": false,
-    "publisher": "LazyPoe2 Cacador (fork of andyanthoine/LazyPoe2)",
-    "shortDescription": "Path of Exile 2 crafting overlay",
+    "publisher": "Garimpo (fork of LazyPoe2)",
+    "shortDescription": "Path of Exile 2 market and crafting overlay",
     "windows": {
       "nsis": {
         "installMode": "currentUser"
@@ -119,9 +120,9 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlBQzlCNDU1QzkxNTM0NzEKUldSeE5CWEpWYlRKbWt5d2dLSmVHZUNqcTZkV25wVTRjYkVjRjFWbUQ0TzZHVGg2KzIrblI1TnoK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI4OUVENjhFNTE3RUIxODkKUldTSnNYNVJqdGFlS05LaW51OGJVOGo5VDc0UWRjWDB5WnpNU1ZTQ0MzSm5lbFdKTEp2WWJNbmgK",
       "endpoints": [
-        "https://github.com/andyanthoine/LazyPoe2/releases/latest/download/latest.json"
+        "https://github.com/eddieksh/lazypoe2-cacador/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

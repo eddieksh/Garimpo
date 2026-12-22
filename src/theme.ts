@@ -1,11 +1,11 @@
-export type Theme = "minimal" | "amethyst";
+export type Theme = "minimal" | "garimpo";
 
 /** Last theme read from the settings, shared by every window (same origin), read before the first render. */
 export const THEME_CACHE_KEY = "lazypoe2.theme";
 
 /** Missing and unsupported settings use the main theme. */
 export function normalizeTheme(value: unknown): Theme {
-  return value === "minimal" ? value : "amethyst";
+  return value === "minimal" ? value : "garimpo";
 }
 
 function cache(): Storage | undefined {
@@ -27,7 +27,7 @@ export function applyTheme(value: unknown) {
 
 /**
  * Before the settings arrive (they load asynchronously): the theme last saved, so a Minimal window
- * never paints Amethyst first. Without a remembered value, the main theme, the settings default.
+ * never paints Garimpo first. Without a remembered value, the main theme, the settings default.
  */
 export function applyStartupTheme() {
   let remembered: string | null = null;

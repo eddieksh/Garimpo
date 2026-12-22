@@ -114,10 +114,10 @@ onUnmounted(() => unlisten?.());
     <div class="danger">
       <p class="rule">⚠ {{ t("This uses your login to the Path of Exile website (POESESSID).") }}</p>
       <p>
-        {{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; LazyPoe2 can't be held responsible.") }}
+        {{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; Garimpo can't be held responsible.") }}
       </p>
       <p>
-        {{ t("LazyPoe2 keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}
+        {{ t("Garimpo keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}
       </p>
     </div>
 
@@ -150,21 +150,21 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-.name { color: #e8e2d0; margin: 0.3rem 0; }
+.name { color: #eaf0ea; margin: 0.3rem 0; }
 .next { margin-top: 0.8rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .field { margin-top: 0.5rem; }
-input { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; }
+input { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; }
 .account { width: 14rem; }
 .secret { width: 16rem; font-family: monospace; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
+button { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
 button:disabled { opacity: 0.5; cursor: default; }
-button.link { background: none; border: none; color: #2fd6a6; text-decoration: underline; padding: 0; }
+button.link { background: none; border: none; color: #6fd08c; text-decoration: underline; padding: 0; }
 .danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: 0.9em; }
 .danger p { margin: 0.25rem 0; }
 .rule { color: #ff8a7a; font-weight: 600; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-.message { color: #c9c2ad; font-size: 0.85em; margin: 0.3rem 0; }
-.guide { color: #c9c2ad; font-size: 0.85em; margin: 0.4rem 0 0; padding-left: 1.3rem; }
+.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
+.message { color: #c0cdca; font-size: 0.85em; margin: 0.3rem 0; }
+.guide { color: #c0cdca; font-size: 0.85em; margin: 0.4rem 0 0; padding-left: 1.3rem; }
 .guide li { margin: 0.15rem 0; }
 </style>

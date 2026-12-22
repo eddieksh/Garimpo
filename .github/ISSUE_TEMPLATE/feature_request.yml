@@ -1,12 +1,12 @@
 name: 💡 Feature idea
-description: Suggest something that would make LazyPoe2 better
+description: Suggest something that would make Garimpo better
 title: "[Idea] "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like LazyPoe2 to do?
+      label: What would you like Garimpo to do?
       placeholder: "It would be great if the overlay could also..."
     validations:
       required: true
@@ -18,7 +18,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        LazyPoe2 follows GGG's rules: no memory reading, one key press = one action in the game, only the clipboard, Client.txt and public APIs. Ideas outside these rules can't be done.
+        Garimpo follows GGG's rules: no memory reading, one key press = one action in the game, only the clipboard, Client.txt and public APIs. Ideas outside these rules can't be done.
   - type: textarea
     id: extra
     attributes:

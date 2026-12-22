@@ -17,7 +17,7 @@ const folder = process.argv[2];
 
 async function read(name, url) {
   if (folder) return JSON.parse(await readFile(`${folder}/${name}.json`, "utf8"));
-  const res = await fetch(url, { headers: { "User-Agent": "LazyPoe2/0.1 (data build script)" } });
+  const res = await fetch(url, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return res.json();
 }

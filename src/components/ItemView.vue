@@ -160,7 +160,7 @@ function toggleCompare(slot: string) {
   emit("layout");
 }
 const MANUAL =
-  "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". LazyPoe2 never reads what your character wears: doing it automatically would break GGG's rules.";
+  "Your gear is saved by hand: copy your own item in game, then click \"This is my gear\". Garimpo never reads what your character wears: doing it automatically would break GGG's rules.";
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `${n}` : "=");
 
 // Item check: each modifier coloured by the profile's rule on its family; its tier, a button
@@ -714,7 +714,7 @@ onUnmounted(() => headObserver.disconnect());
       <span v-if="gradeCount('fair')" class="g-fair">⚠ {{ t(gradeCount("fair") === 1 ? "1 fair" : "{n} fair", { n: gradeCount("fair") }) }}</span>
       <span v-if="gradeCount('low')" class="g-low">⛔ {{ t(gradeCount("low") === 1 ? "1 low tier" : "{n} low tiers", { n: gradeCount("low") }) }}</span>
     </p>
-    <p v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? '#a59d8a' }">
+    <p v-if="score" class="gear-score" :style="{ color: scoreVerdict?.color ?? '#9db0b0' }">
       <b>{{ t("Gear score") }} {{ score.total }}</b><template v-if="scoreVerdict"> · {{ t(scoreVerdict.label) }}</template>
     </p>
     <div v-if="gearSlots.length && itemText" class="my-gear">
@@ -1017,17 +1017,17 @@ onUnmounted(() => headObserver.disconnect());
 .bar-column { display: flex; flex-direction: column; gap: 0.25em; width: 2.6em; }
 .currency {
   width: 2.6em; height: 2.6em; padding: 0.15em; cursor: pointer;
-  background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+  background: #17262a; border: 1px solid #365057; border-radius: 4px;
 }
 .currency img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.currency:hover { border-color: #8a7c60; }
+.currency:hover { border-color: #6d8e97; }
 .currency.unusable img { filter: grayscale(1); opacity: 0.4; }
-.currency.active { border-color: #2fd6a6; background: #10302a; }
-.currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid #3a342a; border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
+.currency.active { border-color: #6fd08c; background: #15352a; }
+.currency-info { margin: 0.3em 0 0.2em; padding: 0.35em 0.5em; border: 1px solid #2b3d42; border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
 .currency-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em; }
 .currency-head img { width: 2em; height: 2em; }
 .currency-info p { margin: 0.25em 0 0; }
-.effect { color: #a59d8a; font-size: 0.85em; }
+.effect { color: #9db0b0; font-size: 0.85em; }
 .currency-name strong { white-space: nowrap; margin-right: 0.5em; }
 .price { display: inline-block; color: #e0c36a; font-size: 0.9em; white-space: nowrap; }
 /* The name and effect keep a readable width; the grade buttons go under them when short of room. */
@@ -1035,8 +1035,8 @@ onUnmounted(() => headObserver.disconnect());
 .grades { display: flex; flex-wrap: wrap; gap: 0.3em; flex: 0 1 auto; }
 .by { display: flex; gap: 0.1em; flex: none; padding-top: 0.05em; }
 .by img { width: 1.15em; height: 1.15em; }
-.none-applies { margin: 0.4em 0 0; color: #a59d8a; }
-.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: #a59d8a; font-size: 0.85em; }
+.none-applies { margin: 0.4em 0 0; color: #9db0b0; }
+.picked-line { display: flex; align-items: center; gap: 0.25em; margin: 0.3em 0 0; color: #9db0b0; font-size: 0.85em; }
 .picked-line img { width: 1.5em; height: 1.5em; }
 /* One fixed slot per picked currency (icon + chance), so the columns line up. */
 .by-chances { display: flex; gap: 0.7em; flex: none; }
@@ -1045,15 +1045,15 @@ onUnmounted(() => headObserver.disconnect());
 .by-chance .chance { min-width: 0; flex: 1; }
 .grades button {
   font: inherit; font-size: 0.85em; padding: 0.15em 0.6em; cursor: pointer;
-  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+  color: #c0cdca; background: #17262a; border: 1px solid #365057; border-radius: 4px;
 }
-.grades button.active { color: #2fd6a6; border-color: #2fd6a6; background: #10302a; }
-.lvl { color: #7d725d; margin-left: 0.3em; }
+.grades button.active { color: #6fd08c; border-color: #6fd08c; background: #15352a; }
+.lvl { color: #7a8f92; margin-left: 0.3em; }
 .unique-mods li { list-style: none; }
 .unique-mods li:not(.implicit) .mod-lines { color: #c9a26a; }
 .unique-mods .mod-lines { display: flex; flex-direction: column; }
 .gear-score { margin: 0.2rem 0; font-size: 0.95em; }
-.gear-score.none { color: #7d725d; font-size: 0.8em; }
+.gear-score.none { color: #7a8f92; font-size: 0.8em; }
 /* A modifier's gear score points: a badge at the far right, apart from its stats. */
 .current li:has(.pts) { width: 100%; }
 .pts {
@@ -1064,16 +1064,16 @@ onUnmounted(() => headObserver.disconnect());
 .my-gear { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; margin: 0.25rem 0; }
 .my-gear button {
   font: inherit; font-size: 0.8em; padding: 0.1em 0.5em; cursor: pointer;
-  color: #c9c2ad; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px;
+  color: #c0cdca; background: #17262a; border: 1px solid #365057; border-radius: 4px;
 }
 .my-gear button.on { color: #8fc8e8; border-color: #2f6a8a; }
 .my-gear .no-gear { flex-basis: 100%; color: #f0a65a; font-size: 0.85em; }
-.compare .manual { color: #7d725d; font-size: 0.75em; margin-top: 0.3em; }
-.my-gear .manual { flex-basis: 100%; color: #7d725d; font-size: 0.75em; }
+.compare .manual { color: #7a8f92; font-size: 0.75em; margin-top: 0.3em; }
+.my-gear .manual { flex-basis: 100%; color: #7a8f92; font-size: 0.75em; }
 .compare { margin: 0.3rem 0; padding: 0.35em 0.5em; border: 1px solid #2a3a44; border-radius: 4px; font-size: 0.9em; }
 .compare p { margin: 0.1em 0; }
 .compare-head, .compare-row { display: grid; grid-template-columns: 1fr 4.5em 4.5em 4em; gap: 0.4em; align-items: baseline; }
-.compare-head { grid-template-columns: 1fr 1fr; color: #a59d8a; font-size: 0.85em; }
+.compare-head { grid-template-columns: 1fr 1fr; color: #9db0b0; font-size: 0.85em; }
 .compare-row span:not(.label), .compare-row b { text-align: right; overflow-wrap: anywhere; }
 .compare-row.part { font-size: 0.92em; }
 .compare-row.part .label { margin-left: 0.4em; padding-left: 0.8em; border-left: 1px solid #453b29; }
@@ -1081,30 +1081,30 @@ onUnmounted(() => headObserver.disconnect());
 .effect-group h4 { margin: 0 0 0.2em; font-size: 1em; }
 .effect-group.added { color: #8fd6a8; }
 .effect-group.removed { color: #ff8a8a; }
-.effect-group.changed { color: #c9c2ad; }
+.effect-group.changed { color: #c0cdca; }
 .compare .effect-line { white-space: pre-line; overflow-wrap: break-word; margin: 0.25em 0; }
-.effect-change { color: #d8b36a; }
-.compare .label { overflow-wrap: anywhere; color: #c9c2ad; }
-.compare .diff { color: #a59d8a; }
+.effect-change { color: #f2b84b; }
+.compare .label { overflow-wrap: anywhere; color: #c0cdca; }
+.compare .diff { color: #9db0b0; }
 .compare .diff.up { color: #8fd6a8; }
 .compare .diff.down { color: #ff8a8a; }
-.grades button.active .lvl { color: #2fd6a6; }
+.grades button.active .lvl { color: #6fd08c; }
 h2 { margin: 0; color: #f0d98a; font-size: 1.05em; line-height: 1.25; }
-h2.base { color: #e8e2d0; }
+h2.base { color: #eaf0ea; }
 .hint { cursor: help; }
-h2.hint { width: fit-content; text-decoration: underline dotted #6b604c; text-underline-offset: 3px; }
-.of { color: #6b604c; }
-.meta { color: #a59d8a; margin: 0.15em 0 0.4em; }
+h2.hint { width: fit-content; text-decoration: underline dotted #46626a; text-underline-offset: 3px; }
+.of { color: #46626a; }
+.meta { color: #9db0b0; margin: 0.15em 0 0.4em; }
 .warn { color: #e07a5f; margin: 0.2em 0; }
-.dps { margin: 0 0 0.4em; color: #a59d8a; }
-.dps-total { color: #e8e2d0; font-weight: 600; }
+.dps { margin: 0 0 0.4em; color: #9db0b0; }
+.dps-total { color: #eaf0ea; font-weight: 600; }
 .dps b { font-weight: 600; }
-.dps .phys { color: #e8e2d0; }
+.dps .phys { color: #eaf0ea; }
 .dps .ele { color: #e3b457; }
 .dps .chaos { color: #c06ad0; }
-.dps .q20 { color: #7d725d; }
+.dps .q20 { color: #7a8f92; }
 .groups { display: grid; column-gap: 1em; }
-.group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid #3a342a; padding-bottom: 0.15em; }
+.group h3, .item > h3 { font-size: 0.95em; margin: 0.6em 0 0.25em; border-bottom: 1px solid #2b3d42; padding-bottom: 0.15em; }
 ul { list-style: none; padding: 0; margin: 0; }
 /* fit-content: the hover area (tooltip) stops at the end of the text. */
 li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bottom: 0.15em; }
@@ -1122,17 +1122,17 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
 .current li.rule-click:hover, .current li.rule-click.open { background: rgba(255, 255, 255, 0.05); }
 .current li.rule-edit {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.1rem 0 0.4rem 3.6em;
-  padding: 0.25rem 0.4rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; font-size: 0.85em;
+  padding: 0.25rem 0.4rem; background: #152326; border: 1px solid #2b3d42; border-radius: 4px; font-size: 0.85em;
 }
-.rule-edit input { width: 2.8em; background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.rule-edit select { background: #14110e; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; font: inherit; }
-.rule-edit .scope-fixed { color: #a59d8a; }
-.rule-edit button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; font: inherit; padding: 0 0.5rem; cursor: pointer; }
-.possible .mod-lines { color: var(--possible-mods, #c9c2ad); }
+.rule-edit input { width: 2.8em; background: #101c1f; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; font: inherit; }
+.rule-edit select { background: #101c1f; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; font: inherit; }
+.rule-edit .scope-fixed { color: #9db0b0; }
+.rule-edit button { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 3px; font: inherit; padding: 0 0.5rem; cursor: pointer; }
+.possible .mod-lines { color: var(--possible-mods, #c0cdca); }
 .possible .mod-lines.abyssal { color: #b48ae0; }
-.tier { color: #a59d8a; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
+.tier { color: #9db0b0; font-size: 0.85em; min-width: 3.6em; padding-top: 0.1em; }
 .chance { color: #e0a84a; font-size: 0.85em; min-width: 3.4em; padding-top: 0.1em; text-align: right; flex: none; }
-.chance.unknown { color: #6b604c; }
+.chance.unknown { color: #46626a; }
 /* Modifiers the picked currencies may remove, and the red text saying how. */
 .remove-chance { color: var(--destructive, #e05a4f); }
 /* Chance of a Fracturing Orb to lock this modifier. */
@@ -1153,26 +1153,26 @@ li { display: flex; width: fit-content; max-width: 100%; gap: 0.4em; margin-bott
   vertical-align: middle;
 }
 .free { color: #7bc67b; font-size: 0.85em; margin-left: 0.3em; }
-.muted { color: #a59d8a; font-size: 0.85em; margin-left: 0.3em; }
-.info { color: #c9c2ad; font-size: 0.9em; }
+.muted { color: #9db0b0; font-size: 0.85em; margin-left: 0.3em; }
+.info { color: #c0cdca; font-size: 0.9em; }
 .possible-title.corrupt, .possible .mod-lines.corrupt { color: #d65a5a; }
 .possible-title { color: var(--can-roll, #7bc67b); font-size: 0.85em; margin: 0.3em 0 0.15em; }
 .possible-title.destructive { color: var(--destructive, #e05a4f); }
-.source { color: #7d725d; font-size: 0.8em; margin: 0.5em 0 0; }
+.source { color: #7a8f92; font-size: 0.8em; margin: 0.5em 0 0; }
 .omens { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25em; margin-top: 0.3em; }
-.omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: #1e1a15; border: 1px solid #4a4234; border-radius: 4px; }
+.omen { width: 1.8em; height: 1.8em; padding: 0.1em; cursor: pointer; background: #17262a; border: 1px solid #365057; border-radius: 4px; }
 .omen img { width: 100%; height: 100%; object-fit: contain; display: block; filter: grayscale(0.7); opacity: 0.7; }
-.omen.active { border-color: #2fd6a6; background: #10302a; }
+.omen.active { border-color: #6fd08c; background: #15352a; }
 .omen.active img { filter: none; opacity: 1; }
-.active-omens { color: #2fd6a6; }
+.active-omens { color: #6fd08c; }
 .total-cost { margin-left: auto; color: #e8c872; font-weight: 600; }
 .bone img { width: 1.4em; height: 1.4em; vertical-align: middle; }
 .essence-icon { width: 1.2em; height: 1.2em; flex: none; }
-.essence-name { color: #a59d8a; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
+.essence-name { color: #9db0b0; font-size: 0.85em; min-width: 8.5em; padding-top: 0.1em; }
 .my-gear .saved-here { color: #8fd6a8; align-self: center; }
 .my-gear .slot-pick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; }
-.my-gear .slot-pick .label { color: #a59d8a; font-size: 0.9em; }
-.my-gear .slot-pick .replaces { color: #8a8170; }
+.my-gear .slot-pick .label { color: #9db0b0; font-size: 0.9em; }
+.my-gear .slot-pick .replaces { color: #84989a; }
 .source button.link { background: none; border: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; }
-.source button.link:hover { color: #d8b36a; }
+.source button.link:hover { color: #f2b84b; }
 </style>

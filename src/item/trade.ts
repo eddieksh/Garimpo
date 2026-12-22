@@ -1,6 +1,6 @@
 // Price check: the item as rows you can tick (its modifiers, the totals the trade site adds up,
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
-// Only a link: the browser runs the search, so LazyPoe2 sends no request to the trade site itself.
+// Only a link: the browser runs the search, so Garimpo sends no request to the trade site itself.
 
 import { classLabel, statKey } from "./french";
 import type { Defences, ParsedItem } from "./parser";
@@ -143,7 +143,7 @@ const CATEGORIES: Record<string, string> = {
 const COPIED_CATEGORIES = new Map(Object.entries(CATEGORIES).map(([cls, category]) => [classLabel(cls), category]));
 
 /** Shown instead of searching for an item whose base and kind are both unknown. */
-export const UNKNOWN_BASE = "LazyPoe2 doesn't know this item's base type, so no search was sent.";
+export const UNKNOWN_BASE = "Garimpo doesn't know this item's base type, so no search was sent.";
 
 export type RowGroup = "weapon" | "defence" | "total" | "implicit" | "prefix" | "suffix" | "unique" | "skill" | "rune";
 

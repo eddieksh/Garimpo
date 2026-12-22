@@ -45,13 +45,13 @@ function add(id: string) {
 <style scoped>
 .line { display: flex; gap: 0.3rem; }
 .line input { flex: 1; min-width: 0; }
-input, select, button { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; }
+input, select, button { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; }
 select { max-width: 8.5em; }
-.found { list-style: none; margin: 0.2rem 0 0; padding: 0; max-height: 15em; overflow-y: auto; border: 1px solid #3a342a; border-radius: 3px; }
+.found { list-style: none; margin: 0.2rem 0 0; padding: 0; max-height: 15em; overflow-y: auto; border: 1px solid #2b3d42; border-radius: 3px; }
 .stat { display: flex; align-items: baseline; gap: 0.4rem; width: 100%; text-align: left; border-color: transparent; background: transparent; cursor: pointer; }
-.stat:hover, .stat:focus-visible { border-color: #d8b36a; background: #2a251c; }
+.stat:hover, .stat:focus-visible { border-color: #f2b84b; background: #1f3034; }
 .stat-text { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
-.kind { flex: none; width: 5.6em; color: #d8b36a; font-size: 0.85em; }
-.more { width: 100%; cursor: pointer; color: #c9c2ad; }
-.none { margin: 0.2rem 0 0; color: #a59d8a; font-size: 0.8em; }
+.kind { flex: none; width: 5.6em; color: #f2b84b; font-size: 0.85em; }
+.more { width: 100%; cursor: pointer; color: #c0cdca; }
+.none { margin: 0.2rem 0 0; color: #9db0b0; font-size: 0.8em; }
 </style>

@@ -118,22 +118,22 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .score input { width: 3.8em; }
 .score.on input { border-color: #2f6a8a; color: #8fc8e8; }
 .per-tier {
-  background: #1e1a15; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.3rem;
+  background: #17262a; color: #84989a; border: 1px solid #2b3d42; border-radius: 3px; padding: 0 0.3rem;
   cursor: pointer; font: inherit; font-size: 0.8em;
 }
 .per-tier.open { color: #8fc8e8; border-color: #2f6a8a; }
 /* Always lines of their own, under the marks: a tier's name and its box never part. */
-.tiers { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; flex-basis: 100%; font-size: 0.85em; color: #a59d8a; }
+.tiers { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; flex-basis: 100%; font-size: 0.85em; color: #9db0b0; }
 .tiers label { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
 .tiers input { width: 3em; }
 .score input, .tiers input {
-  text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
-  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
+  text-align: center; padding: 0 0.1rem; background: #101c1f; color: #eaf0ea;
+  border: 1px solid #2b3d42; border-radius: 3px; font: inherit; font-size: 0.9em;
 }
-.score input::placeholder, .tiers input::placeholder { color: #8a8170; }
+.score input::placeholder, .tiers input::placeholder { color: #84989a; }
 .mark { display: inline-flex; align-items: center; gap: 0.1rem; }
 .mark button {
-  background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
+  background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
 }
 .mark:not(.on) button { opacity: 0.5; filter: grayscale(1); }
 .mark:not(.on) button:hover { opacity: 0.8; filter: none; }
@@ -141,12 +141,12 @@ const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT
 .mark.fair.on button { color: #f0a65a; border-color: #a8692c; }
 .mark.good.on button { color: #8fd6a8; border-color: #3f7d58; }
 .mark input {
-  width: 1.9em; text-align: center; padding: 0 0.1rem; background: #14110e; color: #e8e2d0;
-  border: 1px solid #3a342a; border-radius: 3px; font: inherit; font-size: 0.9em;
+  width: 1.9em; text-align: center; padding: 0 0.1rem; background: #101c1f; color: #eaf0ea;
+  border: 1px solid #2b3d42; border-radius: 3px; font: inherit; font-size: 0.9em;
 }
 .mark:not(.on) input { opacity: 0.5; }
 .mark.low.on input { border-color: #7a2a30; }
 .mark.fair.on input { border-color: #6e4a26; }
 .mark.good.on input { border-color: #2f5a40; }
-.mark input::placeholder { color: #8a8170; }
+.mark input::placeholder { color: #84989a; }
 </style>

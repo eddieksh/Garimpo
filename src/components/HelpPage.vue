@@ -26,7 +26,7 @@ const sections = computed<Section[]>(() => {
   const k = s?.shortcuts;
   const mod = keyLabel(k?.modCheck);
   const list: (Section | false)[] = [
-    { icon: "palette", title: "Theme", steps: [t("Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
+    { icon: "palette", title: "Theme", steps: [t("Choose Garimpo (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
     { icon: "notebook-pen", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
       icon: "coins", title: "Wealth",
@@ -140,7 +140,7 @@ const sections = computed<Section[]>(() => {
         "The pin keeps it open: then move it and resize it from its edges.",
         "The × at the top right closes it, pinned or not. Other pinned overlays stay open.",
         "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.",
-        "To have LazyPoe2 quit with the game, tick Quit LazyPoe2 when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).",
+        "To have Garimpo quit with the game, tick Quit Garimpo when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).",
       ].map((step) => t(step, { keep: keyLabel(k?.keepOpen), close: keyLabel(k?.closeOverlay) })),
     },
   ];
@@ -167,17 +167,17 @@ const sections = computed<Section[]>(() => {
 </template>
 
 <style scoped>
-.help-page { color: #a59d8a; }
-h1 { font-size: 1.25rem; color: #d8b36a; margin: 0 0 0.6rem; }
+.help-page { color: #9db0b0; }
+h1 { font-size: 1.25rem; color: #f2b84b; margin: 0 0 0.6rem; }
 article { margin-bottom: 0.9rem; }
-h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: #e8e2d0; margin: 0 0 0.3rem; }
+h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: #eaf0ea; margin: 0 0 0.3rem; }
 .icon { width: 1.4em; text-align: center; }
 kbd {
-  font-family: inherit; font-size: 0.8em; font-weight: 600; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
+  font-family: inherit; font-size: 0.8em; font-weight: 600; color: #f2b84b;
+  border: 1px solid #46626a; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #17262a;
 }
 ol { margin: 0; padding-left: 2.6rem; }
 li { margin: 0.15rem 0; line-height: 1.4; }
-.link { background: none; border: none; padding: 0; color: #d8b36a; cursor: pointer; font-size: inherit; }
+.link { background: none; border: none; padding: 0; color: #f2b84b; cursor: pointer; font-size: inherit; }
 .link:hover { text-decoration: underline; }
 </style>

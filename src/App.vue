@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from "vue";
 import { followSettingsTheme, followStoredTheme } from "./theme-sync";
+import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "./theme.css";
 import AppTooltip from "./components/AppTooltip.vue";
 import NoteView from "./views/NoteView.vue";
@@ -37,15 +38,15 @@ onUnmounted(() => { disposed = true; releaseTheme?.(); });
 :root {
   font-family: Inter, Avenir, Helvetica, Arial, sans-serif;
   font-size: 15px;
-  color: #e8e2d0;
-  background-color: #14110e;
+  color: #eaf0ea;
+  background-color: #101c1f;
 }
 body { margin: 0; }
 
 /* Scrollbars in the app's colours. */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #14110e; }
-::-webkit-scrollbar-thumb { background: #3a342a; border-radius: 5px; border: 2px solid #14110e; }
-::-webkit-scrollbar-thumb:hover { background: #6b604c; }
-::-webkit-scrollbar-corner { background: #14110e; }
+::-webkit-scrollbar-track { background: #101c1f; }
+::-webkit-scrollbar-thumb { background: #2b3d42; border-radius: 5px; border: 2px solid #101c1f; }
+::-webkit-scrollbar-thumb:hover { background: #46626a; }
+::-webkit-scrollbar-corner { background: #101c1f; }
 </style>

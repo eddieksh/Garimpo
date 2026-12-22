@@ -71,15 +71,15 @@ async function travel(o: Offer) {
 
 <style scoped>
 .offers { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
-.amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #1b2c30; color: #c0cdca; }
+.amount { text-align: right; color: #eaf0ea; font-weight: 600; width: 3.5rem; }
 .currency { white-space: nowrap; }
 .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
-.stock, .age { color: #8a8170; white-space: nowrap; }
-.seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
+.stock, .age { color: #84989a; white-space: nowrap; }
+.seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9db0b0; }
 .go { width: 2rem; text-align: right; white-space: nowrap; }
-.go button { background: #1e1a15; color: #e8c477; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; padding: 0.1rem 0.3rem; line-height: 1; }
+.go button { background: #17262a; color: #ffcf70; border: 1px solid #2b3d42; border-radius: 3px; cursor: pointer; padding: 0.1rem 0.3rem; line-height: 1; }
 .go .hideout.off { opacity: 0.45; }
-.travelled { color: #2fd6a6; font-size: 0.85em; }
-.wanted { color: #e8e2d0; }
+.travelled { color: #6fd08c; font-size: 0.85em; }
+.wanted { color: #eaf0ea; }
 </style>

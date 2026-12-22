@@ -40,15 +40,15 @@ onUnmounted(() => unlisten.forEach((release) => release()));
 html.labels, html.labels body { background: transparent !important; overflow: hidden; }
 </style>
 <style scoped>
-.offer { box-sizing: border-box; width: 100vw; height: 100vh; padding: .55rem .9rem; display: flex; flex-direction: column; justify-content: space-between; background: rgba(16, 14, 11, .95); border: 2px solid #d8b36a; border-radius: 6px; color: #e8e2d0; animation: in .18s ease-out; }
+.offer { box-sizing: border-box; width: 100vw; height: 100vh; padding: .55rem .9rem; display: flex; flex-direction: column; justify-content: space-between; background: rgba(13, 24, 27, .96); border: 2px solid #f2b84b; border-radius: 10px; color: #eaf0ea; animation: in .18s ease-out; }
 .top { display: flex; align-items: baseline; gap: .6rem; }
 .title { flex: 1; min-width: 0; color: #e8a55c; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.off { color: #0f0d0a; background: #2fd6a6; border-radius: 3px; padding: 0 .45rem; font-weight: 700; }
-.detail { color: #a59d8a; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.price strong { color: #2fd6a6; font-size: 1.15rem; }
-.price span { margin-left: .5rem; color: #a59d8a; }
+.off { color: #0a1416; background: #6fd08c; border-radius: 3px; padding: 0 .45rem; font-weight: 700; }
+.detail { color: #9db0b0; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.price strong { color: #6fd08c; font-size: 1.15rem; }
+.price span { margin-left: .5rem; color: #9db0b0; }
 .keys { font-size: .9rem; white-space: nowrap; }
-kbd { display: inline-block; border: 1px solid #d8b36a; border-radius: 3px; padding: 0 .4rem; color: #d8b36a; font: inherit; font-weight: 700; }
+kbd { display: inline-block; border: 1px solid #f2b84b; border-radius: 3px; padding: 0 .4rem; color: #f2b84b; font: inherit; font-weight: 700; }
 kbd:not(:first-child) { margin-left: .8rem; }
 .waiting { float: right; color: #f0a65a; }
 .note { justify-content: center; border-color: #e0574a; color: #ff8a7e; }

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { filterRows, marketRows, shortPrice, sparkline, type MarketFilter } from "./rows";
+import { filterRows, followedRows, marketRows, movers, toggleFollowed, shortPrice, sparkline, type MarketFilter } from "./rows";
 import { readUniques, exaltedPerPrimary } from "./unique-prices";
 
 const uniques = { league: "L", fetchedAt: 0, items: readUniques({ core: { primary: "divine", rates: { exalted: 300 } }, lines: [
@@ -35,4 +35,23 @@ it("draws a line only with two days known", () => {
 it("writes a price in divines from one divine", () => {
   const f = (v: number) => v.toFixed(1);
   expect([shortPrice(600, 300, f), shortPrice(299, 300, f), shortPrice(600, undefined, f), shortPrice(0, 300, f)]).toEqual(["2.0 div", "299.0 ex", "600.0 ex", ""]);
+});
+it("follows an item with its price of that day, and stops", () => {
+  const hh = rows.find((r) => r.name === "Headhunter")!;
+  const list = toggleFollowed([], { ...hh, exalted: 52200 }, 5);
+  expect(list).toEqual([{ name: "Headhunter", base: "Heavy Belt", exalted: 52200, since: 5 }]);
+  expect(followedRows(rows, list)[0]!.since).toBeCloseTo(100);
+  expect(followedRows([], list)[0]).toMatchObject({ row: undefined, since: undefined });
+  expect(filterRows(rows, { text: "", kind: "followed", trend: "all", min: 0, solid: false, sort: "price" }, list).map((r) => r.name)).toEqual(["Headhunter"]);
+  expect(toggleFollowed(list, hh, 9)).toEqual([]);
+});
+it("shows the biggest moves, without uncertain or tiny prices", () => {
+  const week = [0, 1, 2, 3, 4, 5, 6];
+  const steady = rows.map((r) => ({ ...r, days: week }));
+  expect(movers(steady, "up", 20, 5).map((r) => r.name)).toEqual(["Headhunter", "Divine Orb"]);
+  expect(movers(steady, "down", 20, 5)).toEqual([]);
+  expect(movers(steady, "down", 1, 5).map((r) => r.name)).toEqual(["Chaos Orb"]);
+  // Two days known, or a handful on sale: left out.
+  expect(movers(steady.map((r) => ({ ...r, days: [null, 1, 2] })), "up", 20, 5)).toEqual([]);
+  expect(movers(steady.map((r) => ({ ...r, listings: 19 })), "up", 20, 5)).toEqual([]);
 });

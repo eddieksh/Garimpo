@@ -130,7 +130,7 @@ watch([one, stack, sparkline], layout);
       <p v-if="trend" class="price trend">
         <span class="label">{{ t("Last 7 days") }}</span>
         <svg v-if="sparkline" viewBox="0 0 60 20" width="60" height="20" aria-hidden="true">
-          <path :d="sparkline" fill="none" :stroke="trend.change < 0 ? '#e05a4f' : '#2fd6a6'" stroke-width="1.6" stroke-linejoin="round" />
+          <path :d="sparkline" fill="none" :stroke="trend.change < 0 ? '#e05a4f' : '#6fd08c'" stroke-width="1.6" stroke-linejoin="round" />
         </svg>
         <b :class="{ down: trend.change < 0 }">{{ change }}</b>
       </p>
@@ -165,23 +165,23 @@ watch([one, stack, sparkline], layout);
 
 <style scoped>
 .market { padding: 0.2rem 0 0.4rem; }
-h2 { margin: 0; color: #e8e2d0; font-size: 1.1em; }
-.meta { margin: 0.15rem 0 0.5rem; color: #a59d8a; }
+h2 { margin: 0; color: #eaf0ea; font-size: 1.1em; }
+.meta { margin: 0.15rem 0 0.5rem; color: #9db0b0; }
 .price { margin: 0.2rem 0; display: flex; align-items: center; gap: 0.4rem; }
-.price .label { color: #a59d8a; min-width: 7.5rem; }
-.price b { color: #2fd6a6; font-size: 1.1em; }
+.price .label { color: #9db0b0; min-width: 7.5rem; }
+.price b { color: #6fd08c; font-size: 1.1em; }
 .price b.down { color: #e05a4f; }
-.price .volume { color: #e8e2d0; }
+.price .volume { color: #eaf0ea; }
 .source { margin: 0.4rem 0; color: #7d7564; font-size: 0.85em; }
 .source a { color: inherit; text-decoration: underline dotted; cursor: pointer; }
-.source a:hover { color: #d8b36a; }
+.source a:hover { color: #f2b84b; }
 .actions { margin-top: 0.5rem; display: flex; gap: 0.4rem; }
 .actions button {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px;
+  background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px;
   padding: 0.3rem 0.7rem; font: inherit; cursor: pointer;
 }
-.actions button:hover { border-color: #2fd6a6; }
-.prices { margin-top: 0.4rem; border-top: 1px solid #3a342a; padding-top: 0.3rem; }
-.prices .total { margin: 0 0 0.2rem; color: #c9c2ad; font-size: 0.85em; }
+.actions button:hover { border-color: #6fd08c; }
+.prices { margin-top: 0.4rem; border-top: 1px solid #2b3d42; padding-top: 0.3rem; }
+.prices .total { margin: 0 0 0.2rem; color: #c0cdca; font-size: 0.85em; }
 .prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
 </style>

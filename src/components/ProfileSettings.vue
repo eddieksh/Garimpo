@@ -85,18 +85,18 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #8a7c60; }
+button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { border-color: #6d8e97; }
 button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
 
 .profiles { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.help { color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
+.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.label { color: #e8e2d0; }
+.label { color: #eaf0ea; }
 select, input.rename {
-  background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
+  background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
 }
 input.rename { width: 9rem; }
 button.armed { color: #ff9a8a; border-color: #b0453a; }

@@ -47,18 +47,18 @@ watch([() => found.value.length, () => props.chosen.length], () => nextTick(() =
 </template>
 
 <style scoped>
-h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #e8c477; }
+h3 { margin: 0.5rem 0 0.2rem; font-size: 0.95em; color: #ffcf70; }
 .line { display: flex; gap: 0.3rem; margin-top: 0.25rem; }
 .line input { flex: 1; min-width: 0; }
-input, select, button { background: #17140f; color: #e8e2d0; border: 1px solid #3a342a; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; }
+input, select, button { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.15rem 0.35rem; font: inherit; font-size: 0.85em; }
 select { max-width: 10em; }
 button { cursor: pointer; }
 .chosen { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.chip { color: #2fd6a6; border-color: #2fd6a6; }
-.found { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.15rem; margin-top: 0.25rem; max-height: 14em; overflow-y: auto; border: 1px solid #3a342a; border-radius: 3px; padding: 0.2rem; }
+.chip { color: #6fd08c; border-color: #6fd08c; }
+.found { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0.15rem; margin-top: 0.25rem; max-height: 14em; overflow-y: auto; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.2rem; }
 .pick { display: flex; align-items: center; gap: 0.3rem; text-align: left; border-color: transparent; }
-.pick:hover, .pick:focus-visible, .chip:hover { border-color: #d8b36a; }
-.pick.on { color: #2fd6a6; border-color: #2fd6a6; }
+.pick:hover, .pick:focus-visible, .chip:hover { border-color: #f2b84b; }
+.pick.on { color: #6fd08c; border-color: #6fd08c; }
 img { width: 1.4em; height: 1.4em; object-fit: contain; vertical-align: middle; flex: none; }
-.none { margin: 0.2rem 0 0; color: #a59d8a; font-size: 0.8em; }
+.none { margin: 0.2rem 0 0; color: #9db0b0; font-size: 0.8em; }
 </style>

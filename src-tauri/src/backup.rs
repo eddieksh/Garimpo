@@ -116,9 +116,9 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
 
 /// Reads a backup file's text.
 pub fn parse(text: &str) -> Result<Backup, String> {
-    let mut backup: Backup = serde_json::from_str(text).map_err(|_| "This isn't a LazyPoe2 settings file.".to_string())?;
+    let mut backup: Backup = serde_json::from_str(text).map_err(|_| "This isn't a Garimpo settings file.".to_string())?;
     if backup.app != "LazyPoe2" || (backup.kind != "all" && backup.kind != "profiles") {
-        return Err("This isn't a LazyPoe2 settings file.".into());
+        return Err("This isn't a Garimpo settings file.".into());
     }
     if backup.kind == "profiles" {
         backup.settings = None;
@@ -168,12 +168,12 @@ pub fn summarize(current: &Settings, backup: &Backup) -> Result<ImportSummary, S
 #[tauri::command]
 pub async fn export_settings(app: AppHandle, window: WebviewWindow, profiles_only: bool, personal: bool) -> Result<bool, String> {
     let backup = build(&app, &settings::current(&app), profiles_only, personal)?;
-    let name = if profiles_only { "LazyPoe2-profiles.json" } else { "LazyPoe2-settings.json" };
+    let name = if profiles_only { "Garimpo-profiles.json" } else { "Garimpo-settings.json" };
     let picked = app
         .dialog()
         .file()
         .set_parent(&window)
-        .add_filter("LazyPoe2 settings", &["json"])
+        .add_filter("Garimpo settings", &["json"])
         .set_file_name(name)
         .blocking_save_file();
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok(false) };
@@ -186,7 +186,7 @@ pub async fn export_settings(app: AppHandle, window: WebviewWindow, profiles_onl
 /// Asks for a file and reads it; applied only by `import_apply`. None when the user cancelled.
 #[tauri::command]
 pub async fn import_pick(app: AppHandle, window: WebviewWindow) -> Result<Option<ImportSummary>, String> {
-    let picked = app.dialog().file().set_parent(&window).add_filter("LazyPoe2 settings", &["json"]).blocking_pick_file();
+    let picked = app.dialog().file().set_parent(&window).add_filter("Garimpo settings", &["json"]).blocking_pick_file();
     let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok(None) };
     let text = std::fs::read_to_string(&path).map_err(|_| "This file can't be read.".to_string())?;
     let backup = parse(&text)?;

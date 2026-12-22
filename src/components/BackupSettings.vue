@@ -88,10 +88,10 @@ const apply = (yes: boolean) =>
 
     <div v-if="pending" class="pending">
       <p v-if="pending.kind === 'profiles'">
-        {{ t("Build profiles from LazyPoe2 {version}: {names}. They will be added next to yours.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}
+        {{ t("Build profiles from Garimpo {version}: {names}. They will be added next to yours.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}
       </p>
       <template v-else>
-        <p>{{ t("Settings from LazyPoe2 {version}, with the profiles {names}.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}</p>
+        <p>{{ t("Settings from Garimpo {version}, with the profiles {names}.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}</p>
         <p v-if="pending.saved">{{ t("Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.", { n: pending.saved }) }}</p>
         <p class="warning">{{ t("They replace all your current settings (shortcuts, overlay, profiles…).") }}</p>
         <p v-if="pending.login || pending.account" class="help">
@@ -108,22 +108,22 @@ const apply = (yes: boolean) =>
 </template>
 
 <style scoped>
-button { background: #3a342a; color: #e8e2d0; border: 1px solid #6b604c; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #8a7c60; }
+button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
+button:hover:not(:disabled) { border-color: #6d8e97; }
 button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 2px; }
+button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
 
 .backup { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #d8b36a; margin: 0 0 0.4rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c9c2ad; margin: 0.4rem 0; }
+h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
+.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c0cdca; margin: 0.4rem 0; }
 .check input { margin-top: 0.25rem; }
-.name { display: block; color: #e8e2d0; }
-.help { display: block; color: #8a8170; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
+.name { display: block; color: #eaf0ea; }
+.help { display: block; color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
 .warning { display: block; color: #e0a84a; font-size: 0.85em; margin: 0.2rem 0; }
 .row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
 .ok { color: #8fd6a8; font-size: 0.9em; }
 .error { color: #ff7a6b; font-size: 0.9em; }
-.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: #1d1913; border: 1px solid #3a342a; border-radius: 4px; }
-.pending p { margin: 0.2rem 0; color: #c9c2ad; }
+.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: #152326; border: 1px solid #2b3d42; border-radius: 4px; }
+.pending p { margin: 0.2rem 0; color: #c0cdca; }
 button.primary { border-color: #a8692c; color: #f0c68a; }
 </style>

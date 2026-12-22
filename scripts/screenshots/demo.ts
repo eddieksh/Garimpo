@@ -1,4 +1,4 @@
-// Renders a LazyPoe2 view for a screenshot, with a fake Tauri backend.
+// Renders a Garimpo view for a screenshot, with a fake Tauri backend.
 // URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|fr|es&pick=exalted,chaos&options=1
 // Captured by scripts/screenshots.ps1.
 
@@ -127,13 +127,14 @@ const settings = {
     buyOffer: { code: "F6", vk: 0x75, modifiers: [], label: "F6" },
     dismissOffer: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
   },
+  followed: [{ name: "Headhunter", base: "Heavy Belt", exalted: 70000, since: Date.now() - 6 * 864e5 }, { name: "Orb of Annulment", base: "", exalted: 60, since: Date.now() - 2 * 864e5 }],
   hunter: {
     enabled: params.get("hunt") === "1", discount: 50, sound: true, showSeconds: 20,
     watches: [{ id: "hh", kind: "unique", name: "Headhunter", base: "Heavy Belt", enabled: true }],
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
   overlay: { scale: Number(params.get("scale") ?? 1), position: null, opacity: 0.96, hiddenSections: (params.get("hide") ?? "").split(",").filter(Boolean), twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true, strikeRemoved: params.get("strike") !== "0" },
-  theme: params.get("theme") ?? "amethyst",
+  theme: params.get("theme") ?? "garimpo",
   themeMigrated: true,
   language: params.get("lang") ?? "en",
   showChances: true,
@@ -351,7 +352,7 @@ mockIPC(
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "plugin:app|version":
-        return params.get("version") ?? "0.1.0";
+        return params.get("version") ?? "0.4.0";
       case "plugin:autostart|is_enabled":
         return true;
       default:

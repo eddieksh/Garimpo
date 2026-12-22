@@ -25,8 +25,8 @@ function leave(event: FocusEvent) {
 <style scoped>
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; border: 1px solid #e0574a; border-radius: 4px; background: #2a1210; padding: 0.3rem 0.6rem; margin: 0.3rem 0; overflow-wrap: anywhere; font-size: 0.85em; }
 .confirm span { color: #ffb3b3; flex: 1 1 12em; }
-button { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 3px; padding: 0.2rem 0.6rem; font: inherit; cursor: pointer; }
-button:hover { border-color: #d8b36a; }
-button:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
+button { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.2rem 0.6rem; font: inherit; cursor: pointer; }
+button:hover { border-color: #f2b84b; }
+button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 1px; }
 .danger { background: #5a1f1a; color: #ffd9d4; border-color: #e0574a; }
 </style>

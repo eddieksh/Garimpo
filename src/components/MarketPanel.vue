@@ -3,7 +3,8 @@
 // many are on sale (uniques) or traded an hour (the others). From poe.ninja.
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { filterRows, marketRows, MOVE, sparkline, type MarketFilter, type MarketRow } from "../market/rows";
+import AppIcon from "./AppIcon.vue";
+import { filterRows, followedRows, isSame, marketRows, percent, sparkline, toggleFollowed, tone, type MarketFilter, type MarketRow } from "../market/rows";
 import { uniques } from "../market/uniques";
 import { priceText, refreshMarket } from "../hunter/service";
 import { prices } from "../prices";
@@ -18,7 +19,7 @@ const filter = reactive<MarketFilter>({ text: "", kind: "all", trend: "all", min
 const shown = ref(STEP);
 watch(filter, () => (shown.value = STEP));
 const rows = computed(() => marketRows(prices.snapshot, uniques.snapshot));
-const found = computed(() => filterRows(rows.value, filter));
+const found = computed(() => filterRows(rows.value, filter, props.settings.followed));
 const at = computed(() => Math.min(prices.snapshot?.fetchedAt ?? Infinity, uniques.snapshot?.fetchedAt ?? Infinity));
 const busy = ref(false);
 async function refresh(force: boolean) {
@@ -27,8 +28,11 @@ async function refresh(force: boolean) {
 }
 onMounted(() => refresh(false));
 
-const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)}%`;
-const tone = (v: number | undefined) => (v === undefined ? "" : v >= MOVE ? "good" : v <= -MOVE ? "bad" : "dim");
+const follows = (r: MarketRow) => props.settings.followed.some((x) => isSame(x, r));
+const since = computed(() => new Map(followedRows(rows.value, props.settings.followed).map((f) => [f.row?.key, f.since])));
+async function follow(r: MarketRow) {
+  emit("saved", await saveSettings({ followed: toggleFollowed(props.settings.followed, r, Date.now()) }));
+}
 const hunted = (r: MarketRow) => props.settings.hunter.watches.some((w) => w.kind === "unique" && w.name === r.name && w.base === r.base);
 async function hunt(r: MarketRow) {
   emit("saved", await saveSettings({ hunter: { watches: [...props.settings.hunter.watches, { id: crypto.randomUUID(), kind: "unique", name: r.name, base: r.base, enabled: props.settings.hunter.watches.filter((w) => w.enabled).length < 10 }] } }));
@@ -43,6 +47,7 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
       <input v-model="filter.text" type="search" :placeholder="t('Search an item…')" :aria-label="t('Search an item…')" />
       <select v-model="filter.kind" :aria-label="t('Kind')">
         <option value="all">{{ t("Everything") }}</option>
+        <option value="followed">{{ t("Followed") }}</option>
         <option value="unique">{{ t("Uniques") }}</option>
         <option value="currency">{{ t("Currencies and materials") }}</option>
       </select>
@@ -68,7 +73,11 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
         <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Price") }}</th><th>{{ t("7 days") }}</th><th></th><th>{{ t("Activity") }}</th><th></th></tr></thead>
         <tbody>
           <tr v-for="r in found.slice(0, shown)" :key="r.key">
-            <td><strong>{{ r.name }}</strong> <span v-if="r.base" class="dim">{{ r.base }}</span></td>
+            <td>
+              <button class="star" :class="{ on: follows(r) }" :aria-pressed="follows(r)" :aria-label="t(follows(r) ? 'Stop following' : 'Follow the price')" :title="t(follows(r) ? 'Stop following' : 'Follow the price')" @click="follow(r)"><AppIcon name="star" /></button>
+              <strong>{{ r.name }}</strong> <span v-if="r.base" class="dim">{{ r.base }}</span>
+              <span v-if="since.get(r.key) !== undefined" class="since" :class="tone(since.get(r.key))">{{ t("{change} since you follow it", { change: percent(since.get(r.key)!) }) }}</span>
+            </td>
             <td>{{ priceText(r.exalted) }}<span v-if="r.shaky" class="warn" :title="t('Under 5 on sale, one odd price makes the market.')"> ?</span></td>
             <td :class="tone(r.change)">{{ r.change === undefined ? "—" : percent(r.change) }}</td>
             <td :class="tone(r.change)"><svg v-if="sparkline(r.days)" class="spark" viewBox="0 0 60 20" aria-hidden="true"><path :d="sparkline(r.days)" /></svg></td>
@@ -82,11 +91,17 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
         </tbody>
       </table>
     </div>
+    <p v-if="filter.kind === 'followed' && !settings.followed.length" class="dim">{{ t("Nothing followed yet: click the star of an item.") }}</p>
     <button v-if="found.length > shown" class="small more" @click="shown += STEP">{{ t("Show more") }}</button>
   </section>
 </template>
 
 <style scoped>
-td:last-child { display: flex; gap: .4rem; justify-content: flex-end; align-items: center; }
+td:last-child > * + * { margin-left: .4rem; }
 .more { margin-top: .6rem; }
+.tool .star { padding: .1rem; margin-right: .35rem; background: none; border-color: transparent; color: #6d8e97; vertical-align: -.2rem; }
+.tool .star svg { width: 1.05rem; height: 1.05rem; display: block; }
+.tool .star.on { color: #f2b84b; }
+.tool .star.on svg { fill: currentColor; }
+.since { display: block; font-size: .85em; padding-left: 1.75rem; }
 </style>

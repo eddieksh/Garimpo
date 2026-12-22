@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { CurrencyId } from "./item/currency";
 import type { HunterSettings } from "./hunter/hunter";
+import type { FollowedItem } from "./market/rows";
 import type { ItemRules } from "./item/item-rules";
 import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
 
@@ -81,7 +82,7 @@ export interface ScoreLevel {
 export type ListingLook = "highlight" | "normal" | "dim";
 
 export interface Settings {
-  theme: "minimal" | "amethyst";
+  theme: "minimal" | "garimpo";
   themeMigrated: boolean;
   notepad: string[];
   noteDetails: import("./note-details").NoteDetails[];
@@ -104,7 +105,7 @@ export interface Settings {
     advancedTrading: Binding;
     keepOpen: Binding;
     closeOverlay: Binding;
-    /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
+    /** Opens the Garimpo window from anywhere; code "" = not set. */
     showWindow: Binding;
     notepad: Binding;
     /** Deal hunter: travels to the hideout of the offer on screen. */
@@ -196,6 +197,8 @@ export interface Settings {
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Deal hunter: live searches for items sold far under their price; off by default. */
   hunter: HunterSettings;
+  /** Items followed in the market, with their price when they were added. */
+  followed: FollowedItem[];
   /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
   chatCommands: boolean;
   /** Wealth's "Send /played" button: the same warning, its own switch. */
@@ -207,7 +210,7 @@ export interface Settings {
   optionsHidden?: string[];
   /** Looks for a new version on GitHub once a day. */
   checkUpdates: boolean;
-  /** Quit LazyPoe2 once Path of Exile 2, seen running this session, has stayed closed for 10 s. */
+  /** Quit Garimpo once Path of Exile 2, seen running this session, has stayed closed for 10 s. */
   quitWithGame: boolean;
   /** Last update check, in seconds since 1970. */
   lastUpdateCheck: number;

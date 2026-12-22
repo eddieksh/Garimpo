@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppIcon from "./AppIcon.vue";
-// Main window's help: what LazyPoe2 does, each feature with its shortcut (as set in the options).
+// Main window's help: what Garimpo does, each feature with its shortcut (as set in the options).
 import type { IconName } from "../icons";
 import { computed } from "vue";
 import { t } from "../i18n";
@@ -22,7 +22,10 @@ const features = computed<Feature[]>(() => {
   const s = props.settings;
   const keys = s?.shortcuts;
   const list: (Feature | false)[] = [
-    { icon: "palette", name: "Theme", noKey: true, text: "Choose Amethyst and gold (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved." },
+    { icon: "palette", name: "Theme", noKey: true, text: "Choose Garimpo (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved." },
+    { icon: "crosshair", name: "Deal hunter", key: keys?.buyOffer, text: "Watches the trade site for the items you choose and alerts you over the game when one is listed far under its price. The key travels to the seller's hideout: one press, one travel." },
+    { icon: "trending-up", name: "Market", noKey: true, text: "Prices of the league with their 7-day trend. Follow an item with its star to see on Home how its price moved since." },
+    { icon: "coins", name: "Craft profit", noKey: true, text: "Cost of a craft's materials and base against its sale price, with the margin after your own estimate of tries." },
     { icon: "notebook-pen", name: "Notepad", key: keys?.notepad, text: "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through." },
     { icon: "coins", name: "Wealth", noKey: true, text: "Send /played returns to Wealth with its result while the game remains in front. Refresh stays a separate click." },
     {
@@ -115,20 +118,20 @@ const isSet = (b?: Binding) => !!b?.code;
 </template>
 
 <style scoped>
-.guide { color: #a59d8a; }
+.guide { color: #9db0b0; }
 ul { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid; grid-template-columns: auto auto auto 1fr; gap: 0.45rem 0.6rem; align-items: baseline; }
 li { display: contents; }
 .icon { text-align: center; }
-.name { color: #e8e2d0; font-weight: 600; white-space: nowrap; }
+.name { color: #eaf0ea; font-weight: 600; white-space: nowrap; }
 kbd {
-  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: #d8b36a;
-  border: 1px solid #6b604c; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #1e1a15;
+  font-family: inherit; font-size: 0.85em; white-space: nowrap; color: #f2b84b;
+  border: 1px solid #46626a; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #17262a;
 }
-.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed #6b604c; border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
+.unset { font-size: 0.85em; white-space: nowrap; background: none; color: #e07a5f; border: 1px dashed #46626a; border-radius: 4px; padding: 0 0.4em; cursor: pointer; }
 .link { background: none; border: none; padding: 0; cursor: pointer; text-align: left; font-size: inherit; }
-.link:hover { color: #d8b36a; text-decoration: underline; }
+.link:hover { color: #f2b84b; text-decoration: underline; }
 .closing summary { cursor: pointer; }
 .detailed { margin: 0 0 0.5rem; }
-.detailed .link { color: #d8b36a; }
+.detailed .link { color: #f2b84b; }
 .closing p { margin: 0.4rem 0 0 1rem; }
 </style>

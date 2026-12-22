@@ -31,3 +31,5 @@ dist-ssr
 
 # Local notes for Claude Code (not part of the project)
 CLAUDE.md
+# The key that signs the updates never goes in the repository.
+*.key

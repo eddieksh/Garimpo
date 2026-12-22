@@ -152,35 +152,35 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
 
 <style scoped>
 .listings { width: 100%; border-collapse: collapse; font-size: 0.85em; }
-td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #241f18; color: #c9c2ad; }
-.amount { text-align: right; color: #e8e2d0; font-weight: 600; width: 3.5rem; }
+td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #1b2c30; color: #c0cdca; }
+.amount { text-align: right; color: #eaf0ea; font-weight: 600; width: 3.5rem; }
 .currency { white-space: nowrap; }
 .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
-.age { color: #8a8170; white-space: nowrap; }
-.seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a59e8a; }
+.age { color: #84989a; white-space: nowrap; }
+.seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9db0b0; }
 .instant { margin-right: 0.2rem; }
 .go { width: 5rem; text-align: right; white-space: nowrap; }
 .go button { vertical-align: middle; line-height: 1; }
-.go .see { color: #a59e8a; padding: 0.1rem 0.3rem; }
-.go .see.on { color: #e8c477; border-color: #6b5a2e; }
+.go .see { color: #9db0b0; padding: 0.1rem 0.3rem; }
+.go .see.on { color: #ffcf70; border-color: #6b5a2e; }
 tr.open td { border-bottom-color: transparent; }
 tr.item td { padding: 0 0.25rem 0.35rem; }
-.listed { background: #15120e; border: 1px solid #3a342a; border-radius: 3px; padding: 0.3rem 0.45rem; }
+.listed { background: #0e1a1d; border: 1px solid #2b3d42; border-radius: 3px; padding: 0.3rem 0.45rem; }
 .listed p { margin: 0; line-height: 1.35; }
-.listed .title { color: #e8c477; font-weight: 600; }
-.listed .ilvl { margin-left: 0.4rem; color: #8a8170; font-weight: 400; font-size: 0.9em; }
-.listed .prop { color: #a59e8a; font-size: 0.95em; }
-.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid #2a251e; color: var(--current-mods, #8888ff); }
+.listed .title { color: #ffcf70; font-weight: 600; }
+.listed .ilvl { margin-left: 0.4rem; color: #84989a; font-weight: 400; font-size: 0.9em; }
+.listed .prop { color: #9db0b0; font-size: 0.95em; }
+.listed .mods { margin-top: 0.2rem; padding-top: 0.2rem; border-top: 1px solid #203236; color: var(--current-mods, #8888ff); }
 .listed .mods.implicit, .listed .mods.enchant, .listed .mods.rune { color: #b9b4ff; }
 .listed .mods.fractured { color: #c8a36a; }
 .listed .mods.desecrated { color: #c58ad8; }
-.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #8a8170; border: 1px solid #3a342a; border-radius: 3px; padding: 0 0.2rem; }
+.listed .tier { margin-right: 0.35rem; font-size: 0.8em; color: #84989a; border: 1px solid #2b3d42; border-radius: 3px; padding: 0 0.2rem; }
 .listed .corrupted { margin-top: 0.2rem; color: #e05a4f; }
 .go button + button { margin-left: 0.2rem; }
-.go .hideout { color: #e8c477; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
+.go .hideout { color: #ffcf70; vertical-align: middle; line-height: 1; padding: 0.1rem 0.3rem; }
 .go .hideout.off { opacity: 0.45; }
-.travelled { color: #2fd6a6; font-size: 0.85em; }
-.go button { background: #1e1a15; color: #2fd6a6; border: 1px solid #3a342a; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
+.travelled { color: #6fd08c; font-size: 0.85em; }
+.go button { background: #17262a; color: #6fd08c; border: 1px solid #2b3d42; border-radius: 3px; cursor: pointer; font: inherit; padding: 0 0.35rem; }
 td.score {
   --c: var(--verdict, #8fc8e8);
   color: var(--c); font-size: 0.85em; font-weight: 700; text-align: center; padding: 0 0.3em;

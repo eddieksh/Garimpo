@@ -1,5 +1,5 @@
 // Builds src/data/crafting-catalogue.json: every entry of the 15 public economy catalogues, plus the
-// crafting items LazyPoe2 knows outside them, each with the game's own description (RePoE).
+// crafting items Garimpo knows outside them, each with the game's own description (RePoE).
 //   node scripts/build-crafting-catalogue.mjs                 refreshes the descriptions
 //   node scripts/build-crafting-catalogue.mjs --catalogues d  also reads new catalogue names from
 //     d/catalog-<Category>.json (poe.ninja overviews, see crafting-coverage.mjs) and their date

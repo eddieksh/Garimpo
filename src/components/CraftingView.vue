@@ -86,11 +86,11 @@ function cost(materials: { name: string; count: number }[]): string {
 </template>
 
 <style scoped>
-.crafting { color: #c9c2ad; }
-h2 { margin: 0; font-size: 1.15em; color: #e8c477; }
+.crafting { color: #c0cdca; }
+h2 { margin: 0; font-size: 1.15em; color: #ffcf70; }
 p { margin: 0.4rem 0; font-size: 0.85em; line-height: 1.35; }
-.meta { margin: 0.2rem 0; color: #a59d8a; font-size: 0.8em; }
-.back { background: #1e1a15; color: #c9c2ad; border: 1px solid #3a342a; border-radius: 4px; padding: 0.2rem 0.6rem; font: inherit; cursor: pointer; }
-.back:hover { border-color: #d8b36a; }
-.back:focus-visible { outline: 2px solid #d8b36a; outline-offset: 1px; }
+.meta { margin: 0.2rem 0; color: #9db0b0; font-size: 0.8em; }
+.back { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; font: inherit; cursor: pointer; }
+.back:hover { border-color: #f2b84b; }
+.back:focus-visible { outline: 2px solid #f2b84b; outline-offset: 1px; }
 </style>

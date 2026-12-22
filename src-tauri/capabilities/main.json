@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The LazyPoe2 window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, and changes the trade login.",
+  "description": "The Garimpo window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, and changes the trade login.",
   "windows": [
     "main"
   ],
@@ -38,10 +38,10 @@
           "url": "https://github.com/andyanthoine/LazyPoe2/*"
         },
         {
-          "url": "https://discord.gg/*"
+          "url": "https://github.com/eddieksh/lazypoe2-cacador"
         },
         {
-          "url": "https://www.reddit.com/r/LazyPoe2/"
+          "url": "https://github.com/eddieksh/lazypoe2-cacador/*"
         },
         {
           "url": "https://www.pathofexile.com/*"

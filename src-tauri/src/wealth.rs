@@ -33,7 +33,7 @@ impl Excluded {
                 }
                 GetWindowDisplayAffinity(handle, &mut before)
                     .and_then(|()| SetWindowDisplayAffinity(handle, WDA_EXCLUDEFROMCAPTURE))
-                    .map_err(|_| "Windows can't leave LazyPoe2 out of the screen read (Windows 10 2004 or later needed).")?;
+                    .map_err(|_| "Windows can't leave Garimpo out of the screen read (Windows 10 2004 or later needed).")?;
             }
             excluded.0.push((hwnd, before));
         }

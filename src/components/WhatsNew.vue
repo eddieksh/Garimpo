@@ -15,7 +15,7 @@ const notes = ref<ReleaseNotes[]>([]);
 const unseen = ref<Set<string>>(new Set());
 let version = "";
 
-const say = (text: Text) => (language.value === "fr" ? text.fr : language.value === "es" ? (text.es ?? text.en) : text.en);
+const say = (text: Text) => text[language.value] ?? text.en;
 
 /** Remembers this version as seen. */
 async function markSeen() {
@@ -102,32 +102,32 @@ onMounted(async () => {
   width: min(38em, calc(100vw - 2em));
   max-height: calc(100vh - 3em);
   overflow: auto;
-  background: #1b1713;
-  border: 1px solid #2fd6a6;
+  background: #142124;
+  border: 1px solid #6fd08c;
   border-radius: 6px;
   padding: 1em 1.3em;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
 }
-article + article { margin-top: 1.2em; padding-top: 1em; border-top: 1px solid #3a342a; }
+article + article { margin-top: 1.2em; padding-top: 1em; border-top: 1px solid #2b3d42; }
 .kind { margin: 0; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.06em; }
-.kind.features { color: #2fd6a6; }
+.kind.features { color: #6fd08c; }
 .kind.fixes { color: #e0b44f; }
 .kind .new {
   margin-left: 0.4em;
   padding: 0 0.35em;
   border-radius: 3px;
-  background: #2fd6a6;
+  background: #6fd08c;
   color: #10201b;
   font-weight: 700;
 }
 /* Releases seen before: listed for reference, a little quieter. */
 article.seen h2 { font-size: 1.1em; color: #c9b27a; }
-article.seen li { color: #a59e8a; }
+article.seen li { color: #9db0b0; }
 h2 { margin: 0.2em 0 0.4em; font-size: 1.3em; color: #e8c77a; }
-h3 { margin: 0.9em 0 0.3em; font-size: 0.95em; color: #e8e2d0; }
-.intro { margin: 0 0 0.3em; color: #e8e2d0; }
+h3 { margin: 0.9em 0 0.3em; font-size: 0.95em; color: #eaf0ea; }
+.intro { margin: 0 0 0.3em; color: #eaf0ea; }
 ul { margin: 0; padding-left: 1.2em; }
-li { margin: 0.25em 0; color: #c9c2ad; line-height: 1.4; }
+li { margin: 0.25em 0; color: #c0cdca; line-height: 1.4; }
 /* Always in view at the bottom, however long the list. */
 .buttons {
   position: sticky;
@@ -138,15 +138,15 @@ li { margin: 0.25em 0; color: #c9c2ad; line-height: 1.4; }
   gap: 1em;
   margin: 1em -1.3em -1em;
   padding: 0.7em 1.3em;
-  background: #1b1713;
-  border-top: 1px solid #3a342a;
+  background: #142124;
+  border-top: 1px solid #2b3d42;
 }
-.buttons .all { color: #2fd6a6; font-size: 0.9em; text-decoration: none; }
+.buttons .all { color: #6fd08c; font-size: 0.9em; text-decoration: none; }
 .buttons .all:hover { text-decoration: underline; }
 button {
-  background: #10302a;
-  color: #2fd6a6;
-  border: 1px solid #2fd6a6;
+  background: #15352a;
+  color: #6fd08c;
+  border: 1px solid #6fd08c;
   border-radius: 4px;
   padding: 0.35em 1.2em;
   font: inherit;

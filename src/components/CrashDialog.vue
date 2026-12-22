@@ -56,7 +56,7 @@ onUnmounted(() => unlisten?.());
   <div v-if="error" class="backdrop" @click.self="error = null">
     <div class="dialog" role="alertdialog">
       <h2><span class="glyph">⚠</span> {{ t("Something went wrong") }}</h2>
-      <p>{{ t("LazyPoe2 hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.") }}</p>
+      <p>{{ t("Garimpo hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.") }}</p>
       <pre>{{ error }}</pre>
       <p v-if="note" class="note">{{ note }}</p>
       <div class="buttons">
@@ -80,7 +80,7 @@ onUnmounted(() => unlisten?.());
 }
 .dialog {
   width: min(34em, calc(100vw - 2em));
-  background: #1b1713;
+  background: #142124;
   border: 1px solid #e05a4f;
   border-radius: 6px;
   padding: 1em 1.2em;
@@ -88,14 +88,14 @@ onUnmounted(() => unlisten?.());
 }
 h2 { margin: 0 0 0.5em; font-size: 1.15em; color: #e05a4f; }
 .glyph { margin-right: 0.2em; }
-p { margin: 0.4em 0; color: #c9c2ad; }
+p { margin: 0.4em 0; color: #c0cdca; }
 pre {
   margin: 0.6em 0;
   padding: 0.5em 0.6em;
-  background: #120f0c;
-  border: 1px solid #3a342a;
+  background: #0c1719;
+  border: 1px solid #2b3d42;
   border-radius: 4px;
-  color: #e8e2d0;
+  color: #eaf0ea;
   font-size: 0.85em;
   white-space: pre-wrap;
   word-break: break-word;
@@ -105,14 +105,14 @@ pre {
 .note { color: #7bc67b; font-size: 0.9em; }
 .buttons { display: flex; gap: 0.5em; justify-content: flex-end; margin-top: 0.8em; }
 button {
-  background: #2a241d;
-  color: #e8e2d0;
-  border: 1px solid #4a4234;
+  background: #203236;
+  color: #eaf0ea;
+  border: 1px solid #365057;
   border-radius: 4px;
   padding: 0.35em 0.9em;
   font: inherit;
   cursor: pointer;
 }
-button:hover { border-color: #6b604c; }
-button.accent { background: #10302a; border-color: #2fd6a6; color: #2fd6a6; }
+button:hover { border-color: #46626a; }
+button.accent { background: #15352a; border-color: #6fd08c; color: #6fd08c; }
 </style>
