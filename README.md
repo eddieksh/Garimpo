@@ -12,6 +12,7 @@ Telas geradas pela interface real com um backend simulado e preços do poe.ninja
 
 - **Caçador**: buscas ao vivo no site de trocas pelos itens que você escolher. Quando um é anunciado muito abaixo do preço (50% por padrão), um alerta aparece por cima do jogo. **F6** pede uma viagem ao hideout do vendedor; **Escape** dispensa. A compra é sempre feita por você.
 - **Mercado**: preços de únicos, moedas e materiais com a variação de 7 dias. A estrela acompanha um item e mostra quanto o preço mudou desde então.
+- **Valor no chão** (**Alt + B**, com os nomes dos itens aparecendo): ícone da moeda e valor aproximado ao lado de moedas, únicos e bases excepcionais. Lê a tela uma vez por tecla; o jogo precisa estar em inglês, e itens raros e mágicos não têm preço de mercado.
 - **Lucro de craft**: custo da base e dos materiais, preço de venda, lucro e margem, com histórico.
 - **Item** (**Alt + V**): tiers dos modificadores, o que cada moeda ainda pode adicionar, pontuação do item e regras por build.
 - **Preço** (**Alt + F**): busca editável no site de trocas, dentro do overlay.
@@ -29,7 +30,7 @@ Depois disso, versões novas aparecem no topo da janela e um clique instala. Cad
 
 - Não lê nem altera a memória do jogo, não injeta nada e não mexe na rede do jogo.
 - Usa a área de transferência, o arquivo Client.txt (só leitura), captura da janela quando você pede, e serviços públicos: site oficial de trocas, poe.ninja e GitHub.
-- O login do site de trocas (POESESSID) é opcional, fica criptografado pelo Windows neste computador e só é enviado a www.pathofexile.com.
+- O login do site de trocas (POESESSID) é opcional: você entra pelo site oficial, em uma janela própria, ou cola o valor. Ele fica criptografado pelo Windows neste computador e só é enviado a www.pathofexile.com.
 - O site de trocas não tem acesso oficial para programas: o caçador e a viagem usam endereços não documentados, com o seu login, por sua conta e risco. Os comandos de chat (`/hideout`, `/played`) são desligados por padrão e vão além da regra de uma ação por tecla.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

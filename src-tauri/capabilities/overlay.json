@@ -37,6 +37,7 @@
     "allow-saved-delete",
     "allow-price-leagues",
     "allow-price-overview",
+    "allow-unique-overview",
     "allow-trade-login-status",
     "allow-trade-exchange",
     "allow-trade-travel",

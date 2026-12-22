@@ -1,5 +1,6 @@
 //! The user's trade-site login (POESESSID), for "Travel to Hideout" from the overlay's price
-//! check, as the trade site's own button does. Opt-in: the user pastes it in Options → Price check.
+//! check, as the trade site's own button does. Opt-in: the user logs in on the
+//! official site (trade_login_window.rs) or pastes it, in Options → Price check.
 //!
 //! - Stored encrypted with Windows (DPAPI, this Windows user only), in its own file, never in
 //!   settings.json, never sent to the frontend (only "set or not"), never written to the logs
@@ -85,6 +86,12 @@ pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String
     Ok(())
 }
 
+/// The value alone, if it looks like a POESESSID.
+pub(crate) fn clean_id(id: &str) -> Option<String> {
+    let id = id.trim().trim_start_matches("POESESSID=");
+    (id.len() >= 16 && id.chars().all(|c| c.is_ascii_hexdigit())).then(|| id.to_string())
+}
+
 /// Whether a login is saved (the value itself never leaves the backend).
 #[tauri::command]
 pub fn trade_login_status(app: AppHandle) -> bool {
@@ -94,10 +101,7 @@ pub fn trade_login_status(app: AppHandle) -> bool {
 /// Saves the POESESSID the user pasted; returns their account name when the site gives it.
 #[tauri::command]
 pub async fn trade_login_set(app: AppHandle, id: String) -> Result<Option<String>, String> {
-    let id = id.trim().trim_start_matches("POESESSID=").to_string();
-    if id.len() < 16 || !id.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err("This doesn't look like a POESESSID (32 letters and digits).".into());
-    }
+    let id = clean_id(&id).ok_or("This doesn't look like a POESESSID (32 letters and digits).")?;
     store(&app, Some(id))?;
     crate::debug::line("[trade] login saved (value not logged)");
     let _ = app.emit("trade-login-changed", ());
@@ -114,7 +118,16 @@ pub fn trade_login_clear(app: AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{protect, remove_file_if_present, replace_file};
+    use super::{clean_id, protect, remove_file_if_present, replace_file};
+
+    #[test]
+    fn takes_only_what_looks_like_a_session() {
+        let id = "0123456789abcdef0123456789abcdef";
+        assert_eq!(clean_id(&format!(" POESESSID={id} ")).as_deref(), Some(id));
+        for bad in ["", "deleted", "0123", "0123456789abcdef; other=1"] {
+            assert_eq!(clean_id(bad), None);
+        }
+    }
 
     #[test]
     fn encrypts_for_this_windows_user_only() {

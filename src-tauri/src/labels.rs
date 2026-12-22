@@ -80,6 +80,12 @@ pub struct Label {
     /// The most expensive line of the list: drawn in the chosen colour.
     #[serde(default)]
     pub best: bool,
+    /// The icon of the currency the value is in, drawn before the text; `unit` in its place
+    /// ("div", "ex") when it can't be loaded.
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub unit: Option<String>,
 }
 
 /// The screen area to read again, in screen pixels.

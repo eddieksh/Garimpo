@@ -121,6 +121,7 @@ const sections = computed<Section[]>(() => {
       title: "Screen read (experimental)",
       key: k?.screenRead,
       steps: [
+        "Items on the ground: with their names showing, press {key}: currency, uniques and exceptional bases get the icon of a currency and an approximate value. “Up to” is an unidentified unique's dearest possibility; “≥” is what the cheapest sellers ask for an exceptional base. Rare and magic items have no market price. The game must be in English.",
         "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.",
         "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.",
         "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",

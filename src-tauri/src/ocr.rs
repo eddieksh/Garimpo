@@ -14,6 +14,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows_future::IAsyncOperation;
 
+use crate::unique_colour::{Area, is_unique};
 use crate::win::Rect;
 
 /// One line of text read, its box in screen pixels.
@@ -24,6 +25,17 @@ pub struct Line {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    /// Each word's place, to tell apart two labels side by side read as one line.
+    pub words: Vec<Word>,
+    /// Written or framed in the uniques' colour.
+    pub unique: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Word {
+    pub text: String,
+    pub x: i32,
+    pub width: i32,
 }
 
 /// An image: BGRA pixels, top row first.
@@ -106,8 +118,12 @@ pub fn read(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Re
     for line in result.Lines().map_err(|e| e.to_string())? {
         let text = line.Text().map(|t| t.to_string_lossy()).unwrap_or_default();
         let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        let s = scale as f32;
+        let mut words = Vec::new();
         for word in line.Words().map_err(|e| e.to_string())? {
             if let Ok(r) = word.BoundingRect() {
+                let text = word.Text().map(|t| t.to_string_lossy()).unwrap_or_default();
+                words.push(Word { text, x: origin.0 + (r.X / s) as i32, width: (r.Width / s) as i32 });
                 x0 = x0.min(r.X);
                 y0 = y0.min(r.Y);
                 x1 = x1.max(r.X + r.Width);
@@ -117,14 +133,9 @@ pub fn read(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Re
         if text.trim().is_empty() || x0 > x1 {
             continue;
         }
-        let s = scale as f32;
-        lines.push(Line {
-            text,
-            x: origin.0 + (x0 / s) as i32,
-            y: origin.1 + (y0 / s) as i32,
-            width: ((x1 - x0) / s) as i32,
-            height: ((y1 - y0) / s) as i32,
-        });
+        let (x, y, width, height) = ((x0 / s) as i32, (y0 / s) as i32, ((x1 - x0) / s) as i32, ((y1 - y0) / s) as i32);
+        let unique = is_unique(&image.pixels, image.width, image.height, Area { x, y, width, height });
+        lines.push(Line { text, x: origin.0 + x, y: origin.1 + y, width, height, words, unique });
     }
     Ok(lines)
 }

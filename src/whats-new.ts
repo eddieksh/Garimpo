@@ -21,6 +21,20 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.5.0",
+    kind: "features",
+    title: { en: "The value of the items on the ground", pt: "O valor dos itens no chão" },
+    sections: [
+      {
+        items: [
+          { en: "Press the screen read key (Alt + B at first) with the items' names showing: each one with a market price gets the currency's icon and its approximate value beside it.", pt: "Aperte a tecla de leitura da tela (Alt + B de início) com os nomes dos itens aparecendo: cada um que tem preço de mercado ganha ao lado o ícone da moeda e o valor aproximado." },
+          { en: "It knows currency, uniques, even unidentified, and exceptional bases, searched on the trade site. Rare and magic items have no market price.", pt: "Reconhece moedas, únicos, até não identificados, e bases excepcionais, buscadas no site de trocas. Itens raros e mágicos não têm preço de mercado." },
+          { en: "Log in on the official site from the options: the POESESSID no longer has to be copied by hand.", pt: "Entre pelo site oficial nas opções: não é mais preciso copiar o POESESSID à mão." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.4.0",
     kind: "features",
     title: { en: "Garimpo: new name, new look, updates by itself", pt: "Garimpo: nome novo, cara nova e atualização pelo próprio app" },

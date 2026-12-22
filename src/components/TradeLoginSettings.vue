@@ -17,6 +17,8 @@ const editing = ref(false);
 const input = ref("");
 const message = ref("");
 const showGuide = ref(false);
+/** The official site's login window is open. */
+const opening = ref(false);
 /** The account name is shown as ****** once saved, like the login; Change shows the field again. */
 const editingAccount = ref(false);
 const accountInput = ref("");
@@ -43,6 +45,32 @@ async function saveAccount() {
 async function removeAccount() {
   await setAccount("");
   editingAccount.value = false;
+}
+
+/** The official site in a window of its own: Garimpo takes the session from it once logged in. */
+async function openLogin() {
+  message.value = "";
+  opening.value = true;
+  try {
+    await invoke("trade_login_open");
+    message.value = t("Log in on the window that opened. It closes by itself once you're in; if it doesn't, paste the POESESSID below.");
+  } catch (e) {
+    message.value = String(e);
+  } finally {
+    opening.value = false;
+  }
+}
+
+async function loginDone(done: { account: string | null; error: string | null }) {
+  if (done.error) {
+    message.value = done.error;
+    return;
+  }
+  saved.value = true;
+  editing.value = false;
+  input.value = "";
+  if (done.account) await setAccount(done.account);
+  message.value = done.account ? t("Saved. Your account was found.") : t("Saved. Type your account name below to hide your own items.");
 }
 
 async function saveLogin() {
@@ -76,12 +104,17 @@ async function removeLogin() {
 }
 
 let unlisten: UnlistenFn | undefined;
+let unlistenLogin: UnlistenFn | undefined;
 onMounted(async () => {
   settings.value = await getSettings();
   saved.value = await invoke<boolean>("trade_login_status").catch(() => false);
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
+  unlistenLogin = await listen<{ account: string | null; error: string | null }>("trade-login-done", ({ payload }) => loginDone(payload));
 });
-onUnmounted(() => unlisten?.());
+onUnmounted(() => {
+  unlisten?.();
+  unlistenLogin?.();
+});
 </script>
 
 <template>
@@ -121,6 +154,10 @@ onUnmounted(() => unlisten?.());
       </p>
     </div>
 
+    <div v-if="!saved || editing" class="row field">
+      <button class="primary" :disabled="opening" @click="openLogin">{{ t("Log in with Path of Exile") }}</button>
+      <span class="help">{{ t("Opens the official site in its own window: your password is typed there, and Garimpo doesn't see it.") }}</span>
+    </div>
     <div class="row field">
       <template v-if="saved && !editing">
         <input class="secret" type="text" value="******" readonly />
@@ -152,12 +189,14 @@ onUnmounted(() => unlisten?.());
 <style scoped>
 .name { color: #eaf0ea; margin: 0.3rem 0; }
 .next { margin-top: 0.8rem; }
+.row .help { margin: 0; flex: 1; min-width: 14rem; }
 .row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .field { margin-top: 0.5rem; }
 input { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; }
 .account { width: 14rem; }
 .secret { width: 16rem; font-family: monospace; }
 button { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
+button.primary { background: #6fd08c; border-color: #6fd08c; color: #0d181b; font-weight: 600; padding: 0.35rem 0.9rem; }
 button:disabled { opacity: 0.5; cursor: default; }
 button.link { background: none; border: none; color: #6fd08c; text-decoration: underline; padding: 0; }
 .danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: 0.9em; }

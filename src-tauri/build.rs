@@ -27,6 +27,7 @@ const COMMANDS: &[&str] = &[
     "trade_login_status",
     "trade_login_set",
     "trade_login_clear",
+    "trade_login_open",
     "price_leagues",
     "price_overview",
     "unique_overview",

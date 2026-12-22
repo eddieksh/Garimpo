@@ -1829,4 +1829,13 @@ export const PT: Record<string, string> = {
   "Hunter": "Caçador",
   "No item yet": "Nenhum item ainda",
   "Hover an item in the game and press {key}: it shows over the game, and here.": "Aponte para um item no jogo e aperte {key}: ele aparece por cima do jogo e aqui.",
+  "Items on the ground: with their names showing, press {key}: currency, uniques and exceptional bases get the icon of a currency and an approximate value. “Up to” is an unidentified unique's dearest possibility; “≥” is what the cheapest sellers ask for an exceptional base. Rare and magic items have no market price. The game must be in English.": "Itens no chão: com os nomes aparecendo, aperte {key}: moedas, únicos e bases excepcionais ganham o ícone da moeda e um valor aproximado. “até” é a possibilidade mais cara de um único não identificado; “≥” é o que os vendedores mais baratos pedem por uma base excepcional. Itens raros e mágicos não têm preço de mercado. O jogo precisa estar em inglês.",
+  "On the ground, the approximate value beside each priced item. On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.": "No chão, o valor aproximado ao lado de cada item com preço. No tomo de Runeshape, o preço de cada runa. No Well of Souls, o tier de cada opção. Experimental: lê a tela (OCR do Windows) e pode pular ou errar uma linha.",
+  "For items on the ground: the value of currency, uniques and exceptional bases beside their name, with the currency's icon. Exceptional bases are searched on the trade site when you press the key.": "Para itens no chão: o valor de moedas, únicos e bases excepcionais ao lado do nome, com o ícone da moeda. As bases excepcionais são buscadas no site de trocas quando você aperta a tecla.",
+  "Value of the items on the ground": "Valor dos itens no chão",
+  "up to": "até",
+  "wait {secs} s": "espere {secs} s",
+  "Log in with Path of Exile": "Entrar com Path of Exile",
+  "Opens the official site in its own window: your password is typed there, and Garimpo doesn't see it.": "Abre o site oficial em uma janela própria: a senha é digitada lá, e o Garimpo não a vê.",
+  "Log in on the window that opened. It closes by itself once you're in; if it doesn't, paste the POESESSID below.": "Entre na sua conta na janela que abriu. Ela fecha sozinha quando o login terminar; se não fechar, cole o POESESSID abaixo.",
 };

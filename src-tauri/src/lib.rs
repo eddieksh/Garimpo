@@ -19,8 +19,10 @@ mod prices;
 mod saved;
 mod settings;
 mod trade;
+mod trade_login_window;
 mod trade_session;
 mod tray;
+mod unique_colour;
 mod win;
 mod wealth;
 
@@ -326,6 +328,7 @@ pub fn run() {
             trade_session::trade_login_status,
             trade_session::trade_login_set,
             trade_session::trade_login_clear,
+            trade_login_window::trade_login_open,
             prices::price_leagues,
             prices::price_overview,
             prices::unique_overview,

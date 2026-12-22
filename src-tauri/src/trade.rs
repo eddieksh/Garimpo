@@ -230,7 +230,25 @@ pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
 /// The account name of the login ("Name#1234"), to hide the user's own listings. None if the
 /// site doesn't say (the user can type it in the options).
 pub async fn account_name(app: &AppHandle) -> Option<String> {
-    let request = with_login(app, client().ok()?.get("https://www.pathofexile.com/character-window/get-account-name"));
+    account_from(with_login(app, client().ok()?.get(ACCOUNT_NAME))).await
+}
+
+const ACCOUNT_NAME: &str = "https://www.pathofexile.com/character-window/get-account-name";
+
+/// Whether this session is logged in (the site gives one to visitors too), and its account's name if
+/// the site says it.
+pub async fn check_login(id: &str) -> Option<Option<String>> {
+    let client = client().ok()?;
+    let cookie = format!("POESESSID={id}");
+    if let Some(name) = account_from(client.get(ACCOUNT_NAME).header("Cookie", &cookie)).await {
+        return Some(Some(name));
+    }
+    // A visitor gets 401 there.
+    let page = client.get("https://www.pathofexile.com/my-account").header("Cookie", &cookie).send().await.ok()?;
+    (page.status() == 200 && page.url().path() == "/my-account").then_some(None)
+}
+
+async fn account_from(request: reqwest::RequestBuilder) -> Option<String> {
     let answer: Value = serde_json::from_slice(&request.send().await.ok()?.bytes().await.ok()?).ok()?;
     let name = answer["accountName"].as_str()?.to_string();
     crate::debug::line("[trade] login checked: account found");

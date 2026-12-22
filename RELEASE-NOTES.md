@@ -1,8 +1,6 @@
-**Garimpo 0.4.0**
+**Garimpo 0.5.0**
 
-- Nome novo, visual novo: menu à esquerda com todas as telas, e um Início que resume o mercado da liga.
-- Acompanhe itens pela estrela no Mercado e veja quanto o preço mudou desde então.
-- Versões novas aparecem no próprio app: um clique instala, e as configurações continuam.
-- O botão e os códigos de doação do projeto original foram removidos.
+- Valor dos itens no chão: com os nomes aparecendo, aperte Alt + B e cada item com preço de mercado ganha ao lado o ícone da moeda e o valor aproximado. Vale para moedas, únicos (até não identificados) e bases excepcionais.
+- "Entrar com Path of Exile" nas opções: o login é feito no site oficial, sem copiar o POESESSID.
 
 O instalador não tem assinatura paga da Microsoft: o Windows pode mostrar "O Windows protegeu o computador".

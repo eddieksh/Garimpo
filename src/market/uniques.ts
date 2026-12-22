@@ -24,10 +24,20 @@ function load(): UniqueSnapshot | null {
 
 export const uniques = reactive<{ snapshot: UniqueSnapshot | null; error: string; loading: boolean }>({ snapshot: load(), error: "", loading: false });
 
+/** Prices another window saved more recently than ours. */
+function adoptNewer() {
+  const stored = load();
+  if (stored && (!uniques.snapshot || stored.fetchedAt > uniques.snapshot.fetchedAt)) uniques.snapshot = stored;
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === STORAGE_KEY) adoptNewer();
+});
+
 export async function refreshUniques(settings: Settings["prices"] | undefined, force = false): Promise<void> {
   if (!settings || uniques.loading) return;
   uniques.loading = true;
   try {
+    adoptNewer();
     const league = await resolveLeague(settings.league ?? "");
     const s = uniques.snapshot;
     if (s && s.league !== league) uniques.snapshot = null;

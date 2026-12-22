@@ -18,7 +18,12 @@ interface Label {
   live?: boolean;
   /** The most expensive line: in the chosen colour. */
   best?: boolean;
+  /** The icon of the value's currency, and its short name if the icon can't be loaded. */
+  icon?: string | null;
+  unit?: string | null;
 }
+/** Icons that couldn't be loaded. */
+const broken = ref(new Set<string>());
 const labels = ref<Label[]>([]);
 /** Hidden while the game isn't in front (the window stays on top of everything). */
 const away = ref(false);
@@ -60,9 +65,10 @@ onUnmounted(() => {
       v-for="(l, i) in labels"
       :key="i"
       class="tag"
-      :class="{ muted: l.muted, best: l.best }"
+      :class="{ muted: l.muted, best: l.best, priced: l.unit }"
       :style="{ '--best': bestColor, left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
-      ><template v-if="l.live"><span class="dot" :class="{ reading }" aria-hidden="true"></span><b class="on">OCR ON</b> · </template>{{ l.text }}</span
+      ><template v-if="l.live"><span class="dot" :class="{ reading }" aria-hidden="true"></span><b class="on">OCR ON</b> · </template
+      ><img v-if="l.icon && !broken.has(l.icon)" :src="l.icon" alt="" @error="broken.add(l.icon!)" /><span>{{ l.unit && (!l.icon || broken.has(l.icon)) ? `${l.text} ${l.unit}` : l.text }}</span></span
     >
   </div>
 </template>
@@ -87,6 +93,9 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
+/* A value beside an item: as the game's own labels, its currency first. */
+.tag.priced { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.5rem 0.1rem 0.3rem; background: rgba(0, 0, 0, 0.82); font-size: 1.05rem; }
+.tag img { width: 1.6rem; height: 1.6rem; object-fit: contain; }
 .dot {
   display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.3rem; border-radius: 50%;
   background: #3ddc84; box-shadow: 0 0 4px #3ddc84; vertical-align: 0.05rem;

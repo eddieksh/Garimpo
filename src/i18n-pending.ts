@@ -132,4 +132,13 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "Hunter",
   "No item yet",
   "Hover an item in the game and press {key}: it shows over the game, and here.",
+  "Items on the ground: with their names showing, press {key}: currency, uniques and exceptional bases get the icon of a currency and an approximate value. “Up to” is an unidentified unique's dearest possibility; “≥” is what the cheapest sellers ask for an exceptional base. Rare and magic items have no market price. The game must be in English.",
+  "On the ground, the approximate value beside each priced item. On the Runeshape tome, each rune's price. At the Well of Souls, the tier of each option. Experimental: it reads the screen (Windows OCR) and may miss or misread a line.",
+  "For items on the ground: the value of currency, uniques and exceptional bases beside their name, with the currency's icon. Exceptional bases are searched on the trade site when you press the key.",
+  "Value of the items on the ground",
+  "up to",
+  "wait {secs} s",
+  "Log in with Path of Exile",
+  "Opens the official site in its own window: your password is typed there, and Garimpo doesn't see it.",
+  "Log in on the window that opened. It closes by itself once you're in; if it doesn't, paste the POESESSID below.",
 ];

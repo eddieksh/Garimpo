@@ -11,6 +11,10 @@ export interface ScreenLine {
   y: number;
   width: number;
   height: number;
+  /** Each word's place on the line. */
+  words?: { text: string; x: number; width: number }[];
+  /** Written or framed in the uniques' colour. */
+  unique?: boolean;
 }
 
 export interface ScreenMatch {
@@ -165,7 +169,7 @@ export interface NameMatch {
 }
 
 /** "Greater Rune of Leadership" → "greater rune of leadership": letters only, for names. */
-const nameShape = (s: string) =>
+export const nameShape = (s: string) =>
   s
     .toLowerCase()
     .replace(/[’']/g, "")

@@ -28,7 +28,11 @@ import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
 import type { ItemCopyEvent } from "../events";
 import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveSettings, type Settings } from "../settings";
-import { priceLabel, prices, refreshPrices } from "../prices";
+import { prices, refreshPrices } from "../prices";
+import { refreshUniques, uniques } from "../market/uniques";
+import { isRewardList } from "../item/ground-prices";
+import { priceTag, showGroundLabels } from "../item/ground-labels";
+import { createBasePrices } from "../item/base-prices";
 import { followLeague, LEAGUE_UNKNOWN } from "../league";
 import { modData } from "../mod-data";
 import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
@@ -46,6 +50,17 @@ const CURRENCY_BAR_WIDTH = 6 * BASE_FONT_SIZE;
 const RESIZE_EDGES: ResizeDirection[] = [
   "North", "South", "East", "West", "NorthEast", "NorthWest", "SouthEast", "SouthWest",
 ];
+
+/** The prices, and the uniques' ones for the items a screen read finds on the ground. */
+function refreshMarket(s: Settings | null) {
+  refreshPrices(s?.prices);
+  if (s?.screenRead && s.prices?.enabled) refreshUniques(s.prices);
+}
+/** What an exceptional base sells for: two searches on the trade site, kept for an hour. */
+const basePrice = createBasePrices({
+  search: (where, query) => invoke("trade_search", { league: where, query }),
+  fetch: (searchId, ids) => invoke("trade_fetch", { searchId, ids }),
+});
 
 const item = ref<ParsedItem | null>(null);
 /**
@@ -78,7 +93,7 @@ async function saveGear(slot: string, text: string | null) {
 }
 // Each item shown: prices refreshed if they're over an hour old (one request at most).
 watch(item, () => {
-  if (settings.value?.prices) refreshPrices(settings.value.prices);
+  if (settings.value) refreshMarket(settings.value);
 });
 const error = ref<string | null>(null);
 const panel = ref<HTMLElement | null>(null);
@@ -120,7 +135,7 @@ const screenRead = ref<{ lines: ScreenLine[]; error: string | null } | null>(nul
 /** The league searched (the one chosen at the top of the options, or the current one); "" while unknown. */
 const leagues = followLeague(
   () => (settings.value ? (settings.value.prices?.league ?? "") : undefined),
-  () => refreshPrices(settings.value?.prices),
+  () => refreshMarket(settings.value),
 );
 const league = leagues.league;
 /** Before a search on the trade site: without a league, says so and nothing opens. */
@@ -432,13 +447,13 @@ onMounted(async () => {
   settings.value = await getSettings();
   leagues.check();
   currencyBar.value = settings.value.overlay.currencyBar !== false;
-  refreshPrices(settings.value.prices);
+  refreshMarket(settings.value);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
       leagues.check();
       currencyBar.value = payload.overlay.currencyBar !== false;
-      refreshPrices(payload.prices);
+      refreshMarket(payload);
     }),
   );
   unlisteners.push(
@@ -534,15 +549,26 @@ onUnmounted(() => {
  * Price labels beside the priced items a screen read found, over the game (labels window).
  * False when there's none: the screen read panel shows the modifiers instead.
  */
-type PriceTag = { x: number; y: number; height: number; text: string; muted: boolean; key: string; value?: number };
+type PriceTag = { x: number; y: number; height: number; text: string; icon?: string; unit?: string; muted: boolean; key: string; value?: number };
 /** The labels last put (without the note), to keep a line one read misses (read again: same page). */
 let lastTags: PriceTag[] = [];
 async function showPriceLabels(lines: ScreenLine[], again = false, session?: number): Promise<boolean> {
-  const units = settings.value?.prices?.enabled ? settings.value.prices.units : [];
-  const values = prices.snapshot?.values;
-  if (!values || !units.length) return false;
+  const market = settings.value?.prices?.enabled ? prices.snapshot : null;
+  if (!market) return false;
+  const { values, units } = market;
   const matched = matchNames(lines, Object.keys(values));
   const rewards = unpricedRewards(lines, matched);
+  // Items lying on the ground rather than a list: their value beside each name.
+  if (!isRewardList([...matched, ...rewards], rewards.length)) {
+    const ground = await showGroundLabels(lines, {
+      values, units,
+      uniques: uniques.snapshot?.league === market.league ? uniques.snapshot : null,
+      bases: modData.bases,
+      basePrice: (base, itemClass) => basePrice(base, itemClass, market.league, units),
+      best: !!settings.value?.screenReadBest,
+    }, (labels, names) => invoke("show_labels", { session, labels, names }));
+    if (ground) return true;
+  }
   if (!matched.length && !rewards.length) return false;
   // The list's lines only: not a name read elsewhere on screen (the minimap…).
   const kept = new Set<object>(inList<{ x: number; y: number; width: number; height: number }>([...matched, ...rewards]));
@@ -550,7 +576,7 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
   const unpriced = rewards.filter((l) => kept.has(l));
   if (!found.length && !unpriced.length) return false;
   const tags: PriceTag[] = [
-    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, text: priceLabel(m.name, units, m.count) || "?", muted: false, key: m.name, value: values[m.name] === undefined ? undefined : values[m.name] * m.count })),
+    ...found.map((m) => ({ x: m.x + m.width, y: m.y, height: m.height, ...(priceTag(values[m.name] * m.count, units) ?? { text: "?" }), muted: false, key: m.name, value: values[m.name] * m.count })),
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
     ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: /^(skill|support)\s*[:;]/i.test(l.text.trim()) ? "no economy quote" : t("no price"), muted: true, key: l.text })),
   ];
@@ -566,8 +592,8 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
   // The most expensive line stands out (Options → Experimental), when there are several.
   const priced = tags.filter((tag) => tag.value !== undefined);
   const highest = settings.value?.screenReadBest && priced.length > 1 ? Math.max(...priced.map((tag) => tag.value!)) : undefined;
-  const labels: { x: number; y: number; height: number; text: string; muted: boolean; live?: boolean; best?: boolean }[] = tags.map(({ x, y, height, text, muted, value }) => ({
-    x, y, height, text, muted, best: highest !== undefined && value === highest,
+  const labels: { x: number; y: number; height: number; text: string; icon?: string; unit?: string; muted: boolean; live?: boolean; best?: boolean }[] = tags.map(({ x, y, height, text, icon, unit, muted, value }) => ({
+    x, y, height, text, icon, unit, muted, best: highest !== undefined && value === highest,
   }));
   // Above the first line: the prices come from an experimental screen read.
   // Of all the labels, kept ones included.
