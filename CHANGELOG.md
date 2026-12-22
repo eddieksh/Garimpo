@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Update button always in the menu: it looks for a new version, then installs it and restarts.
+
 ## 0.5.0
 
 - Items on the ground: pressing Alt, the game's key that shows their names, puts the icon of a currency and a value beside currency, uniques (unidentified ones too, by their base and colour) and exceptional bases. Uniques and exceptional bases get the lowest Instant Buyout price of the trade site. The screen is read once per press, as GGG's rules ask; the screen read shortcut does the same.

@@ -198,7 +198,7 @@ watch(place, () => content.value?.scrollTo(0, 0), { flush: "post" });
     @back="optionsOpen = helpOpen = false"
   />
   <div class="body">
-  <SideNav :place="place" :hunting="!!settings?.hunter.enabled" :update="!!updateState.available" @go="go" />
+  <SideNav :place="place" :hunting="!!settings?.hunter.enabled" @go="go" />
   <main ref="content" class="container">
     <div v-if="updateState.available" class="update-banner">
       <strong>{{ t("Garimpo {version} is available.", { version: updateState.available.version }) }}</strong>

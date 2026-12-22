@@ -2,11 +2,12 @@
 // The main window's navigation: every view, always one click away. Icons alone in a narrow window.
 import { onMounted, onUnmounted, ref } from "vue";
 import AppIcon from "./AppIcon.vue";
+import UpdateButton from "./UpdateButton.vue";
 import type { IconName } from "../icons";
 import { t } from "../i18n";
 
 export type Place = "home" | "hunter" | "market" | "profit" | "item" | "wealth" | "notepad" | "help" | "options";
-defineProps<{ place: Place; hunting: boolean; update: boolean }>();
+defineProps<{ place: Place; hunting: boolean }>();
 defineEmits<{ go: [Place] }>();
 
 const TOP: { id: Place; icon: IconName; name: string }[] = [
@@ -34,11 +35,11 @@ onUnmounted(() => query?.removeEventListener("change", resized));
 <template>
   <nav class="side" :aria-label="t('Views')">
     <template v-for="(group, i) in [TOP, BOTTOM]" :key="i">
-      <button v-for="p in group" :key="p.id" :class="{ on: place === p.id, first: i && p === group[0] }" :aria-current="place === p.id ? 'page' : undefined" :aria-label="t(p.name)" :title="narrow ? t(p.name) : undefined" @click="$emit('go', p.id)">
+      <UpdateButton v-if="i" />
+      <button v-for="p in group" :key="p.id" :class="{ on: place === p.id }" :aria-current="place === p.id ? 'page' : undefined" :aria-label="t(p.name)" :title="narrow ? t(p.name) : undefined" @click="$emit('go', p.id)">
         <AppIcon :name="p.icon" />
         <span class="name">{{ t(p.name) }}</span>
         <span v-if="p.id === 'hunter' && hunting" class="dot" :title="t('Watching')"></span>
-        <span v-if="p.id === 'options' && update" class="dot gold" :title="t('New version')"></span>
       </button>
     </template>
   </nav>
@@ -53,11 +54,9 @@ button {
 button:hover { color: #eaf0ea; background: #142528; }
 button.on { color: #eaf0ea; background: #20363b; font-weight: 600; }
 button.on svg { color: #f2b84b; }
-button.first { margin-top: auto; }
 svg { flex: none; width: 1.15rem; height: 1.15rem; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dot { flex: none; width: 0.5rem; height: 0.5rem; margin-left: auto; border-radius: 50%; background: #6fd08c; }
-.dot.gold { background: #f2b84b; }
 @media (max-width: 760px) {
   .side { width: auto; padding: 0.6rem 0.35rem; }
   .name { display: none; }

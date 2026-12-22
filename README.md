@@ -24,7 +24,7 @@ Telas geradas pela interface real com um backend simulado e preços do poe.ninja
 
 Baixe o instalador na página de [versões](../../releases/latest) e abra. Não precisa de administrador. O instalador não tem assinatura paga da Microsoft, então o Windows pode mostrar "O Windows protegeu o computador": **Mais informações > Executar assim mesmo**.
 
-Depois disso, versões novas aparecem no topo da janela e um clique instala. Cada atualização só é aceita se tiver a assinatura da chave do Garimpo. Dá para desligar a verificação em *Opções > Sobre*.
+Depois disso, use **Atualizar app**, no fim do menu, para procurar e instalar uma versão nova. O app também procura sozinho uma vez por dia e avisa no topo da janela. Cada atualização só é aceita se tiver a assinatura da chave do Garimpo. Dá para desligar a verificação em *Opções > Sobre*.
 
 ## Regras do jogo e privacidade
 

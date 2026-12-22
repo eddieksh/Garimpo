@@ -21,6 +21,18 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.5.1",
+    kind: "features",
+    title: { en: "An update button in the menu", pt: "Botão de atualizar no menu" },
+    sections: [
+      {
+        items: [
+          { en: "Update app, at the bottom of the menu, looks for a new version at any time. When there is one, the same button installs it and restarts; your settings stay.", pt: "\"Atualizar app\", no fim do menu, procura uma versão nova a qualquer hora. Quando existe uma, o mesmo botão instala e reinicia, e suas configurações continuam." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.5.0",
     kind: "features",
     title: { en: "The value of the items on the ground, and a fuller price check", pt: "O valor dos itens no chão e uma verificação de preço mais completa" },
