@@ -5,7 +5,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "../settings";
-import { checkForUpdate, installUpdate, updateState } from "../updates";
+import { checkForUpdate, installUpdate, UPDATES_ENABLED, updateState } from "../updates";
 import { AUTHOR_HANDLE, DISCORD_URL, REDDIT_URL, DONATE_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
@@ -141,7 +141,7 @@ async function copyHandle() {
       <span class="muted">{{ t(" · free and open source (GPL-3.0) · it only reads the clipboard, Client.txt and public APIs") }}</span>
     </p>
 
-    <div class="row">
+    <div v-if="UPDATES_ENABLED" class="row">
       <button :disabled="updateState.checking" @click="checkForUpdate(true)">
         {{ t(updateState.checking ? "Checking…" : "Check for updates") }}
       </button>

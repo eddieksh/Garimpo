@@ -16,6 +16,10 @@ import HelpPage from "../components/HelpPage.vue";
 import NotepadPanel from "../components/NotepadPanel.vue";
 import { createPlayedReturn } from "../wealth/played-return";
 import WealthPanel from "../components/WealthPanel.vue";
+import HunterPanel from "../components/HunterPanel.vue";
+import MarketPanel from "../components/MarketPanel.vue";
+import CraftProfitPanel from "../components/CraftProfitPanel.vue";
+import { startHunter } from "../hunter/service";
 import SpanishNote from "../components/SpanishNote.vue";
 import { invoke } from "@tauri-apps/api/core";
 import { dailyUpdateCheck, installUpdate, updateState } from "../updates";
@@ -43,6 +47,14 @@ const optionsOpen = ref(false);
 /** Help view ("?" in the title bar): each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
+/** Deal hunter, market or craft profit, over the item. */
+const tool = ref<"" | "hunter" | "market" | "profit">("");
+const anyTool = computed(() => wealthOpen.value || notepadOpen.value || !!tool.value);
+function openTool(name: "hunter" | "market" | "profit") {
+  optionsOpen.value = helpOpen.value = wealthOpen.value = notepadOpen.value = false;
+  openedFrom = null;
+  tool.value = name;
+}
 const playedPending = ref(false);
 const playedReturn = createPlayedReturn(
   (pending) => { playedPending.value = pending; },
@@ -62,6 +74,7 @@ function openNotepad(event?: { payload?: unknown }) {
   notepadOpen.value = true;
 }
 watch([optionsOpen, helpOpen, wealthOpen], (views) => { if (views.some(Boolean)) notepadOpen.value = false; });
+watch([optionsOpen, helpOpen, wealthOpen, notepadOpen], (views) => { if (views.some(Boolean)) tool.value = ""; });
 /** The title bar's pin. */
 const pinned = ref(false);
 watch([optionsOpen, helpOpen], ([options, help]) => { if (options || help) wealthOpen.value = false; });
@@ -113,6 +126,7 @@ function showItem(text: string, fromGame = false) {
   error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
 }
 
+let stopHunter: (() => void) | undefined;
 let unlisten: UnlistenFn | undefined;
 let unlistenSettings: UnlistenFn | undefined;
 let unlistenOptions: UnlistenFn | undefined;
@@ -124,6 +138,7 @@ const optionsSearch = ref<{ text: string } | null>(null);
 function dismissMainView() {
   playedReturn.cancel();
   notepadOpen.value = false;
+  tool.value = "";
   // Clear the return route first: closing must never reopen an overlay.
   openedFrom = null;
   optionsOpen.value = false;
@@ -136,6 +151,7 @@ onMounted(async () => {
   try {
     settings.value = await getSettings();
     dailyUpdateCheck();
+    stopHunter = startHunter(() => settings.value);
     refreshPrices(settings.value.prices);
     refreshModData();
     refreshSupporter();
@@ -165,6 +181,7 @@ onMounted(async () => {
 });
 onUnmounted(() => {
   playedReturn.cancel();
+  stopHunter?.();
   unlisten?.();
   unlistenSettings?.();
   unlistenOptions?.();
@@ -183,19 +200,25 @@ onUnmounted(() => {
     @pinned="(on) => (pinned = on)"
     :options-open="optionsOpen"
     :help-open="helpOpen"
-    :back-open="wealthOpen || notepadOpen"
+    :back-open="anyTool"
     @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
     @toggle-help="helpOpen = !helpOpen"
-    @back="wealthOpen = false; notepadOpen = false"
+    @back="wealthOpen = false; notepadOpen = false; tool = ''"
   />
   <main class="container">
-    <!-- Wealth and Notepad are left through the title bar's back arrow, so their buttons only show elsewhere. -->
-    <template v-if="!wealthOpen && !notepadOpen">
+    <!-- These views are left through the title bar's back arrow, so their buttons only show elsewhere. -->
+    <template v-if="!anyTool">
     <button class="wealth-access" @click="wealthOpen = true; optionsOpen = false; helpOpen = false"><AppIcon name="vault" /> {{ t("Wealth") }}</button>
     <button class="wealth-access" @click="openNotepad()"><AppIcon name="notebook-pen" /> {{ t("Notepad") }}</button>
+    <button class="wealth-access" @click="openTool('hunter')"><AppIcon name="search" /> {{ t("Deal hunter") }}</button>
+    <button class="wealth-access" @click="openTool('market')"><AppIcon name="coins" /> {{ t("Market") }}</button>
+    <button class="wealth-access" @click="openTool('profit')"><AppIcon name="hammer" /> {{ t("Craft profit") }}</button>
     </template>
     <NotepadPanel v-if="notepadOpen && settings" :settings="settings" :focus-note="noteToEdit" @saved="settings = $event" />
     <WealthPanel v-else-if="wealthOpen" :settings="settings" :pinned="pinned" @played-sending="playedReturn.begin()" @played-finished="playedReturn.finish()" @chat-options="optionsSearch = { text: t('Send /played') }; optionsOpen = true" />
+    <HunterPanel v-else-if="tool === 'hunter' && settings" :settings="settings" @saved="settings = $event" @login-options="optionsSearch = { text: 'POESESSID' }; optionsOpen = true" />
+    <MarketPanel v-else-if="tool === 'market' && settings" :settings="settings" @saved="settings = $event" />
+    <CraftProfitPanel v-else-if="tool === 'profit' && settings" :settings="settings" />
     <template v-else>
     <div v-if="debugState.recording" class="recording-banner">
       <span class="dot"></span> {{ t("Recording a problem") }}
@@ -257,7 +280,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.wealth-access { background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .85rem; margin-bottom:.75rem; font:inherit; cursor:pointer; }
+.wealth-access { margin-right:.4rem; background:#3a342a; color:#e8e2d0; border:1px solid #6b604c; border-radius:3px; padding:.35rem .85rem; margin-bottom:.75rem; font:inherit; cursor:pointer; }
 .wealth-access:hover { border-color:#8a7c60; }
 .wealth-access:focus-visible { outline:2px solid #d8b36a; outline-offset:3px; }
 /* The title bar stays put; only the content scrolls. */

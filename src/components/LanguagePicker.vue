@@ -12,8 +12,8 @@ const failed = ref(false);
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
 const flags = ref<HTMLButtonElement[]>([]);
-const names = { en: 'English', fr: 'Français', es: 'Español' };
-const languages: Language[] = ['en', 'fr', 'es'];
+const names = { en: 'English', fr: 'Français', es: 'Español', pt: 'Português' };
+const languages: Language[] = ['en', 'fr', 'es', 'pt'];
 let unlisten: UnlistenFn | undefined;
 let disposed = false;
 function close(focus = false) { open.value = false; if (focus) trigger.value?.focus(); }
@@ -52,11 +52,11 @@ async function change(value: Language) {
 <template>
   <div ref="root" class="language-picker" :class="{compact}" @keydown="navigate" @focusout="event => { if (!root?.contains(event.relatedTarget as Node)) close(); }">
     <button ref="trigger" type="button" class="flag" :aria-label="t('Language') + ': ' + names[language]" aria-haspopup="true" :aria-expanded="open" @click="toggle">
-      <svg aria-hidden="true" viewBox="0 0 30 20"><template v-if="language === 'fr'"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#2449a4" d="M0 0h10v20H0z"/><path fill="#da2938" d="M20 0h10v20H20z"/></template><template v-else-if="language === 'es'"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></template><template v-else><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b22234" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#3c3b6e" d="M0 0h13v10.77H0z"/><path fill="#fff" d="m2 2 .4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM6 2l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM10 2l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM4 6l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM8 6l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1z"/></template></svg>
+      <svg aria-hidden="true" viewBox="0 0 30 20"><template v-if="language === 'fr'"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#2449a4" d="M0 0h10v20H0z"/><path fill="#da2938" d="M20 0h10v20H20z"/></template><template v-else-if="language === 'es'"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></template><template v-else-if="language === 'pt'"><path fill="#009739" d="M0 0h30v20H0z"/><path fill="#fedd00" d="m15 2 12 8-12 8L3 10z"/><circle cx="15" cy="10" r="4.2" fill="#012169"/></template><template v-else><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b22234" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#3c3b6e" d="M0 0h13v10.77H0z"/><path fill="#fff" d="m2 2 .4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM6 2l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM10 2l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM4 6l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1zM8 6l.4 1 1 .1-.8.7.3 1-1-.6-.9.6.3-1-.8-.7 1-.1z"/></template></svg>
     </button>
     <div v-if="open" class="flags" :aria-label="t('Language')">
       <button v-for="(code, index) in languages.filter(code => code !== language)" :key="code" :ref="el => { if (el) flags[index] = el as HTMLButtonElement; }" type="button" class="flag" :disabled="busy" :aria-label="names[code]" @click="change(code)">
-        <svg aria-hidden="true" viewBox="0 0 30 20"><template v-if="code === 'fr'"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#2449a4" d="M0 0h10v20H0z"/><path fill="#da2938" d="M20 0h10v20H20z"/></template><template v-else-if="code === 'es'"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></template><template v-else><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b22234" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#3c3b6e" d="M0 0h13v10.77H0z"/><path fill="#fff" d="M2 2h1v1H2zM6 2h1v1H6zM10 2h1v1h-1zM4 5h1v1H4zM8 5h1v1H8zM2 8h1v1H2zM6 8h1v1H6zM10 8h1v1h-1z"/></template></svg>
+        <svg aria-hidden="true" viewBox="0 0 30 20"><template v-if="code === 'fr'"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#2449a4" d="M0 0h10v20H0z"/><path fill="#da2938" d="M20 0h10v20H20z"/></template><template v-else-if="code === 'es'"><path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/></template><template v-else-if="code === 'pt'"><path fill="#009739" d="M0 0h30v20H0z"/><path fill="#fedd00" d="m15 2 12 8-12 8L3 10z"/><circle cx="15" cy="10" r="4.2" fill="#012169"/></template><template v-else><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b22234" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#3c3b6e" d="M0 0h13v10.77H0z"/><path fill="#fff" d="M2 2h1v1H2zM6 2h1v1H6zM10 2h1v1h-1zM4 5h1v1H4zM8 5h1v1H8zM2 8h1v1H2zM6 8h1v1H6zM10 8h1v1h-1z"/></template></svg>
       </button>
     </div>
     <span v-if="failed" class="error" role="alert">!</span>

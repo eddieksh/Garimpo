@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import type { CurrencyId } from "./item/currency";
+import type { HunterSettings } from "./hunter/hunter";
 import type { ItemRules } from "./item/item-rules";
 import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
 
@@ -106,6 +107,10 @@ export interface Settings {
     /** Opens the LazyPoe2 window from anywhere; code "" = not set. */
     showWindow: Binding;
     notepad: Binding;
+    /** Deal hunter: travels to the hideout of the offer on screen. */
+    buyOffer: Binding;
+    /** Deal hunter: puts the offer on screen away. */
+    dismissOffer: Binding;
   };
   /** A second key for each shortcut ("Alternate"); code "" = none (the default). */
   altShortcuts: Settings["shortcuts"];
@@ -136,7 +141,7 @@ export interface Settings {
     strikeRemoved: boolean;
   };
   /** Interface language. */
-  language: "auto" | "en" | "fr" | "es";
+  language: "auto" | "en" | "fr" | "es" | "pt";
   /** Experimental: chance of each possible mod (poe2db weights). */
   showChances: boolean;
   /** Map check: waystone and tablet modifiers marked dangerous or wanted, by profile (build). */
@@ -189,6 +194,8 @@ export interface Settings {
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
   trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
+  /** Deal hunter: live searches for items sold far under their price; off by default. */
+  hunter: HunterSettings;
   /** Chat commands (F5 = /hideout): against GGG's one-action-per-key-press rule, off until the user turns them on. */
   chatCommands: boolean;
   /** Wealth's "Send /played" button: the same warning, its own switch. */
@@ -231,6 +238,8 @@ export const DEFAULT_SHORTCUTS: Settings["shortcuts"] = {
   closeOverlay: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
   showWindow: NO_BINDING,
   notepad: NO_BINDING,
+  buyOffer: { code: "F6", vk: 0x75, modifiers: [], label: "F6" },
+  dismissOffer: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
   hideout: { code: "F5", vk: 0x74, modifiers: [], label: "F5" },
 };
 

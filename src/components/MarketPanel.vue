@@ -1,0 +1,92 @@
+<script setup lang="ts">
+// Market: prices of the uniques, currencies and materials of the league, their 7-day trend and how
+// many are on sale (uniques) or traded an hour (the others). From poe.ninja.
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { filterRows, marketRows, MOVE, sparkline, type MarketFilter, type MarketRow } from "../market/rows";
+import { uniques } from "../market/uniques";
+import { priceText, refreshMarket } from "../hunter/service";
+import { prices } from "../prices";
+import { saveSettings, type Settings } from "../settings";
+import { t } from "../i18n";
+import "../tools.css";
+
+const props = defineProps<{ settings: Settings }>();
+const emit = defineEmits<{ saved: [Settings] }>();
+const STEP = 100;
+const filter = reactive<MarketFilter>({ text: "", kind: "all", trend: "all", min: 1, solid: true, sort: "price" });
+const shown = ref(STEP);
+watch(filter, () => (shown.value = STEP));
+const rows = computed(() => marketRows(prices.snapshot, uniques.snapshot));
+const found = computed(() => filterRows(rows.value, filter));
+const at = computed(() => Math.min(prices.snapshot?.fetchedAt ?? Infinity, uniques.snapshot?.fetchedAt ?? Infinity));
+const busy = ref(false);
+async function refresh(force: boolean) {
+  busy.value = true;
+  await refreshMarket(props.settings, force).finally(() => (busy.value = false));
+}
+onMounted(() => refresh(false));
+
+const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)}%`;
+const tone = (v: number | undefined) => (v === undefined ? "" : v >= MOVE ? "good" : v <= -MOVE ? "bad" : "dim");
+const hunted = (r: MarketRow) => props.settings.hunter.watches.some((w) => w.kind === "unique" && w.name === r.name && w.base === r.base);
+async function hunt(r: MarketRow) {
+  emit("saved", await saveSettings({ hunter: { watches: [...props.settings.hunter.watches, { id: crypto.randomUUID(), kind: "unique", name: r.name, base: r.base, enabled: props.settings.hunter.watches.filter((w) => w.enabled).length < 10 }] } }));
+}
+const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://poe.ninja/poe2/economy/${prices.snapshot.leagueUrl}/${r.page}` : undefined);
+</script>
+
+<template>
+  <section class="tool market">
+    <h1>{{ t("Market") }} <span class="dim">{{ prices.snapshot?.league }}</span></h1>
+    <div class="row">
+      <input v-model="filter.text" type="search" :placeholder="t('Search an item…')" :aria-label="t('Search an item…')" />
+      <select v-model="filter.kind" :aria-label="t('Kind')">
+        <option value="all">{{ t("Everything") }}</option>
+        <option value="unique">{{ t("Uniques") }}</option>
+        <option value="currency">{{ t("Currencies and materials") }}</option>
+      </select>
+      <select v-model="filter.trend" :aria-label="t('Trend')">
+        <option value="all">{{ t("Any trend") }}</option>
+        <option value="up">{{ t("Rising") }}</option>
+        <option value="down">{{ t("Falling") }}</option>
+      </select>
+      <select v-model="filter.sort" :aria-label="t('Sort by')">
+        <option value="price">{{ t("Price") }}</option>
+        <option value="change">{{ t("Biggest change") }}</option>
+        <option value="activity">{{ t("Most traded") }}</option>
+        <option value="name">{{ t("Name") }}</option>
+      </select>
+      <label>{{ t("From") }} <input v-model.number="filter.min" type="number" min="0" /> ex</label>
+      <label :title="t('Under 5 on sale, one odd price makes the market.')"><input v-model="filter.solid" type="checkbox" /> {{ t("Hide uncertain prices") }}</label>
+      <button class="small" :disabled="busy" @click="refresh(true)">{{ busy ? t("Loading prices…") : t("Refresh") }}</button>
+    </div>
+    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: uniques.error || prices.error }) }}</p>
+    <p class="dim">{{ t("{n} items", { n: found.length }) }}<template v-if="Number.isFinite(at)"> · {{ t("Prices: poe.ninja, {time}", { time: new Date(at).toLocaleString() }) }}</template></p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Price") }}</th><th>{{ t("7 days") }}</th><th></th><th>{{ t("Activity") }}</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="r in found.slice(0, shown)" :key="r.key">
+            <td><strong>{{ r.name }}</strong> <span v-if="r.base" class="dim">{{ r.base }}</span></td>
+            <td>{{ priceText(r.exalted) }}<span v-if="r.shaky" class="warn" :title="t('Under 5 on sale, one odd price makes the market.')"> ?</span></td>
+            <td :class="tone(r.change)">{{ r.change === undefined ? "—" : percent(r.change) }}</td>
+            <td :class="tone(r.change)"><svg v-if="sparkline(r.days)" class="spark" viewBox="0 0 60 20" aria-hidden="true"><path :d="sparkline(r.days)" /></svg></td>
+            <td class="dim"><template v-if="r.listings !== undefined">{{ t("{n} on sale", { n: r.listings }) }}</template><template v-else-if="r.volume">{{ t("{price} an hour", { price: priceText(r.volume) }) }}</template></td>
+            <td>
+              <button v-if="r.base && !hunted(r)" class="small" :title="t('Add to the deal hunter')" @click="hunt(r)">{{ t("Hunt") }}</button>
+              <span v-else-if="r.base" class="good">{{ t("Hunted") }}</span>
+              <button v-if="page(r)" class="small" @click="openUrl(page(r)!)">{{ 'poe.ninja' }}</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <button v-if="found.length > shown" class="small more" @click="shown += STEP">{{ t("Show more") }}</button>
+  </section>
+</template>
+
+<style scoped>
+td:last-child { display: flex; gap: .4rem; justify-content: flex-end; align-items: center; }
+.more { margin-top: .6rem; }
+</style>

@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "offer",
+  "description": "The deal hunter's alert over the game: it only shows, the mouse goes through it.",
+  "windows": [
+    "offer"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-report-crash",
+    "allow-log-message",
+    "allow-get-settings",
+    "allow-hunter-current"
+  ]
+}

@@ -12,7 +12,7 @@ const CATEGORIES: [&str; 15] = ["Currency", "Fragments", "Abyss", "UncutGems", "
 
 async fn get(url: reqwest::Url) -> Result<Value, String> {
     let client = reqwest::Client::builder()
-        .user_agent(concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (github.com/andyanthoine/LazyPoe2)"))
+        .user_agent(crate::USER_AGENT)
         .timeout(std::time::Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())?;
@@ -40,6 +40,23 @@ pub async fn price_overview(league: String, category: String) -> Result<Value, S
     }
     let url = reqwest::Url::parse_with_params(
         &format!("{API}/economy/exchange/current/overview"),
+        &[("league", league.as_str()), ("type", category.as_str())],
+    )
+    .map_err(|e| e.to_string())?;
+    get(url).await
+}
+
+/// Lists of unique items poe.ninja follows from what is on sale.
+const UNIQUES: [&str; 8] = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueJewels", "UniqueFlasks", "UniqueCharms", "UniqueTablets", "UniqueSanctumRelics"];
+
+/// One list of unique items: their price, their last 7 days and how many are on sale.
+#[tauri::command]
+pub async fn unique_overview(league: String, category: String) -> Result<Value, String> {
+    if !UNIQUES.contains(&category.as_str()) {
+        return Err(format!("unknown list of uniques {category}"));
+    }
+    let url = reqwest::Url::parse_with_params(
+        &format!("{API}/economy/stash/current/item/overview"),
         &[("league", league.as_str()), ("type", category.as_str())],
     )
     .map_err(|e| e.to_string())?;

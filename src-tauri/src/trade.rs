@@ -16,7 +16,7 @@ use tauri_plugin_http::reqwest;
 
 const API: &str = "https://www.pathofexile.com/api/trade2";
 /// Listings fetched in one request (the API's maximum).
-const FETCH_MAX: usize = 10;
+pub const FETCH_MAX: usize = 10;
 
 /// One limit: at most `max` requests in `period`.
 #[derive(Clone, Copy)]
@@ -128,7 +128,7 @@ fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
 
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
-        .user_agent(concat!("LazyPoe2/", env!("CARGO_PKG_VERSION"), " (github.com/andyanthoine/LazyPoe2)"))
+        .user_agent(crate::USER_AGENT)
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|e| e.to_string())
@@ -184,11 +184,15 @@ pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Res
 /// The listings (price, seller, item) of up to 10 ids of a search.
 #[tauri::command]
 pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) -> Result<Value, String> {
-    if ids.is_empty() || ids.len() > FETCH_MAX || !ids.iter().chain([&search_id]).all(|s| s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+    fetch_listings(&app, &search_id, &ids).await
+}
+
+pub async fn fetch_listings(app: &AppHandle, search_id: &str, ids: &[String]) -> Result<Value, String> {
+    if ids.is_empty() || ids.len() > FETCH_MAX || !ids.iter().map(String::as_str).chain([search_id]).all(crate::hunter_core::valid_id) {
         return Err("bad listing ids".into());
     }
     let url = format!("{API}/fetch/{}?query={search_id}", ids.join(","));
-    Ok(send(Kind::Fetch, with_login(&app, client()?.get(url))).await?["result"].take())
+    Ok(send(Kind::Fetch, with_login(app, client()?.get(url))).await?["result"].take())
 }
 
 /// Adds the user's login, if they gave one: the listings then carry their hideout ticket.
@@ -233,7 +237,7 @@ pub async fn account_name(app: &AppHandle) -> Option<String> {
     Some(name)
 }
 
-fn urlencode(text: &str) -> String {
+pub fn urlencode(text: &str) -> String {
     let mut out = String::new();
     for b in text.bytes() {
         match b {

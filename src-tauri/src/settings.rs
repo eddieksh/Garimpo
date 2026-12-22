@@ -88,6 +88,12 @@ pub struct Shortcuts {
     pub advanced_trading: Binding,
     /// Opens the local notepad; unassigned by default.
     pub notepad: Binding,
+    /// Deal hunter: travels to the hideout of the offer shown (one press, one request).
+    #[serde(default = "default_buy_offer")]
+    pub buy_offer: Binding,
+    /// Deal hunter: puts the offer shown away.
+    #[serde(default = "default_dismiss_offer")]
+    pub dismiss_offer: Binding,
 }
 
 impl Default for Shortcuts {
@@ -106,18 +112,20 @@ impl Default for Shortcuts {
             compare: Binding::none(),
             advanced_crafting: Binding::none(),
             advanced_trading: Binding::none(),
+            buy_offer: default_buy_offer(),
+            dismiss_offer: default_dismiss_offer(),
         }
     }
 }
 
 impl Shortcuts {
     /// Every shortcut that acts when pressed (all but `keep_open`, held), with its name for the log.
-    fn pressed(&mut self) -> [(&'static str, &mut Binding); 12] {
+    fn pressed(&mut self) -> [(&'static str, &mut Binding); 13] {
         // Every field named: a new shortcut doesn't compile until it is listed here.
-        let Self { mod_check, mod_check_sticky, keep_open: _, close_overlay, show_window, trade_search, trade_site, hideout, screen_read, compare, advanced_crafting, advanced_trading, notepad } = self;
+        let Self { mod_check, mod_check_sticky, keep_open: _, close_overlay, show_window, trade_search, trade_site, hideout, screen_read, compare, advanced_crafting, advanced_trading, notepad, buy_offer, dismiss_offer: _ } = self;
         [
             ("mod check", mod_check), ("mod check (stays open)", mod_check_sticky), ("close overlay", close_overlay), ("open window", show_window),
-            ("price check", trade_search), ("trade site", trade_site), ("hideout", hideout), ("screen read", screen_read), ("compare", compare), ("advanced crafting", advanced_crafting), ("advanced trading", advanced_trading), ("notepad", notepad),
+            ("price check", trade_search), ("trade site", trade_site), ("hideout", hideout), ("screen read", screen_read), ("compare", compare), ("advanced crafting", advanced_crafting), ("advanced trading", advanced_trading), ("notepad", notepad), ("buy offer", buy_offer),
         ]
     }
 
@@ -137,6 +145,8 @@ impl Shortcuts {
             compare: Binding::none(),
             advanced_crafting: Binding::none(),
             advanced_trading: Binding::none(),
+            buy_offer: Binding::none(),
+            dismiss_offer: Binding::none(),
         }
     }
 }
@@ -233,6 +243,15 @@ fn typed_binding(binding: &Binding, layout: &impl Fn(u32) -> Option<char>) -> Op
     let modifiers = binding.modifiers.iter().map(String::as_str);
     let label = modifiers.chain([name.as_str()]).collect::<Vec<_>>().join(" + ");
     Some(Binding { code, label, ..binding.clone() })
+}
+
+fn default_buy_offer() -> Binding {
+    Binding::key("F6", 0x75, &[], "F6")
+}
+
+/// Shares Escape with "Close overlay": an offer shown is put away first.
+fn default_dismiss_offer() -> Binding {
+    Binding::key("Escape", 0x1B, &[], "Escape")
 }
 
 fn default_hideout() -> Binding {
@@ -600,7 +619,7 @@ pub struct Settings {
     pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
-    /// Interface language: "auto" (Windows language, English or French), "en", "fr" or "es".
+    /// Interface language: "auto" (Windows language: English, French or Portuguese), "en", "fr", "es" or "pt".
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
@@ -621,6 +640,7 @@ pub struct Settings {
     pub currency_multi: bool,
     pub prices: PriceSettings,
     pub trade: TradeSettings,
+    pub hunter: HunterSettings,
     /// Also holds the build profiles (used by the map check and the item check).
     pub map_check: MapCheck,
     pub item_check: ItemCheck,
@@ -649,6 +669,46 @@ pub struct Settings {
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
+}
+
+/// Deal hunter: live searches for items sold far under their price. Off by default.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HunterSettings {
+    pub enabled: bool,
+    /// How far under the market an offer must be, in %.
+    pub discount: f64,
+    pub sound: bool,
+    /// Seconds an offer stays on screen.
+    pub show_seconds: u64,
+    pub watches: Vec<HunterWatch>,
+}
+
+impl Default for HunterSettings {
+    fn default() -> Self {
+        Self { enabled: false, discount: 50.0, sound: true, show_seconds: 20, watches: Vec::new() }
+    }
+}
+
+/// One item hunted: a unique (its market price is known), or a saved search with its own top price.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct HunterWatch {
+    pub id: String,
+    /// "unique" or "search".
+    pub kind: String,
+    pub name: String,
+    pub base: String,
+    /// A saved search's query, as the trade site takes it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub query: Option<serde_json::Value>,
+    /// This item's own discount, over the general one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub discount: Option<f64>,
+    /// Top price in Exalted Orbs, instead of the discount (needed by a saved search).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_exalted: Option<f64>,
+    pub enabled: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -680,6 +740,7 @@ impl Default for Settings {
             currency_multi: false,
             prices: PriceSettings::default(),
             trade: TradeSettings::default(),
+            hunter: HunterSettings::default(),
             map_check: MapCheck::default(),
             item_check: ItemCheck::default(),
             my_gear: Default::default(),

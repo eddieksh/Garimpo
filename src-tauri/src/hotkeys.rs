@@ -46,6 +46,10 @@ pub enum Action {
     ScreenRead,
     /// Mod check that opens the comparison with the user's saved gear.
     Compare,
+    /// Deal hunter: travels to the hideout of the offer on screen (one press, one request).
+    BuyOffer,
+    /// Deal hunter: puts the offer on screen away.
+    DismissOffer,
 }
 
 /// Keyboard shortcuts currently registered, with their action.
@@ -76,6 +80,11 @@ fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
     let mut active = Vec::new();
     // The main keys, then the alternate ones: both do the same.
     for shortcuts in [current.shortcuts, current.alt_shortcuts] {
+        // An offer on screen: before the others, which may share its keys (Escape closes the overlay too).
+        if in_game && crate::hunter::showing() {
+            active.push((shortcuts.buy_offer, Action::BuyOffer));
+            active.push((shortcuts.dismiss_offer, Action::DismissOffer));
+        }
         if in_game {
             active.push((shortcuts.mod_check, Action::ModCheck));
             active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
@@ -124,6 +133,8 @@ pub fn run_action(app: &AppHandle, action: Action) {
                 }
             });
         }
+        Action::BuyOffer => crate::hunter::buy(app),
+        Action::DismissOffer => crate::hunter::dismiss(app),
         Action::CloseOverlay => overlay::hide(app),
         Action::Notepad => {
             crate::tray::show_main_window(app);
@@ -149,6 +160,7 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
     let mut outside_was_focused = false;
     loop {
         overlay::dismiss_without_game(&app);
+        crate::hunter::tick(&app);
         crate::game_exit::tick(&app, crate::win::find_game_window().is_some());
         let outside_focused = !crate::win::foreground_is_ours();
         if outside_focused && !outside_was_focused {
@@ -312,6 +324,7 @@ fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
     match action {
         Action::Notepad => "the notepad shortcut is configured",
         Action::ShowWindow => "a mouse button, always",
+        Action::BuyOffer | Action::DismissOffer => "an offer of the deal hunter is on screen",
         Action::CloseOverlay => "the overlay is shown and the game is in front",
         Action::Hideout => "chat commands are turned on and the game is in front",
         _ if overlay::is_focused(app) => "the overlay is in front",

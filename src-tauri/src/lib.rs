@@ -6,6 +6,8 @@ mod debug;
 mod diagnostics;
 mod hot_corner;
 mod hotkeys;
+mod hunter;
+mod hunter_core;
 mod item_copy;
 mod labels;
 mod log;
@@ -24,6 +26,10 @@ mod win;
 mod wealth;
 
 use serde::Serialize;
+
+/// Said to the sites asked: this version, and the project it comes from.
+pub const USER_AGENT: &str = concat!("LazyPoe2-Cacador/", env!("CARGO_PKG_VERSION"), " (fork of github.com/andyanthoine/LazyPoe2)");
+
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::ShortcutState;
 
@@ -323,6 +329,10 @@ pub fn run() {
             trade_session::trade_login_clear,
             prices::price_leagues,
             prices::price_overview,
+            prices::unique_overview,
+            hunter::hunter_sync,
+            hunter::hunter_alert,
+            hunter::hunter_current,
             tray::open_options,
             tray::open_help,
             tray::back_to_overlay,
@@ -355,6 +365,9 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             log::init(&handle);
+            // The live searches' TLS (hunter.rs).
+            #[allow(deprecated)]
+            let _ = rustls::crypto::ring::default_provider().install_default();
             log::line(format!("LazyPoe2 {} started.", handle.package_info().version));
             crash::install(&handle);
             tray::create(app)?;

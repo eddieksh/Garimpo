@@ -9,6 +9,9 @@ import { debugLog } from "./debug";
 
 const DAY = 24 * 60 * 60;
 
+/** This is a personal version of LazyPoe2: the original project's updates would replace it. */
+export const UPDATES_ENABLED: boolean = false;
+
 export const updateState = reactive({
   /** A newer version, once found. */
   available: null as Update | null,
@@ -22,7 +25,7 @@ export const updateState = reactive({
 export const logMessage = (message: string) => invoke("log_message", { message }).catch(() => {});
 
 export async function checkForUpdate(manual: boolean): Promise<void> {
-  if (updateState.checking) return;
+  if (!UPDATES_ENABLED || updateState.checking) return;
   updateState.checking = true;
   updateState.message = "";
   try {
@@ -45,6 +48,7 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
 
 /** At startup: checks once a day, unless turned off in the settings. */
 export async function dailyUpdateCheck(): Promise<void> {
+  if (!UPDATES_ENABLED) return;
   const settings = await getSettings();
   if (!settings.checkUpdates) return;
   if (Date.now() / 1000 - settings.lastUpdateCheck < DAY) return;

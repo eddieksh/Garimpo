@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LazyPoe2",
+  "productName": "LazyPoe2 Cacador",
   "version": "0.3.34",
-  "identifier": "com.lazypoe2.app",
+  "identifier": "com.lazypoe2.cacador",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -15,7 +15,7 @@
         "label": "main",
         "focus": false,
         "skipTaskbar": true,
-        "title": "LazyPoe2",
+        "title": "LazyPoe2 Cacador",
         "width": 800,
         "height": 600,
         "visible": false,
@@ -46,6 +46,21 @@
         "url": "index.html?view=labels",
         "width": 800,
         "height": 600,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "resizable": false,
+        "shadow": false
+      },
+      {
+        "label": "offer",
+        "title": "LazyPoe2 Offer",
+        "url": "index.html?view=offer",
+        "width": 460,
+        "height": 132,
         "visible": false,
         "transparent": true,
         "decorations": false,
@@ -93,7 +108,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": true,
+    "createUpdaterArtifacts": false,
     "publisher": "andyanthoine",
     "shortDescription": "Path of Exile 2 crafting overlay",
     "windows": {

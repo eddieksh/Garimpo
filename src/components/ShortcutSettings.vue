@@ -93,6 +93,8 @@ const ROWS: ShortcutRow[] = [
     optional: true,
     chat: true,
   },
+  { id: "buyOffer", name: "Deal hunter: travel to the offer", help: "Only while an offer is on screen: one press travels once to its seller's hideout. You buy the item yourself.", hold: false, optional: true },
+  { id: "dismissOffer", name: "Deal hunter: put the offer away", help: "Only while an offer is on screen.", hold: false, optional: true },
   {
     id: "showWindow",
     name: "Open the LazyPoe2 window",
@@ -116,6 +118,9 @@ function bindingOf(id: ShortcutId, slot: Slot): Binding {
   return slot === "main" ? s.shortcuts[id] : (s.altShortcuts?.[id] ?? NO_BINDING);
 }
 
+/** Escape does both: the offer on screen goes first, then the overlay. */
+const mayShare = (a: ShortcutId, b: ShortcutId) => [a, b].every((id) => id === "closeOverlay" || id === "dismissOffer");
+
 async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
   if (!settings.value) return;
   const row = ROWS.find((r) => r.id === id)!;
@@ -124,7 +129,7 @@ async function setBinding(id: ShortcutId, slot: Slot, binding: Binding) {
   if (!row.hold && binding.code !== "") {
     for (const r of ROWS) {
       for (const s of SLOTS) {
-        if (!clash && !r.hold && !(r.id === id && s === slot) && bindingOf(r.id, s).label === binding.label) clash = r;
+        if (!clash && !r.hold && !(r.id === id && s === slot) && !(r.id !== id && mayShare(r.id, id)) && bindingOf(r.id, s).label === binding.label) clash = r;
       }
     }
   }

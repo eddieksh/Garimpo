@@ -9,7 +9,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData};
 
@@ -100,6 +100,7 @@ pub async fn trade_login_set(app: AppHandle, id: String) -> Result<Option<String
     }
     store(&app, Some(id))?;
     crate::debug::line("[trade] login saved (value not logged)");
+    let _ = app.emit("trade-login-changed", ());
     Ok(crate::trade::account_name(&app).await)
 }
 
@@ -107,6 +108,7 @@ pub async fn trade_login_set(app: AppHandle, id: String) -> Result<Option<String
 pub fn trade_login_clear(app: AppHandle) -> Result<(), String> {
     store(&app, None)?;
     crate::debug::line("[trade] login removed");
+    let _ = app.emit("trade-login-changed", ());
     Ok(())
 }
 

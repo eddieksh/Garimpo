@@ -7,8 +7,10 @@ import NoteView from "./views/NoteView.vue";
 import MainView from "./views/MainView.vue";
 import OverlayView from "./views/OverlayView.vue";
 import LabelsView from "./views/LabelsView.vue";
+import OfferView from "./views/OfferView.vue";
 
-// The overlay window loads index.html?view=overlay, the price labels index.html?view=labels.
+// The overlay window loads index.html?view=overlay, the price labels index.html?view=labels,
+// the deal hunter's alert index.html?view=offer.
 const view = new URLSearchParams(window.location.search).get("view");
 const isOverlay = view === "overlay";
 
@@ -25,6 +27,7 @@ onUnmounted(() => { disposed = true; releaseTheme?.(); });
 <template>
   <NoteView v-if="view === 'note'" />
   <LabelsView v-else-if="view === 'labels'" />
+  <OfferView v-else-if="view === 'offer'" />
   <OverlayView v-else-if="isOverlay" />
   <MainView v-else />
   <AppTooltip />
