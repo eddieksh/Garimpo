@@ -26,7 +26,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::PCWSTR;
 
-use crate::hunter_core::{Alerts, Live, Offer, Refusal, backoff, parse_live, refusal};
+use crate::hunter_core::{Alerts, Live, Offer, Refusal, backoff, out_of_step, parse_live, refusal};
 use crate::{debug, settings, trade, trade_session, win};
 
 const LIVE: &str = "wss://www.pathofexile.com/api/trade2/live/poe2";
@@ -335,7 +335,7 @@ fn ttl(app: &AppHandle) -> Duration {
 /// Ten times a second, with the shortcuts: offers expire, and the alert leaves with the game.
 pub fn tick(app: &AppHandle) {
     let now = Instant::now();
-    let changed = {
+    let (changed, something) = {
         let mut alerts = lock(&ALERTS);
         let mut note = lock(&NOTE);
         if alerts.shown().is_none() && note.is_none() && !VISIBLE.load(Ordering::SeqCst) {
@@ -345,9 +345,9 @@ pub fn tick(app: &AppHandle) {
         if expired {
             *note = None;
         }
-        alerts.tick(now, ttl(app)) || expired
+        (alerts.tick(now, ttl(app)) || expired, alerts.shown().is_some() || note.is_some())
     };
-    if changed || win::is_game_focused() != VISIBLE.load(Ordering::SeqCst) {
+    if out_of_step(changed, something, win::is_game_focused(), VISIBLE.load(Ordering::SeqCst)) {
         refresh(app);
     }
 }

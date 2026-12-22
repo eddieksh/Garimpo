@@ -109,7 +109,7 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": false,
-    "publisher": "andyanthoine",
+    "publisher": "LazyPoe2 Cacador (fork of andyanthoine/LazyPoe2)",
     "shortDescription": "Path of Exile 2 crafting overlay",
     "windows": {
       "nsis": {

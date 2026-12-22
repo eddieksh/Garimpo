@@ -124,6 +124,12 @@ const settings = {
     advancedCrafting: { code: "", vk: 0, modifiers: [], label: "Not set" },
     advancedTrading: { code: "", vk: 0, modifiers: [], label: "Not set" },
     showWindow: { code: "", vk: 0, modifiers: [], label: "Not set" },
+    buyOffer: { code: "F6", vk: 0x75, modifiers: [], label: "F6" },
+    dismissOffer: { code: "Escape", vk: 0x1b, modifiers: [], label: "Escape" },
+  },
+  hunter: {
+    enabled: params.get("hunt") === "1", discount: 50, sound: true, showSeconds: 20,
+    watches: [{ id: "hh", kind: "unique", name: "Headhunter", base: "Heavy Belt", enabled: true }],
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
   overlay: { scale: Number(params.get("scale") ?? 1), position: null, opacity: 0.96, hiddenSections: (params.get("hide") ?? "").split(",").filter(Boolean), twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true, strikeRemoved: params.get("strike") !== "0" },
@@ -213,18 +219,21 @@ const settings = {
 
 // The overlay view loads with ?view=overlay, like the real overlay window.
 if (view === "overlay" && !location.search.includes("view=overlay")) history.replaceState(null, "", `?view=overlay&${location.search.slice(1)}`);
-mockWindows(view === "overlay" ? "overlay" : "main");
+mockWindows(view === "overlay" || view === "offer" ? view : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
 mockIPC(
   (cmd, args) => {
+    // A script driving the page may answer a command itself: window.DEMO = { command: (args) => answer }.
+    const own = (window as { DEMO?: Record<string, (args: unknown) => unknown> }).DEMO?.[cmd];
+    if (own) return own(args);
     switch (cmd) {
       case "get_settings":
         return settings;
       case "save_settings":
         // Kept, so the next read sees it (as the app does).
-        return Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes));
+        return JSON.parse(JSON.stringify(Object.assign(settings, applyChanges<object>(settings, (args as { changes: object }).changes))));
       case "saved_list":
         return { entries: saved.filter((e) => e.kind === (args as { kind: string }).kind).map(({ data: _data, ...e }) => e), unreadable: 0, source: "saved" };
       case "saved_get":
@@ -265,6 +274,17 @@ mockIPC(
             { id: "regal", primaryValue: 0.0021 }, { id: "alch", primaryValue: 0.0018 },
             ...EMOTIONS.map((id, i) => ({ id, primaryValue: 0.002 * (i + 1) ** 2 })),
           ],
+        };
+      case "unique_overview":
+        // Sample values.
+        return (args as { category: string }).category !== "UniqueAccessories" ? { core: { primary: "divine", rates: { exalted: 150 } }, lines: [] } : {
+          core: { primary: "divine", rates: { exalted: 150 } },
+          lines: [{ name: "Headhunter", baseType: "Heavy Belt", detailsId: "headhunter-heavy-belt", primaryValue: 348, listingCount: 238, sparkLine: { totalChange: 9.85, data: [0, 2, 1, 4, 6, 8, 9.85] } }],
+        };
+      case "hunter_current":
+        return {
+          offer: { id: "1", title: "Headhunter", detail: "Heavy Belt", price: "5 Exalted Orb", market: "348 div", off: "-99%" },
+          note: null, waiting: 1, buyKey: "F6", dismissKey: "Escape",
         };
       case "trade_login_status":
         return params.get("login") === "1";

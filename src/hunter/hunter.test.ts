@@ -65,7 +65,7 @@ describe("a listing just put on sale", () => {
   const limit = limitOf(headhunter, 50, snapshot)!;
   it("a Headhunter for 5 exalted is a deal", () => {
     const verdict = judge(listing(), headhunter, limit, value, "");
-    expect(verdict).toMatchObject({ deal: { title: "Headhunter", exalted: 5, off: 100, token: "ticket", corrupted: false } });
+    expect(verdict).toMatchObject({ deal: { title: "Headhunter", exalted: 5, off: 99, token: "ticket", corrupted: false } });
   });
   it("compares in the same currency", () => {
     expect(judge(listing({ amount: 170, currency: "divine" }), headhunter, limit, value, "")).toMatchObject({ deal: { off: 51 } });

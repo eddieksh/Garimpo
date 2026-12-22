@@ -20,6 +20,19 @@
   <sub>Free and open source (GPL-3.0) · English, French and Spanish · inspired by Exiled Exchange 2 · a small donation of any amount removes the donate bar (<a href="#support-the-project-">how</a>)</sub>
 </p>
 
+## This fork: LazyPoe2 Cacador
+
+A personal fork of [LazyPoe2](https://github.com/andyanthoine/LazyPoe2) by andyanthoine (GPL-3.0). It installs beside the original, with its own settings, and never updates itself. Run only one of the two at a time: they use the same shortcuts. It adds:
+
+- **Deal hunter**: live searches on the trade site for the items you choose. When one is listed far under its market price (50% by default), an alert shows over the game. One press of **F6** sends one request to travel to the seller's hideout; **Escape** puts the alert away. Nothing travels or buys by itself, and you buy the item yourself. Off by default. It needs your trade-site login (Options → Price check).
+- **Market**: prices of uniques, currencies and materials from poe.ninja, with their 7-day change and how many are on sale.
+- **Craft profit**: cost of the base and materials, sale price, profit and margin of your crafts, with a price history.
+- **Brazilian Portuguese** interface.
+
+The trade site has no official access for apps: the deal hunter uses undocumented addresses with your own login, at your own risk.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
 ## Screenshots
 
 Rendered by the actual Vue frontend with a simulated backend and generic sample data: LazyPoe2 0.3.34 for the modifier to remove, amulet instilling, the saved trades and the bulk exchange, 0.3.33 for the other views of Advanced Crafting and Advanced Trading, 0.3.30 for the others (small details have changed since, like the close button). These are browser captures of the development build (the main window's title says Beta), not live game captures; items, sellers, prices and Wealth amounts are illustrative. Native window behaviour is not demonstrated here.
@@ -156,7 +169,7 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 ## FAQ
 
-**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.app`.
+**Does it send any data?** No personal data. LazyPoe2 talks to GitHub once a day, to check for a new version (turn it off in the options, under *About*) and to download the latest mod data; to poe.ninja for prices (at most once an hour); and to the official trade site when you run a price check or press Search in Advanced Trading. They see your IP address, like any visit to these sites. If you add your trade-site login for hideout travel, it is only sent to pathofexile.com. Settings, saved crafts and saved trades are stored in `%APPDATA%\com.lazypoe2.cacador`.
 
 **Will the price check get me rate-limited?** Each price check or Advanced Trading search is one search, plus one request per 10 prices; a bulk exchange search is a single request. LazyPoe2 follows the trade site's limits and tells you when to wait.
 
@@ -166,9 +179,9 @@ Get the installer from the [**latest release**](../../releases/latest) (`LazyPoe
 
 **How do I update it?** When a new version is out, a banner appears at the top of the main window: one click downloads it from this page's releases, checks its signature, installs it and restarts, keeping your settings.
 
-**Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.lazypoe2.app\logs`. It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
+**Something went wrong, is there a log?** Yes: `lazypoe2.log` in `%LOCALAPPDATA%\com.lazypoe2.cacador\logs`. It stays on your PC and never grows past about 512 KB. Open it with **Open the log** in the settings. The easiest way to share it: **Copy diagnostic info**, then paste it in a [bug report](../../issues/new). It has your settings and the end of the log, but no donor name or code.
 
-**How do I uninstall it?** From Windows' *Installed apps*, then delete the `%APPDATA%\com.lazypoe2.app` folder if you want your settings, saved crafts and saved trades gone too.
+**How do I uninstall it?** From Windows' *Installed apps*, then delete the `%APPDATA%\com.lazypoe2.cacador` folder if you want your settings, saved crafts and saved trades gone too.
 
 ## Feedback, bugs and ideas 💬
 

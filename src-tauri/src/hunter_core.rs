@@ -79,6 +79,11 @@ pub struct Offer {
     pub token: String,
 }
 
+/// The alert window must be shown, hidden or drawn again. `something`: an offer or a note to show.
+pub fn out_of_step(changed: bool, something: bool, game_focused: bool, visible: bool) -> bool {
+    changed || (something && game_focused) != visible
+}
+
 /// The offer on screen, and those waiting.
 #[derive(Default)]
 pub struct Alerts {
@@ -203,6 +208,16 @@ mod tests {
         assert_eq!(alerts.take(start + ms(600), TTL), None);
         assert_eq!(alerts.take(start + ms(900), TTL).unwrap().id, "b");
         assert_eq!(alerts.take(start + ms(2000), TTL), None);
+    }
+
+    #[test]
+    fn an_emptied_alert_leaves_the_screen_with_the_game_in_front() {
+        // The hunt stopped (no login, another league) while an offer was shown.
+        assert!(out_of_step(false, false, true, true));
+        assert!(out_of_step(false, true, false, true));
+        assert!(out_of_step(false, true, true, false));
+        assert!(!out_of_step(false, true, true, true));
+        assert!(!out_of_step(false, false, true, false));
     }
 
     #[test]

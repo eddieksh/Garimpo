@@ -97,7 +97,7 @@ export function judge(listing: Listing, watch: HunterWatch, limit: Limit, value:
       id: `${listing.id}:${listing.amount}:${listing.currency}`,
       watchId: watch.id, title: watch.name, base: watch.base, exalted, amount: listing.amount, currency: listing.currency,
       market: limit.market,
-      ...(limit.market ? { off: Math.round((1 - exalted / limit.market) * 100), gain: limit.market - exalted } : {}),
+      ...(limit.market ? { off: Math.floor((1 - exalted / limit.market) * 100), gain: limit.market - exalted } : {}),
       corrupted: !!listing.corrupted, shaky: limit.shaky, seller: listing.seller, token: listing.hideoutToken,
     },
   };

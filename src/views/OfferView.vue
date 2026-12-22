@@ -46,7 +46,7 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 .off { color: #0f0d0a; background: #2fd6a6; border-radius: 3px; padding: 0 .45rem; font-weight: 700; }
 .detail { color: #a59d8a; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .price strong { color: #2fd6a6; font-size: 1.15rem; }
-.price span { color: #a59d8a; }
+.price span { margin-left: .5rem; color: #a59d8a; }
 .keys { font-size: .9rem; white-space: nowrap; }
 kbd { display: inline-block; border: 1px solid #d8b36a; border-radius: 3px; padding: 0 .4rem; color: #d8b36a; font: inherit; font-weight: 700; }
 kbd:not(:first-child) { margin-left: .8rem; }
