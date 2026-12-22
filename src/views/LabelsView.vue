@@ -66,7 +66,7 @@ onUnmounted(() => {
       :key="i"
       class="tag"
       :class="{ muted: l.muted, best: l.best, priced: l.unit }"
-      :style="{ '--best': bestColor, left: `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
+      :style="{ '--best': bestColor, '--x': `${l.x / dpr() + 10}px`, top: `${(l.y + l.height / 2) / dpr()}px` }"
       ><template v-if="l.live"><span class="dot" :class="{ reading }" aria-hidden="true"></span><b class="on">OCR ON</b> · </template
       ><img v-if="l.icon && !broken.has(l.icon)" :src="l.icon" alt="" @error="broken.add(l.icon!)" /><span>{{ l.unit && (!l.icon || broken.has(l.icon)) ? `${l.text} ${l.unit}` : l.text }}</span></span
     >
@@ -82,7 +82,9 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
 .layer.away { visibility: hidden; }
 .tag {
   position: absolute;
-  transform: translateY(-50%);
+  left: var(--x);
+  /* Moved back onto the screen when it would go past its right edge. */
+  transform: translate(min(0px, calc(100vw - 100% - 4px - var(--x))), -50%);
   padding: 0.1rem 0.45rem;
   border-radius: 4px;
   background: rgba(13, 24, 27, 0.92);
