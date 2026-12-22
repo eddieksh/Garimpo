@@ -211,8 +211,6 @@ export interface Settings {
   quitWithGame: boolean;
   /** Last update check, in seconds since 1970. */
   lastUpdateCheck: number;
-  /** Donor name and code (hides the donate button). */
-  supporter: { name: string; code: string } | null;
   /** The version whose "What's new" was seen ("" in settings from before it existed). */
   lastSeenVersion: string;
 }

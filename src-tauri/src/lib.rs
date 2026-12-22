@@ -18,7 +18,6 @@ mod played;
 mod prices;
 mod saved;
 mod settings;
-mod supporter;
 mod trade;
 mod trade_session;
 mod tray;
@@ -359,8 +358,6 @@ pub fn run() {
             debug::debug_line,
             debug::debug_report,
             debug::open_debug_report,
-            supporter::supporter_status,
-            supporter::unlock_supporter,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

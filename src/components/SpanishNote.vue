@@ -4,7 +4,7 @@ import AppIcon from "./AppIcon.vue";
 import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { SPANISH_NOTE as note } from "../i18n-es";
-import { DISCORD_URL, DONATE_URL } from "../links";
+import { DISCORD_URL } from "../links";
 import { spanishNoteOpen } from "../spanish-note";
 
 const dialog = ref<HTMLElement>();
@@ -41,7 +41,6 @@ onUnmounted(() => window.removeEventListener("keydown", onKey, true));
       <p v-for="text in note.paragraphs" :key="text">{{ text }}</p>
       <div class="buttons">
         <button @click="openUrl(DISCORD_URL)">{{ note.discord }} <AppIcon name="external-link" /></button>
-        <button @click="openUrl(DONATE_URL)">{{ note.support }} <AppIcon name="external-link" /></button>
         <button class="accent" @click="close">{{ note.close }}</button>
       </div>
     </div>

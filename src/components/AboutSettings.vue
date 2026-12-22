@@ -6,12 +6,9 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "../settings";
 import { checkForUpdate, installUpdate, UPDATES_ENABLED, updateState } from "../updates";
-import { AUTHOR_HANDLE, DISCORD_URL, REDDIT_URL, DONATE_URL, REPO_URL as REPO } from "../links";
+import { AUTHOR_HANDLE, DISCORD_URL, REDDIT_URL, REPO_URL as REPO } from "../links";
 import { t } from "../i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../debug";
-
-/** Opens the donor code form at once (from the donate bar's "I have a code"). */
-const props = defineProps<{ startUnlock?: boolean }>();
 
 function showWhatsNew() {
   window.dispatchEvent(new Event("show-whats-new"));
@@ -19,15 +16,7 @@ function showWhatsNew() {
 
 const version = ref("");
 const settings = ref<Settings | null>(null);
-const supporter = ref(true);
 const message = ref("");
-const showUnlock = ref(props.startUnlock ?? false);
-watch(
-  () => props.startUnlock,
-  (start) => start && (showUnlock.value = true),
-);
-const donorName = ref("");
-const donorCode = ref("");
 
 async function toggleDailyCheck() {
   if (!settings.value) return;
@@ -100,22 +89,10 @@ async function openLog() {
   }
 }
 
-async function unlock() {
-  const ok = await invoke<boolean>("unlock_supporter", { name: donorName.value, code: donorCode.value });
-  if (ok) {
-    supporter.value = true;
-    showUnlock.value = false;
-    message.value = t("Donate button removed. Thanks a lot for supporting LazyPoe2!");
-  } else {
-    message.value = t("This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.");
-  }
-}
-
 let unlisten: UnlistenFn | undefined;
 onMounted(async () => {
   version.value = await getVersion();
   settings.value = await getSettings();
-  supporter.value = await invoke<boolean>("supporter_status");
   watchDebugState();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
 });
@@ -193,24 +170,6 @@ async function copyHandle() {
       </div>
     </div>
 
-    <div v-if="!supporter" class="donate">
-      <p>
-        {{
-          t(
-            "LazyPoe2 is free. If it saves you time, a small donation of any amount helps keep it going, and gets you a code that removes this button.",
-          )
-        }}
-      </p>
-      <div class="row">
-        <button class="primary" @click="openUrl(DONATE_URL)">{{ t("Donate with PayPal") }}</button>
-        <button @click="showUnlock = !showUnlock">{{ t("I donated: remove the button") }}</button>
-      </div>
-      <div v-if="showUnlock" class="unlock">
-        <input v-model="donorName" :placeholder="t('Name or e-mail used for the donation')" />
-        <input v-model="donorCode" placeholder="XXXX-XXXX-XXXX-XXXX" />
-        <button @click="unlock">{{ t("Remove the button") }}</button>
-      </div>
-    </div>
     <p v-if="message" class="message">{{ message }}</p>
   </section>
 </template>
@@ -237,9 +196,5 @@ button.small { padding: 0.05rem 0.5rem; font-size: 0.85em; }
 button.stop { background: #3a1512; border-color: #e0574a; color: #ff8a7e; }
 .dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: #ff4b3e; margin-right: 0.3em; animation: blink 1.2s infinite; }
 @keyframes blink { 50% { opacity: 0.25; } }
-.donate { margin-top: 0.8rem; padding: 0.5rem 0.7rem; border: 1px solid #3a342a; border-radius: 4px; }
-.donate p { margin: 0 0 0.3rem; color: #c9c2ad; }
-.unlock { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
-.unlock input { flex: 1; min-width: 12rem; background: #1e1a15; color: #e8e2d0; border: 1px solid #3a342a; padding: 0.25rem 0.5rem; }
 .message { color: #a59d8a; font-size: 0.9em; }
 </style>

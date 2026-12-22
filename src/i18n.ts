@@ -291,16 +291,6 @@ const FR: Record<string, string> = {
   "Test without the game: paste item text": "Tester sans le jeu : coller le texte d'un objet",
   "Paste the text copied with Ctrl+C": "Collez le texte copié avec Ctrl+C",
   Parse: "Analyser",
-  "Support LazyPoe2": "Soutenir LazyPoe2",
-  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going, and removes this bar for good:":
-    "LazyPoe2 est gratuit. S'il vous aide, un petit don, quel que soit le montant, le fait vivre et retire cette barre pour de bon :",
-  "Donate with PayPal (any amount).": "Faites un don avec PayPal (le montant de votre choix).",
-  "You'll receive a personal code by e-mail, at the address of your PayPal account.":
-    "Vous recevrez un code personnel par e-mail, à l'adresse de votre compte PayPal.",
-  'Click "I have a code" and enter that e-mail and the code.': "Cliquez sur « J'ai un code » et entrez cet e-mail et le code.",
-  "Thank you!": "Merci !",
-  Donate: "Faire un don",
-  "I have a code": "J'ai un code",
   Close: "Fermer",
 
   // ---- Options: shortcuts
@@ -380,8 +370,6 @@ const FR: Record<string, string> = {
     "Non identifié : ses modificateurs restent cachés tant qu'il n'est pas identifié, les emplacements libres ci-dessous ne sont donc pas réels.",
   "Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first).":
     "Côté avec de la place : probabilité avec une Exalted Orb. Côté plein : probabilité avec une Chaos Orb (elle retire d'abord un mod).",
-  "LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.":
-    "LazyPoe2 est gratuit. S'il vous aide, un petit don, de n'importe quel montant, le fait vivre.",
   "Ticked currencies:": "Currencies cochées :",
   Prices: "Prix",
   "Show the price of ticked currencies (poe.ninja)": "Afficher le prix des currencies cochées (poe.ninja)",
@@ -467,17 +455,8 @@ const FR: Record<string, string> = {
   "Send feedback": "Donner mon avis",
   "Copy diagnostic info": "Copier les infos de diagnostic",
   "Open the log": "Ouvrir le journal",
-  "LazyPoe2 is free. If it saves you time, a small donation of any amount helps keep it going, and gets you a code that removes this button.":
-    "LazyPoe2 est gratuit. S'il vous fait gagner du temps, un petit don, quel que soit le montant, aide à le faire vivre et vous donne un code qui retire ce bouton.",
-  "Donate with PayPal": "Faire un don avec PayPal",
-  "I donated: remove the button": "J'ai fait un don : retirer le bouton",
-  "Name or e-mail used for the donation": "Nom ou e-mail utilisé pour le don",
-  "Remove the button": "Retirer le bouton",
   "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.":
     "Infos de diagnostic copiées. Collez-les (Ctrl + V) dans votre rapport de bug sur GitHub. Elles contiennent vos réglages et la fin du journal, rien de personnel : relisez-les avant de publier.",
-  "Donate button removed. Thanks a lot for supporting LazyPoe2!": "Bouton de don retiré. Merci beaucoup de soutenir LazyPoe2 !",
-  "This code doesn't match this name or e-mail. Check both, as written in the e-mail you received.":
-    "Ce code ne correspond pas à ce nom ou cet e-mail. Vérifiez les deux, tels qu'écrits dans l'e-mail reçu.",
   "Version {version} is available.": "La version {version} est disponible.",
   "LazyPoe2 is up to date.": "LazyPoe2 est à jour.",
   "Couldn't check for updates.": "Impossible de rechercher les mises à jour.",
@@ -613,7 +592,7 @@ const FR: Record<string, string> = {
   "Only the build profiles": "Seulement les profils de build",
   "Map marks and item rules, nothing else: imported, they are added next to the profiles already there.": "Marques de cartes et règles d'objets, rien d'autre : à l'import, ils s'ajoutent à côté des profils déjà présents.",
   "Leave out personal data": "Retirer les données personnelles",
-  "Your trade-site login (POESESSID), account name and supporter code stay out of the file.": "Votre connexion au site d'échange (POESESSID), votre nom de compte et votre code de soutien restent hors du fichier.",
+  "Your trade-site login (POESESSID) and account name stay out of the file.": "Votre connexion au site d'échange (POESESSID) et votre nom de compte restent hors du fichier.",
   "⚠ The file will hold your POESESSID in plain text: anyone who has it can use your trade-site session. Don't share it, and keep it safe.": "⚠ Le fichier contiendra votre POESESSID en clair : quiconque l'a peut utiliser votre session du site d'échange. Ne le partagez pas et gardez-le en lieu sûr.",
   "Export…": "Exporter…",
   "Import…": "Importer…",
@@ -626,7 +605,7 @@ const FR: Record<string, string> = {
   "They replace all your current settings (shortcuts, overlay, profiles…).": "Ils remplacent tous vos réglages actuels (raccourcis, overlay, profils…).",
   "The file also holds a trade-site login: it will replace yours.": "Le fichier contient aussi une connexion au site d'échange : elle remplacera la vôtre.",
   "The file also holds an account name.": "Le fichier contient aussi un nom de compte.",
-  "Your trade-site login, account name and supporter code stay as they are.": "Votre connexion au site d'échange, votre nom de compte et votre code de soutien restent inchangés.",
+  "Your trade-site login and account name stay as they are.": "Votre connexion au site d'échange et votre nom de compte restent inchangés.",
   "Add them": "Les ajouter",
   "Replace my settings": "Remplacer mes réglages",
   "This isn't a LazyPoe2 settings file.": "Ce n'est pas un fichier de réglages LazyPoe2.",

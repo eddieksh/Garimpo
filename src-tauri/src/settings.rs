@@ -664,8 +664,6 @@ pub struct Settings {
     pub quit_with_game: bool,
     /// Last update check, in seconds since 1970.
     pub last_update_check: u64,
-    /// Name or e-mail used for a donation, and the code received for it (hides the donate button).
-    pub supporter: Option<SupporterCode>,
     /// The version whose "What's new" the user has seen. Empty in settings from before it existed
     /// (so an update shows it); a new install starts at its own version (nothing to show).
     pub last_seen_version: String,
@@ -711,12 +709,6 @@ pub struct HunterWatch {
     pub enabled: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct SupporterCode {
-    pub name: String,
-    pub code: String,
-}
-
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -752,7 +744,6 @@ impl Default for Settings {
             check_updates: true,
             quit_with_game: false,
             last_update_check: 0,
-            supporter: None,
             last_seen_version: String::new(),
         }
     }

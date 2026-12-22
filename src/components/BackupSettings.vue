@@ -72,7 +72,7 @@ const apply = (yes: boolean) =>
       <input v-model="leaveOutPersonal" type="checkbox" />
       <span>
         <span class="name">{{ t("Leave out personal data") }}</span>
-        <span class="help">{{ t("Your trade-site login (POESESSID), account name and supporter code stay out of the file.") }}</span>
+        <span class="help">{{ t("Your trade-site login (POESESSID) and account name stay out of the file.") }}</span>
         <span v-if="!leaveOutPersonal" class="warning">{{
           t("⚠ The file will hold your POESESSID in plain text: anyone who has it can use your trade-site session. Don't share it, and keep it safe.")
         }}</span>
@@ -97,7 +97,7 @@ const apply = (yes: boolean) =>
         <p v-if="pending.login || pending.account" class="help">
           {{ pending.login ? t("The file also holds a trade-site login: it will replace yours.") : t("The file also holds an account name.") }}
         </p>
-        <p v-else class="help">{{ t("Your trade-site login, account name and supporter code stay as they are.") }}</p>
+        <p v-else class="help">{{ t("Your trade-site login and account name stay as they are.") }}</p>
       </template>
       <div class="row">
         <button :disabled="busy" class="primary" @click="apply(true)">{{ pending.kind === "profiles" ? t("Add them") : t("Replace my settings") }}</button>

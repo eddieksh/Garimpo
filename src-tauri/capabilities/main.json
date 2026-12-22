@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "The LazyPoe2 window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, and changes the trade login or the donor code.",
+  "description": "The LazyPoe2 window: options, help, updates. The only one that updates, restarts, starts with Windows, exports, imports, and changes the trade login.",
   "windows": [
     "main"
   ],
@@ -44,9 +44,6 @@
           "url": "https://www.reddit.com/r/LazyPoe2/"
         },
         {
-          "url": "https://paypal.me/*"
-        },
-        {
           "url": "https://www.pathofexile.com/*"
         },
         {
@@ -61,7 +58,6 @@
     "allow-log-message",
     "allow-get-settings",
     "allow-save-settings",
-    "allow-supporter-status",
     "allow-debug-status",
     "allow-debug-line",
     "allow-price-leagues",
@@ -81,7 +77,6 @@
     "allow-diagnostic-info",
     "allow-open-log",
     "allow-take-pending-crash",
-    "allow-unlock-supporter",
     "allow-export-settings",
     "allow-import-pick",
     "allow-import-apply",

@@ -213,7 +213,6 @@ const settings = {
   checkUpdates: true,
   quitWithGame: false,
   lastUpdateCheck: Math.floor(Date.now() / 1000),
-  supporter: null,
   lastSeenVersion: params.get("seen") ?? "0.3.6",
 };
 
@@ -351,8 +350,6 @@ mockIPC(
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
-      case "supporter_status":
-        return false;
       case "plugin:app|version":
         return params.get("version") ?? "0.1.0";
       case "plugin:autostart|is_enabled":

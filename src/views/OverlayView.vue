@@ -34,7 +34,6 @@ import { modData } from "../mod-data";
 import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
 import { debugLog } from "../debug";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { DONATE_URL } from "../links";
 import { frameOwner } from "../frame-owner";
 
 type ResizeDirection = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
@@ -136,10 +135,6 @@ watch(league, (name) => {
   error.value = null;
   onLayout();
 });
-/** Donors don't see the "Support LazyPoe2" line at the bottom. */
-const supporter = ref(true);
-const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
-
 /** Unscaled width of the content: columns, plus the currency bar when open. */
 const contentWidth = () => COLUMN_WIDTH * columns.value + (currencyBar.value && !tradeMode.value && !advancedView.value ? CURRENCY_BAR_WIDTH : 0);
 
@@ -437,14 +432,12 @@ onMounted(async () => {
   settings.value = await getSettings();
   leagues.check();
   currencyBar.value = settings.value.overlay.currencyBar !== false;
-  await refreshSupporter();
   refreshPrices(settings.value.prices);
   unlisteners.push(
     await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
       leagues.check();
       currencyBar.value = payload.overlay.currencyBar !== false;
-      refreshSupporter();
       refreshPrices(payload.prices);
     }),
   );
@@ -856,12 +849,6 @@ async function searchTrade() {
       @open-option="openOptions"
       @layout="onLayout"
     />
-    <!-- Kept at the bottom while the overlay scrolls; hidden for donors. -->
-    <footer v-if="!supporter" class="donate">
-      <button :title="t('LazyPoe2 is free. If it helps you, a small donation of any amount keeps it going.')" @click="openUrl(DONATE_URL)">
-        <span class="heart">♥</span> {{ t("Support LazyPoe2") }}
-      </button>
-    </footer>
   </div>
   <!-- Resize edges, pinned or not; the corner grip only when pinned. -->
   <div
@@ -917,18 +904,6 @@ html.overlay, html.overlay body { background: transparent; overflow: hidden; }
   position: sticky; top: -0.15rem; z-index: 11; height: 0;
   margin: -0.15rem -0.3rem 0 0; display: flex; justify-content: flex-end; gap: 0.3rem;
 }
-/* "Support LazyPoe2", bottom left (away from the resize corner), kept at the bottom edge (sticky offsets count from inside the 0.6rem padding). */
-.donate {
-  position: sticky; bottom: -0.6rem; z-index: 2;
-  margin: 0.4rem -0.8rem -0.6rem; padding: 0.25rem 0.8rem 0.35rem;
-  background: var(--panel-bg); border-top: 1px solid #2a251e; text-align: left;
-}
-.donate button {
-  font: inherit; font-size: 0.8em; padding: 0.1rem 0.5rem; cursor: pointer;
-  color: #a59d8a; background: none; border: 1px solid transparent; border-radius: 4px;
-}
-.donate button:hover { color: #e8e2d0; border-color: #3a342a; }
-.donate .heart { color: #ff6e8c; }
 /* The currency icons stay where they are while the content scrolls (same spot as unscrolled:
    2.2em below the top, under the buttons). Too tall for the window: they scroll on their own. */
 .panel :deep(.currency-bar) {

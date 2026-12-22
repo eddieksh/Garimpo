@@ -1,6 +1,6 @@
 //! Settings export and import (Options → Backup): every setting, or only the build profiles (to
-//! share map marks and item rules). Personal data — the trade-site login (POESESSID), the account
-//! name and the supporter code — is left out unless the user asks for it. Nothing of the file's
+//! share map marks and item rules). Personal data — the trade-site login (POESESSID) and the
+//! account name — is left out unless the user asks for it. Nothing of the file's
 //! content is logged.
 
 use std::sync::Mutex;
@@ -69,7 +69,6 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
         backup.poesessid = crate::trade_session::get(app);
     } else {
         copy.trade.account = String::new();
-        copy.supporter = None;
     }
     backup.settings = Some(exported_settings(&copy)?);
     Ok(backup)
@@ -111,9 +110,6 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
     // Left out of the file: keep this computer's own.
     if next.trade.account.is_empty() {
         next.trade.account = current.trade.account.clone();
-    }
-    if next.supporter.is_none() {
-        next.supporter = current.supporter.clone();
     }
     Ok(next)
 }

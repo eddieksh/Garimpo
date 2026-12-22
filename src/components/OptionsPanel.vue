@@ -22,7 +22,7 @@ import BackupSettings from "./BackupSettings.vue";
 import LeagueSetting from "./LeagueSetting.vue";
 import ChatCommandSettings from "./ChatCommandSettings.vue";
 
-const props = defineProps<{ startUnlock?: boolean; startSearch?: { text: string } | null }>();
+const props = defineProps<{ startSearch?: { text: string } | null }>();
 
 interface Section {
   id: string;
@@ -58,7 +58,7 @@ watch(() => (settings.value ? (settings.value.optionsHidden ?? []).join() : unde
 const searchingHidden = ref(false);
 /** Ticked in "Customize sections". */
 const chosen = (id: string) => !settings.value?.optionsHidden?.includes(id);
-const visible = (id: string) => chosen(id) || searchingHidden.value || (id === "about" && !!props.startUnlock);
+const visible = (id: string) => chosen(id) || searchingHidden.value;
 async function setVisible(id: string, shown: boolean) {
   query.value = "";
   closeMenu();
@@ -75,8 +75,6 @@ const ordered = computed(() => {
 });
 
 function isCollapsed(id: string): boolean {
-  // Opened to enter a donor code: About stays open.
-  if (id === "about" && props.startUnlock) return false;
   return settings.value?.optionsCollapsed?.includes(id) ?? false;
 }
 
@@ -209,7 +207,7 @@ function goToSection(id: string) {
 const open = (id: string) => (found.value ? true : !isCollapsed(id));
 
 // The spot where the options were last left, brought back when they open again (every way of
-// closing them takes this panel off the page). Opened for a search or a donor code: shown instead.
+// closing them takes this panel off the page). Opened for a search: it is shown instead.
 const searchBar = ref<HTMLElement>();
 let place: ReturnType<typeof keepSpot> | undefined;
 onBeforeUnmount(() => place?.stop());
@@ -223,7 +221,7 @@ onMounted(async () => {
   settings.value = await getSettings();
   // The collapsed, hidden and moved sections are known from here on.
   await nextTick();
-  if (!props.startSearch && !props.startUnlock) place?.restore();
+  if (!props.startSearch) place?.restore();
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
   window.addEventListener("click", closeMenu);
   window.addEventListener("blur", closeMenu);
@@ -325,7 +323,7 @@ watch(
       </span>
     </header>
     <div v-show="open(s.id)" :ref="(el) => (bodies[s.id] = el as HTMLElement | null)" class="option-body">
-      <component :is="s.component" v-bind="s.id === 'about' ? { startUnlock: props.startUnlock } : {}" />
+      <component :is="s.component" />
     </div>
   </div>
 

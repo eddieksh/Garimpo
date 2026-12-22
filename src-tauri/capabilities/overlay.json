@@ -17,9 +17,6 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://paypal.me/*"
-        },
-        {
           "url": "https://www.pathofexile.com/*"
         },
         {
@@ -31,7 +28,6 @@
     "allow-log-message",
     "allow-get-settings",
     "allow-save-settings",
-    "allow-supporter-status",
     "allow-debug-status",
     "allow-debug-line",
     "allow-saved-list",

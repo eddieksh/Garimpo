@@ -59,19 +59,9 @@ const COMMANDS: &[&str] = &[
     "debug_line",
     "debug_report",
     "open_debug_report",
-    "supporter_status",
-    "unlock_supporter",
 ];
 
 fn main() {
-    // Donor codes are checked with a secret key, kept out of the repository (supporter.key,
-    // in .gitignore). Builds without it get a placeholder key: real codes then don't work.
-    println!("cargo:rerun-if-changed=supporter.key");
-    let key = std::fs::read_to_string("supporter.key")
-        .map(|k| k.trim().to_string())
-        .unwrap_or_else(|_| "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=".to_string());
-    println!("cargo:rustc-env=LAZYPOE2_SUPPORTER_KEY={key}");
-
     let app = tauri_build::AppManifest::new().commands(COMMANDS);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(app)).expect("failed to run tauri-build");
 }

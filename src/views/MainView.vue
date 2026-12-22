@@ -8,7 +8,6 @@ import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
-import DonateBar from "../components/DonateBar.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
 import HelpGuide from "../components/HelpGuide.vue";
@@ -83,15 +82,6 @@ watch(helpOpen, (open) => open && (optionsOpen.value = false));
 watch(() => settings.value?.language, applyLanguage, { immediate: true });
 watch(() => settings.value?.textColors, applyTextColors, { immediate: true, deep: true });
 watch(() => settings.value?.overlay.strikeRemoved, applyStrikeRemoved, { immediate: true });
-/** Donors don't see the donate bar. */
-const supporter = ref(true);
-/** "I have a code" in the donate bar: options open on the donor code form. */
-const enterCode = ref(false);
-const refreshSupporter = async () => (supporter.value = await invoke<boolean>("supporter_status"));
-function openCodeForm() {
-  enterCode.value = true;
-  optionsOpen.value = true;
-}
 
 /** Options or help opened from the overlay's buttons: "Back" goes back to the overlay. */
 interface OpenedFrom {
@@ -143,7 +133,6 @@ function dismissMainView() {
   openedFrom = null;
   optionsOpen.value = false;
   helpOpen.value = false;
-  enterCode.value = false;
   optionsSearch.value = null;
 }
 onMounted(async () => {
@@ -154,10 +143,8 @@ onMounted(async () => {
     stopHunter = startHunter(() => settings.value);
     refreshPrices(settings.value.prices);
     refreshModData();
-    refreshSupporter();
     unlistenSettings = await listen<Settings>("settings-changed", ({ payload }) => {
       settings.value = payload;
-      refreshSupporter();
       refreshPrices(payload.prices);
     });
     unlistenHelp = await listen<OpenedFrom | null>("open-help", ({ payload }) => {
@@ -167,7 +154,6 @@ onMounted(async () => {
     unlistenOptions = await listen<OpenedFrom | null>("open-options", ({ payload }) => {
       openedFrom = payload?.fromOverlay ? payload : null;
       optionsOpen.value = true;
-      enterCode.value = false;
     });
     unlistenNotepad = await listen("open-notepad", openNotepad);
     unlistenSearch = await listen<string>("options-search", ({ payload }) => (optionsSearch.value = { text: payload }));
@@ -201,7 +187,7 @@ onUnmounted(() => {
     :options-open="optionsOpen"
     :help-open="helpOpen"
     :back-open="anyTool"
-    @toggle-options="optionsOpen = !optionsOpen; enterCode = false"
+    @toggle-options="optionsOpen = !optionsOpen"
     @toggle-help="helpOpen = !helpOpen"
     @back="wealthOpen = false; notepadOpen = false; tool = ''"
   />
@@ -231,7 +217,7 @@ onUnmounted(() => {
     </div>
     <template v-if="optionsOpen">
       <h1 class="options-title">{{ t("Options") }}</h1>
-      <OptionsPanel :start-unlock="enterCode" :start-search="optionsSearch" />
+      <OptionsPanel :start-search="optionsSearch" />
     </template>
     <HelpPage v-else-if="helpOpen" :settings="settings" @open-options="optionsOpen = true" />
     <template v-else>
@@ -272,7 +258,6 @@ onUnmounted(() => {
     </template>
     </template>
   </main>
-  <DonateBar v-if="!supporter" @enter-code="openCodeForm" />
   <WhatsNew />
   <SpanishNote />
   <CrashDialog />

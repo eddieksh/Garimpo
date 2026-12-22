@@ -5,7 +5,7 @@ use tauri::AppHandle;
 use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
 use windows::core::{HSTRING, w};
 
-use crate::{log, settings, supporter, win};
+use crate::{log, settings, win};
 
 /// A string value under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion.
 fn windows_value(name: &str) -> Option<String> {
@@ -76,7 +76,6 @@ pub fn summary(app: &AppHandle) -> String {
         ),
         format!("Default currencies: {}", s.default_currencies.join(", ")),
         format!("Update check: {}", if s.check_updates { "daily" } else { "off" }),
-        format!("Supporter: {}", if supporter::is_supporter(&s) { "yes" } else { "no" }),
         format!(
             "Shortcuts (codes): mod check = {}, stays open = {}, price check = {}, trade site = {}, keep open = {}, close = {}, show window = {}",
             shortcut_code(&shortcuts.mod_check),
