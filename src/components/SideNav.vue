@@ -3,26 +3,11 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import AppIcon from "./AppIcon.vue";
 import UpdateButton from "./UpdateButton.vue";
-import type { IconName } from "../icons";
 import { t } from "../i18n";
+import { BOTTOM_PLACES, TOP_PLACES, type Place } from "../places";
 
-export type Place = "home" | "hunter" | "market" | "profit" | "item" | "wealth" | "notepad" | "help" | "options";
 defineProps<{ place: Place; hunting: boolean }>();
 defineEmits<{ go: [Place] }>();
-
-const TOP: { id: Place; icon: IconName; name: string }[] = [
-  { id: "home", icon: "house", name: "Home" },
-  { id: "hunter", icon: "crosshair", name: "Hunter" },
-  { id: "market", icon: "trending-up", name: "Market" },
-  { id: "profit", icon: "coins", name: "Craft profit" },
-  { id: "item", icon: "search", name: "Item" },
-  { id: "wealth", icon: "vault", name: "Wealth" },
-  { id: "notepad", icon: "notebook-pen", name: "Notepad" },
-];
-const BOTTOM: typeof TOP = [
-  { id: "help", icon: "circle-question-mark", name: "Help" },
-  { id: "options", icon: "settings", name: "Options" },
-];
 
 /** Icons alone: each then needs its name on hover. Same width as in the styles below. */
 const query = typeof matchMedia === "undefined" ? undefined : matchMedia("(max-width: 760px)");
@@ -34,7 +19,7 @@ onUnmounted(() => query?.removeEventListener("change", resized));
 
 <template>
   <nav class="side" :aria-label="t('Views')">
-    <template v-for="(group, i) in [TOP, BOTTOM]" :key="i">
+    <template v-for="(group, i) in [TOP_PLACES, BOTTOM_PLACES]" :key="i">
       <UpdateButton v-if="i" />
       <button v-for="p in group" :key="p.id" :class="{ on: place === p.id }" :aria-current="place === p.id ? 'page' : undefined" :aria-label="t(p.name)" :title="narrow ? t(p.name) : undefined" @click="$emit('go', p.id)">
         <AppIcon :name="p.icon" />

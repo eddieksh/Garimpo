@@ -1863,4 +1863,10 @@ export const PT: Record<string, string> = {
   "Most of these prices are in odd currencies: they may be bait, not the real price.": "A maioria destes preços está em moedas incomuns: podem ser isca, não o preço real.",
   "Exalted or Divine only": "Só Exalted ou Divine",
   "Listed {n} times by this seller at this price": "Anunciado {n} vezes por este vendedor a este preço",
+  "Open or put away Garimpo": "Abrir ou guardar o Garimpo",
+  "Keep the icons shown": "Deixar os ícones visíveis",
+  "Show only the logo": "Mostrar só o logo",
+  "Floating bar over the game": "Barra flutuante sobre o jogo",
+  "Garimpo minimised on the right edge of the game: one click opens each view. Drag its logo to move it up or down.": "O Garimpo minimizado na borda direita do jogo: um clique abre cada tela. Arraste o logo para subir ou descer a barra.",
+  "Show only the logo; the views open when the mouse rests on it": "Mostrar só o logo; as telas aparecem quando o mouse para em cima dele",
 };

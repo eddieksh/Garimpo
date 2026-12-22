@@ -1,6 +1,6 @@
 [package]
 name = "lazy-poe2"
-version = "0.5.1"
+version = "0.5.2"
 description = "Garimpo: a Path of Exile 2 market and crafting overlay"
 authors = ["andyanthoine"]
 edition = "2024"

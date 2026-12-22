@@ -7,7 +7,8 @@ import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
 import TitleBar from "../components/TitleBar.vue";
-import SideNav, { type Place } from "../components/SideNav.vue";
+import SideNav from "../components/SideNav.vue";
+import { isPlace, type Place } from "../places";
 import HomePanel from "../components/HomePanel.vue";
 import CrashDialog from "../components/CrashDialog.vue";
 import WhatsNew from "../components/WhatsNew.vue";
@@ -129,6 +130,7 @@ let unlistenOptions: UnlistenFn | undefined;
 let unlistenHelp: UnlistenFn | undefined;
 let unlistenNotepad: UnlistenFn | undefined;
 let unlistenSearch: UnlistenFn | undefined;
+let unlistenGo: UnlistenFn | undefined;
 /** A search for the options, from a line of the overlay (a new object each time, so it runs again). */
 const optionsSearch = ref<{ text: string } | null>(null);
 function dismissMainView() {
@@ -162,6 +164,8 @@ onMounted(async () => {
       optionsOpen.value = true;
     });
     unlistenNotepad = await listen("open-notepad", openNotepad);
+    // The floating bar over the game (DockView.vue).
+    unlistenGo = await listen<string>("go-to", ({ payload }) => { if (isPlace(payload)) go(payload); });
     unlistenSearch = await listen<string>("options-search", ({ payload }) => (optionsSearch.value = { text: payload }));
     unlisten = await listen<ItemCopyEvent>("item-copy", ({ payload }) => {
       if (payload.status === "copied") showItem(payload.text, true);
@@ -181,6 +185,7 @@ onUnmounted(() => {
   unlistenHelp?.();
   unlistenSearch?.();
   unlistenNotepad?.();
+  unlistenGo?.();
 });
 /** Each view starts at its top, not where the one before was scrolled to. */
 const content = ref<HTMLElement | null>(null);

@@ -4,6 +4,7 @@ mod crash;
 mod game_exit;
 mod debug;
 mod diagnostics;
+mod dock;
 mod hot_corner;
 mod hotkeys;
 mod hunter;
@@ -371,6 +372,10 @@ pub fn run() {
             hunter::hunter_sync,
             hunter::hunter_alert,
             hunter::hunter_current,
+            dock::dock_fit,
+            dock::dock_drag,
+            dock::dock_open,
+            tray::minimize_main_window,
             tray::open_options,
             tray::open_help,
             tray::back_to_overlay,

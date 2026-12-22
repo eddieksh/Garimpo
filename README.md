@@ -26,6 +26,8 @@ Baixe o instalador na página de [versões](../../releases/latest) e abra. Não 
 
 Depois disso, use **Atualizar app**, no fim do menu, para procurar e instalar uma versão nova. O app também procura sozinho uma vez por dia e avisa no topo da janela. Cada atualização só é aceita se tiver a assinatura da chave do Garimpo. Dá para desligar a verificação em *Opções > Sobre*.
 
+Com o jogo aberto, o Garimpo fica minimizado em uma barra fina na borda direita: um clique em um ícone abre aquela tela, e o logo abre ou guarda a janela. Arraste o logo para subir ou descer a barra. Para recolher ou desligar: *Opções > Idioma e janela*.
+
 ## Regras do jogo e privacidade
 
 - Não lê nem altera a memória do jogo, não injeta nada e não mexe na rede do jogo.

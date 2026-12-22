@@ -133,6 +133,7 @@ const settings = {
     watches: [{ id: "hh", kind: "unique", name: "Headhunter", base: "Heavy Belt", enabled: true }],
   },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
+  dock: { enabled: true, folded: params.get("folded") === "1", top: 0.27 },
   overlay: { scale: Number(params.get("scale") ?? 1), position: null, opacity: 0.96, hiddenSections: (params.get("hide") ?? "").split(",").filter(Boolean), twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true, strikeRemoved: params.get("strike") !== "0" },
   theme: params.get("theme") ?? "garimpo",
   themeMigrated: true,
@@ -220,7 +221,7 @@ const settings = {
 
 // The overlay view loads with ?view=overlay, like the real overlay window.
 if (view === "overlay" && !location.search.includes("view=overlay")) history.replaceState(null, "", `?view=overlay&${location.search.slice(1)}`);
-mockWindows(view === "overlay" || view === "offer" ? view : "main");
+mockWindows(view === "overlay" || view === "offer" || view === "dock" ? view : "main");
 interface Saved { id: string; kind: string; name: string; [key: string]: unknown }
 /** The saved crafts and trades, kept while the page is open. */
 let saved: Saved[] = [];
@@ -353,7 +354,7 @@ mockIPC(
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "plugin:app|version":
-        return params.get("version") ?? "0.5.1";
+        return params.get("version") ?? "0.5.2";
       case "plugin:autostart|is_enabled":
         return true;
       default:

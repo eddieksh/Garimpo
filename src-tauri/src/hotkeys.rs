@@ -162,9 +162,12 @@ pub fn sync_keyboard_shortcuts(app: AppHandle) {
     loop {
         overlay::dismiss_without_game(&app);
         crate::hunter::tick(&app);
+        crate::dock::tick(&app);
         crate::game_exit::tick(&app, crate::win::find_game_window().is_some());
         let outside_focused = !crate::win::foreground_is_ours();
-        if outside_focused && !outside_was_focused {
+        // Already put away (in the floating bar): nothing to close, it keeps its view.
+        let main_shown = || app.get_webview_window(crate::tray::MAIN_LABEL).is_some_and(|w| w.is_visible().unwrap_or(true));
+        if outside_focused && !outside_was_focused && main_shown() {
             let _ = app.emit_to("main", "outside-focused", ());
         }
         outside_was_focused = outside_focused;

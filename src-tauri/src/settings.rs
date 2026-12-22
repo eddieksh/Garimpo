@@ -356,6 +356,24 @@ impl Default for HotCorner {
     }
 }
 
+/// The floating bar on the right edge of the game (dock.rs).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DockSettings {
+    pub enabled: bool,
+    /// Only the logo, until the mouse rests on it.
+    pub folded: bool,
+    /// Its top, as a share of the game's height: where the user dragged it.
+    pub top: f64,
+}
+
+impl Default for DockSettings {
+    fn default() -> Self {
+        // Under the game's quest list, above the inventory's grid.
+        Self { enabled: true, folded: false, top: 0.27 }
+    }
+}
+
 /// Currency prices from poe.ninja, shown next to a ticked currency's name.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -619,6 +637,7 @@ pub struct Settings {
     pub alt_shortcuts: Shortcuts,
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
+    pub dock: DockSettings,
     /// Interface language: "auto" (Windows language: English, French or Portuguese), "en", "fr", "es" or "pt".
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
@@ -737,6 +756,7 @@ impl Default for Settings {
             alt_shortcuts: Shortcuts::none(),
             overlay: OverlaySettings::default(),
             hot_corner: HotCorner::default(),
+            dock: DockSettings::default(),
             language: "auto".into(),
             show_chances: true,
             screen_read: true,

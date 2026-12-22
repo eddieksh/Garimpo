@@ -37,7 +37,8 @@ async function togglePin() {
   pinned.value = !pinned.value;
   await win().setAlwaysOnTop(pinned.value);
 }
-const minimize = () => { emit("abandonPlayed"); return win().minimize(); };
+// Over the game: into the floating bar (tray.rs).
+const minimize = () => { emit("abandonPlayed"); return invoke("minimize_main_window"); };
 const toggleMaximize = () => win().toggleMaximize();
 // Closing hides the window to the tray (handled in tray.rs): it comes back unpinned.
 async function unpin() {

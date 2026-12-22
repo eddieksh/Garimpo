@@ -16,6 +16,24 @@ pub fn show_main_window(app: &AppHandle) {
     }
 }
 
+/// The title bar's minimise, and the floating bar's logo: with the game on screen the window goes
+/// into the bar, as it is, and the game comes back in front; otherwise it is minimised.
+#[tauri::command]
+pub fn minimize_main_window(app: AppHandle) {
+    let Some(window) = app.get_webview_window(MAIN_LABEL) else { return };
+    if !crate::dock::serves(&app) {
+        let _ = window.minimize();
+        return;
+    }
+    crate::note_overlay::lock_all(&app);
+    // Hidden before the game comes back in front, which would close it (hotkeys.rs).
+    let _ = window.hide();
+    if let Some(game) = crate::win::find_game_window() {
+        // SAFETY: the game's window handle; this app is in front (the user just clicked it).
+        let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(game) };
+    }
+}
+
 /// Gear button of the overlay: the main window, on its Options view. With a search: the options
 /// searched for it (a line of the overlay pointing to its setting).
 #[tauri::command]

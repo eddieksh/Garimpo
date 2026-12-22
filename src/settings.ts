@@ -123,6 +123,14 @@ export interface Settings {
     /** Also while the game is in front. */
     inGame: boolean;
   };
+  /** The floating bar on the right edge of the game. */
+  dock: {
+    enabled: boolean;
+    /** Only the logo, until the mouse rests on it. */
+    folded: boolean;
+    /** Its top, as a share of the game's height: where the user dragged it. */
+    top: number;
+  };
   overlay: {
     /** Overlay size relative to the default, set by resizing a pinned overlay. */
     scale: number;

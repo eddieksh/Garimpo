@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "dock",
+  "description": "The floating bar over the game: it opens the main window, folds, and is dragged along the edge.",
+  "windows": [
+    "dock"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-report-crash",
+    "allow-log-message",
+    "allow-get-settings",
+    "allow-save-settings",
+    "allow-dock-fit",
+    "allow-dock-drag",
+    "allow-dock-open"
+  ]
+}

@@ -6,7 +6,7 @@ import { uniques } from "../market/uniques";
 import { divineInExalted, hunter, priceText, refreshMarket } from "../hunter/service";
 import { formatPrice, prices } from "../prices";
 import type { Settings } from "../settings";
-import type { Place } from "./SideNav.vue";
+import type { Place } from "../places";
 import { t } from "../i18n";
 import "../tools.css";
 

@@ -9,6 +9,7 @@ import mainCap from "../src-tauri/capabilities/main.json";
 import overlayCap from "../src-tauri/capabilities/overlay.json";
 import notesCap from "../src-tauri/capabilities/notes.json";
 import labelsCap from "../src-tauri/capabilities/labels.json";
+import dockCap from "../src-tauri/capabilities/dock.json";
 import offerCap from "../src-tauri/capabilities/offer.json";
 import appVue from "./App.vue?raw";
 
@@ -104,6 +105,7 @@ describe("window permissions", () => {
     ["overlay", ["./views/OverlayView.vue", settingsTheme], overlayCap],
     ["labels", ["./views/LabelsView.vue", settingsTheme], labelsCap],
     ["offer", ["./views/OfferView.vue", settingsTheme], offerCap],
+    ["dock", ["./views/DockView.vue", settingsTheme], dockCap],
     ["notes", ["./views/NoteView.vue", "./theme-sync.ts#followStoredTheme"], notesCap],
   ])("%s: exactly what its code calls", (_, view, cap) => {
     expect(allowed(cap)).toEqual(needed([...every, ...view]));
@@ -124,7 +126,7 @@ describe("window permissions", () => {
 
   it("only the main window has the sensitive ones", () => {
     const sensitive = /export|import|trade-login-(?:set|clear)|unlock|updater|process|autostart/;
-    expect([...allowed(overlayCap), ...allowed(labelsCap), ...allowed(offerCap), ...allowed(notesCap)].filter((p) => sensitive.test(p))).toEqual([]);
+    expect([...allowed(overlayCap), ...allowed(labelsCap), ...allowed(offerCap), ...allowed(dockCap), ...allowed(notesCap)].filter((p) => sensitive.test(p))).toEqual([]);
   });
 
   it("screen notes never read the settings (they hold the trade login) nor app events", () => {

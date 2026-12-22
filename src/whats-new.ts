@@ -21,6 +21,20 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.5.2",
+    kind: "features",
+    title: { en: "Garimpo, minimised on the right of the game", pt: "O Garimpo minimizado do lado direito do jogo" },
+    sections: [
+      {
+        items: [
+          { en: "A thin bar floats on the right edge of the game: one click opens the hunter, the market, craft profit and the other views.", pt: "Uma barra fina flutua na borda direita do jogo: um clique abre o caçador, o mercado, o lucro de craft e as outras telas." },
+          { en: "Rest the mouse on it to see the names, or to fold it down to the logo. Drag the logo to move the bar up or down.", pt: "Pare o mouse em cima para ver os nomes ou para recolher a barra até sobrar só o logo. Arraste o logo para subir ou descer." },
+          { en: "Minimising the window puts it away in the bar; the logo brings it back where it was. You can turn the bar off in Options → Language and window.", pt: "Minimizar a janela guarda o Garimpo na barra; o logo traz a janela de volta como estava. Dá para desligar em Opções → Idioma e janela." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.5.1",
     kind: "features",
     title: { en: "An update button in the menu", pt: "Botão de atualizar no menu" },

@@ -166,4 +166,10 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "Most of these prices are in odd currencies: they may be bait, not the real price.",
   "Exalted or Divine only",
   "Listed {n} times by this seller at this price",
+  "Open or put away Garimpo",
+  "Keep the icons shown",
+  "Show only the logo",
+  "Floating bar over the game",
+  "Garimpo minimised on the right edge of the game: one click opens each view. Drag its logo to move it up or down.",
+  "Show only the logo; the views open when the mouse rests on it",
 ];

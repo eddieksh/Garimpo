@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import titleBar from "./components/TitleBar.vue?raw";
-import sideNav from "./components/SideNav.vue?raw";
+import { BOTTOM_PLACES, TOP_PLACES } from "./places";
 import mainView from "./views/MainView.vue?raw";
 
 // No component mount harness exists, so this checks the wiring in the sources.
@@ -12,7 +12,7 @@ it("the title bar's back arrow only returns to the overlay that opened the optio
   expect(mainView).toMatch(/function go\(to: Place\) \{\s*openedFrom\.value = null;/);
 });
 it("every view of the menu is reachable", () => {
-  for (const place of ["home", "hunter", "market", "profit", "item", "wealth", "notepad", "help", "options"]) expect(sideNav).toContain(`{ id: "${place}"`);
+  expect([...TOP_PLACES, ...BOTTOM_PLACES].map((p) => p.id)).toEqual(["home", "hunter", "market", "profit", "item", "wealth", "notepad", "help", "options"]);
   // The notepad hotkey still opens it.
   expect(mainView).toContain('listen("open-notepad", openNotepad)');
 });

@@ -16,7 +16,7 @@
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",
     "core:window:allow-toggle-maximize",
-    "core:window:allow-minimize",
+    "allow-minimize-main-window",
     "core:window:allow-unminimize",
     "core:window:allow-show",
     "core:window:allow-set-focus",

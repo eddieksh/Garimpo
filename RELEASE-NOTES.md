@@ -1,5 +1,6 @@
-**Garimpo 0.5.1**
+**Garimpo 0.5.2**
 
+- Barra flutuante na borda direita do jogo: o Garimpo minimizado, com um clique para cada tela. Dá para recolher até sobrar só o logo e arrastar para cima ou para baixo.
 - Botão "Atualizar app" sempre visível no menu: procura uma versão nova, instala e reinicia.
 - Valor dos itens no chão: aperte Alt, a tecla do jogo que mostra os nomes, e cada item com preço de mercado ganha ao lado o ícone da moeda e o valor. Vale para moedas, únicos (até não identificados) e bases excepcionais, com o menor preço pedido no site de trocas.
 - Verificação de preço (Alt + F) mais completa, com ideias do Exiled Exchange 2: preço de mercado e tendência dos únicos, escolha do único não identificado, novos filtros, uma linha por vendedor e aviso de preços que parecem isca.

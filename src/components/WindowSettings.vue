@@ -35,6 +35,11 @@ async function update(change: Partial<Settings["hotCorner"]>) {
   settings.value = await saveSettings({ hotCorner: change });
 }
 
+async function updateDock(change: Partial<Settings["dock"]>) {
+  if (!settings.value) return;
+  settings.value = await saveSettings({ dock: change });
+}
+
 function setDelay(e: Event) {
   const seconds = Number((e.target as HTMLInputElement).value);
   if (Number.isFinite(seconds)) update({ delayMs: Math.round(Math.min(10, Math.max(0.3, seconds)) * 1000) });
@@ -81,6 +86,17 @@ onUnmounted(() => unlisten?.());
       </span>
     </label>
     <label class="check">
+      <input type="checkbox" :checked="settings.dock.enabled" @change="updateDock({ enabled: !settings.dock.enabled })" />
+      <span>
+        <span class="name">{{ t("Floating bar over the game") }}</span>
+        <span class="help">{{ t("Garimpo minimised on the right edge of the game: one click opens each view. Drag its logo to move it up or down.") }}</span>
+      </span>
+    </label>
+    <label v-if="settings.dock.enabled" class="check nested">
+      <input type="checkbox" :checked="settings.dock.folded" @change="updateDock({ folded: !settings.dock.folded })" />
+      <span class="help">{{ t("Show only the logo; the views open when the mouse rests on it") }}</span>
+    </label>
+    <label class="check">
       <input type="checkbox" :checked="settings.hotCorner.enabled" @change="update({ enabled: !settings.hotCorner.enabled })" />
       <span>
         <span class="name">{{ t("Hot corner") }}</span>
@@ -115,6 +131,7 @@ h2.next { margin-top: 1rem; }
 .language { background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; padding: 0.25rem 0.5rem; margin-bottom: 0.2rem; }
 .startup { margin-bottom: 0.6rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.nested { margin: 0.2rem 0 0.4rem 1.6rem; }
 .name { display: block; color: #eaf0ea; }
 .help { display: block; color: #84989a; font-size: 0.85em; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0.4rem 0 0.4rem 1.6rem; }

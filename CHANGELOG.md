@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Floating bar on the right edge of the game, with the icons of the views: a click opens the window on that view, resting the mouse shows the names, it folds down to the logo and can be dragged up or down. Minimising the window puts it away there. Options → Language and window turns it off.
+
 ## 0.5.1
 
 - Update button always in the menu: it looks for a new version, then installs it and restarts.
