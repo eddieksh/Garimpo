@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { baseQueries, createBasePrices, exceptionalBases, floorPrice } from "./base-prices";
+import { baseQueries, createMarketPrices, exceptionalBases, lowestPrice, uniqueQuery } from "./base-prices";
 import type { ScreenLine } from "./screen-read";
 
 const bases = { "Adorned Coat": { itemClass: "Body Armour" }, "Slink Boots": { itemClass: "Boots" }, "Heavy Belt": { itemClass: "Belt" } };
@@ -26,38 +26,43 @@ describe("baseQueries", () => {
   });
 });
 
-describe("floorPrice", () => {
-  it("takes the middle of the five cheapest, not the odd bait", () => {
-    expect(floorPrice([listing(1), listing(80), listing(100), listing(110), listing(120), listing(900)], units)).toBe(100);
-  });
-  it("counts each seller once and converts the currencies", () => {
-    expect(floorPrice([listing(5, "exalted", "a"), listing(6, "exalted", "a"), listing(7, "exalted", "a"), listing(4, "chaos", "b"), listing(1, "divine", "c")], units)).toBe(40);
-  });
-  it("knows nothing without a price it can read", () => {
-    expect(floorPrice([listing(3, "mirror"), null, {}], units)).toBeUndefined();
+describe("uniqueQuery", () => {
+  it("asks for that unique, bought at once, cheapest first", () => {
+    expect(uniqueQuery("Headhunter", "Heavy Belt")).toMatchObject({ query: { name: "Headhunter", type: "Heavy Belt", status: { option: "securable" } }, sort: { price: "asc" } });
   });
 });
 
-describe("createBasePrices", () => {
+describe("lowestPrice", () => {
+  it("is the lowest price once converted", () => {
+    expect(lowestPrice([listing(5), listing(4, "chaos"), listing(1, "divine")], units)).toBe(5);
+    expect(lowestPrice([listing(500), listing(1, "divine")], units)).toBe(300);
+  });
+  it("knows nothing without a price it can read", () => {
+    expect(lowestPrice([listing(3, "mirror"), listing(0), null, {}], units)).toBeUndefined();
+  });
+});
+
+describe("createMarketPrices", () => {
+  const queries = baseQueries("Adorned Coat", "Body Armour");
   const setup = (results: Record<string, unknown[]>) => {
     const search = vi.fn(async (_league: string, query: any) => ({ id: "q", result: query.query.filters.equipment_filters ? ["sockets"] : ["quality"] }));
     const fetch = vi.fn(async (_id: string, ids: string[]) => results[ids[0]]);
     let now = 0;
-    return { search, fetch, tick: (ms: number) => (now += ms), prices: createBasePrices({ search, fetch, now: () => now }) };
+    return { search, tick: (ms: number) => (now += ms), prices: createMarketPrices({ search, fetch, now: () => now }) };
   };
-  it("keeps the lower of the two, and asks again only after an hour", async () => {
+  it("keeps the lowest of the searches, and asks again only after 15 minutes", async () => {
     const s = setup({ sockets: [listing(200)], quality: [listing(90)] });
-    expect(await s.prices("Adorned Coat", "Body Armour", "L", units)).toBe(90);
-    expect(await s.prices("Adorned Coat", "Body Armour", "L", units)).toBe(90);
+    expect(await s.prices(queries, "L", units)).toBe(90);
+    expect(await s.prices(queries, "L", units)).toBe(90);
     expect(s.search).toHaveBeenCalledTimes(2);
-    s.tick(61 * 60_000);
-    await s.prices("Adorned Coat", "Body Armour", "L", units);
+    s.tick(16 * 60_000);
+    await s.prices(queries, "L", units);
     expect(s.search).toHaveBeenCalledTimes(4);
   });
   it("doesn't keep a failure (the site's limits)", async () => {
     const s = setup({ sockets: [listing(200)], quality: [listing(90)] });
     s.search.mockRejectedValueOnce("wait:10");
-    await expect(s.prices("Adorned Coat", "Body Armour", "L", units)).rejects.toBe("wait:10");
-    expect(await s.prices("Adorned Coat", "Body Armour", "L", units)).toBe(90);
+    await expect(s.prices(queries, "L", units)).rejects.toBe("wait:10");
+    expect(await s.prices(queries, "L", units)).toBe(90);
   });
 });

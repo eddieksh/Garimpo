@@ -29,12 +29,24 @@ static SHOWN: AtomicBool = AtomicBool::new(false);
 /// The player pressed a key, clicked or scrolled since the last screen read began. Only that: not
 /// which key, nor how many times.
 static INPUT_SEEN: AtomicBool = AtomicBool::new(false);
+/// Nothing else pressed since the key that shows the items' names (names_key.rs): not a shortcut.
+static NAMES_KEY_ALONE: AtomicBool = AtomicBool::new(false);
 /// When labels last left the screen.
 static CLEARED: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// Called by the input hooks: a single atomic write, the hiding is done by the labels' own thread.
 pub fn note_input() {
     INPUT_SEEN.store(true, Ordering::SeqCst);
+    NAMES_KEY_ALONE.store(false, Ordering::SeqCst);
+}
+
+pub fn names_key_pressed() {
+    NAMES_KEY_ALONE.store(true, Ordering::SeqCst);
+}
+
+/// True once for each press of that key alone.
+pub fn take_names_key_press() -> bool {
+    NAMES_KEY_ALONE.swap(false, Ordering::SeqCst)
 }
 
 pub fn input_seen() -> bool {
@@ -219,6 +231,16 @@ mod lifecycle_tests {
         assert!(!may_show(true, true, true));
         assert!(!may_show(false, true, false));
         assert!(!may_show(true, false, false));
+    }
+    /// One press of the names key gives one read at most, and none when it began a shortcut.
+    #[test]
+    fn a_names_key_press_is_used_once_and_only_alone() {
+        names_key_pressed();
+        assert!(take_names_key_press());
+        assert!(!take_names_key_press());
+        names_key_pressed();
+        note_input();
+        assert!(!take_names_key_press());
     }
     /// GGG's rule, one key press for one action: nothing here may look at the screen again.
     #[test]

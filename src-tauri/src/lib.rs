@@ -13,6 +13,7 @@ mod labels;
 mod log;
 mod ocr;
 mod overlay;
+mod names_key;
 mod note_overlay;
 mod played;
 mod prices;
@@ -189,6 +190,9 @@ impl Drop for Reading {
     }
 }
 
+/// The session of the last read made with the items' names (`on_names_shown`).
+static NAMES_READ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// A read in progress keeps its place, unless its page was touched since: its labels won't show.
 fn may_read(in_progress: bool, page_touched: bool) -> bool {
     !in_progress || page_touched
@@ -202,7 +206,7 @@ struct ScreenReadEvent {
     lines: Vec<ocr::Line>,
     error: Option<String>,
     window: String,
-    /// Read again by itself (the page under the price labels changed), not by the key.
+    /// Read with the key that shows the items' names, not the shortcut: only the items on the ground.
     auto: bool,
 }
 
@@ -224,23 +228,51 @@ pub fn on_screen_read(app: &AppHandle) {
         debug::line("[ocr] ignored: the game isn't in front");
         return;
     }
-    screen_read(app);
+    screen_read(app, false);
 }
 
-fn screen_read(app: &AppHandle) {
-    let auto = false;
-    if !may_read(READING.load(std::sync::atomic::Ordering::SeqCst) != 0, labels::input_seen()) {
+/// The player pressed the game's key that shows the items' names: they are read once, for that
+/// press, to put their values beside them. Nothing is read without a press (names_key.rs).
+pub(crate) fn on_names_shown(app: &AppHandle) {
+    std::thread::sleep(names_key::DRAWN_AFTER);
+    let settings = settings::current(app);
+    // Alone (not Alt + V), in the game, with no overlay open to hide for the capture.
+    if !labels::take_names_key_press() || !settings.screen_read || !settings.ground_on_alt || !settings.prices.enabled || !win::is_game_focused() || overlay::is_visible(app) {
+        return;
+    }
+    screen_read(app, true);
+}
+
+/// The key was held and is up: the names left the screen, their values too.
+pub(crate) fn on_names_gone(app: &AppHandle) {
+    let session = NAMES_READ.load(std::sync::atomic::Ordering::SeqCst);
+    if session != 0 && labels::session_current(session) {
+        labels::hide_labels(app.clone());
+    }
+}
+
+fn screen_read(app: &AppHandle, auto: bool) {
+    use std::sync::atomic::Ordering::SeqCst;
+    // The shortcut goes before a read made with the items' names.
+    let reading = READING.load(SeqCst);
+    let in_progress = reading != 0 && (auto || reading != NAMES_READ.load(SeqCst));
+    if !may_read(in_progress, labels::input_seen()) {
         debug::line("[ocr] ignored: a screen read is already in progress");
         return;
     }
     let session = labels::start_read(app);
-    READING.store(session, std::sync::atomic::Ordering::SeqCst);
+    READING.store(session, SeqCst);
+    if auto {
+        NAMES_READ.store(session, SeqCst);
+    }
     let busy = Reading(session);
     let Some(game) = win::game_client_rect() else {
         debug::line("[ocr] ignored: no game window");
         return;
     };
-    overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky: true, trade: false });
+    if !auto {
+        overlay::set_anchor(app, overlay::Anchor { cursor: win::cursor_pos(), game, sticky: true, trade: false });
+    }
     let app = app.clone();
     std::thread::spawn(move || {
         let start = std::time::Instant::now();
@@ -263,12 +295,16 @@ fn screen_read(app: &AppHandle) {
         let event = match read {
             Ok(lines) => {
                 // The count only: the text read stays out of the log.
-                log::line(format!("Screen read: {} lines read in {} ms.", lines.len(), start.elapsed().as_millis()));
+                let done = format!("Screen read: {} lines read in {} ms.", lines.len(), start.elapsed().as_millis());
+                // At each press of Alt, only when the user records a diagnosis.
+                if auto { debug::line(done) } else { log::line(done) }
                 ScreenReadEvent { session, lines, error: None, window, auto }
             }
             Err(error) => {
                 debug::line(format!("[ocr] failed: {error}"));
-                log::line(format!("Screen read: {error}"));
+                if !auto {
+                    log::line(format!("Screen read: {error}"));
+                }
                 ScreenReadEvent { session, lines: Vec::new(), error: Some(error), window, auto }
             }
         };

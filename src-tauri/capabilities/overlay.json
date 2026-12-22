@@ -53,7 +53,6 @@
     "allow-remember-overlay-position",
     "allow-open-options",
     "allow-open-help",
-    "allow-show-labels",
-    "allow-hide-labels"
+    "allow-show-labels"
   ]
 }

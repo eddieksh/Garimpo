@@ -12,6 +12,9 @@ async function toggleChances() {
   settings.value = await saveSettings({ showChances: !settings.value.showChances });
 }
 
+async function setGroundOnAlt() {
+  if (settings.value) settings.value = await saveSettings({ groundOnAlt: !settings.value.groundOnAlt });
+}
 async function toggleScreenRead() {
   if (!settings.value) return;
   settings.value = await saveSettings({ screenRead: !settings.value.screenRead });
@@ -56,7 +59,13 @@ onUnmounted(() => unlisten?.());
         }}</span>
       </span>
     </label>
-    <p class="help">{{ t("For items on the ground: the value of currency, uniques and exceptional bases beside their name, with the currency's icon. Exceptional bases are searched on the trade site when you press the key.") }}</p>
+    <label class="check sub" :class="{ off: !settings.screenRead }">
+      <input type="checkbox" :checked="settings.groundOnAlt" :disabled="!settings.screenRead" @change="setGroundOnAlt" />
+      <span>
+        <span class="name">{{ t("Value of the items on the ground when their names show (Alt)") }}</span>
+        <span class="help">{{ t("Pressing Alt, which shows the items' names, also reads them once and puts the value of currency, uniques and exceptional bases beside them, with the currency's icon. The lowest price asked is searched on the trade site, a few items at a time. Hold it and the values go when you let go; tap it and they stay until you move or click.") }}</span>
+      </span>
+    </label>
     <p class="help">{{ t("Each screen read needs its own key press. The labels hide as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Press the shortcut again to read the page again.") }}</p>
     <label class="check sub" :class="{ off: !settings.screenRead }">
       <input type="checkbox" :checked="settings.screenReadBest" :disabled="!settings.screenRead" @change="setBest({ screenReadBest: !settings.screenReadBest })" />

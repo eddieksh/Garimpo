@@ -12,7 +12,7 @@ Telas geradas pela interface real com um backend simulado e preços do poe.ninja
 
 - **Caçador**: buscas ao vivo no site de trocas pelos itens que você escolher. Quando um é anunciado muito abaixo do preço (50% por padrão), um alerta aparece por cima do jogo. **F6** pede uma viagem ao hideout do vendedor; **Escape** dispensa. A compra é sempre feita por você.
 - **Mercado**: preços de únicos, moedas e materiais com a variação de 7 dias. A estrela acompanha um item e mostra quanto o preço mudou desde então.
-- **Valor no chão** (**Alt + B**, com os nomes dos itens aparecendo): ícone da moeda e valor aproximado ao lado de moedas, únicos e bases excepcionais. Lê a tela uma vez por tecla; o jogo precisa estar em inglês, e itens raros e mágicos não têm preço de mercado.
+- **Valor no chão** (**Alt**, a tecla do jogo que mostra os nomes): ícone da moeda e valor ao lado de moedas, únicos e bases excepcionais, com o menor preço de compra imediata do site de trocas. Lê a tela uma vez por aperto, como pedem as regras da GGG; o jogo precisa estar em inglês, e itens raros e mágicos não têm preço de mercado.
 - **Lucro de craft**: custo da base e dos materiais, preço de venda, lucro e margem, com histórico.
 - **Item** (**Alt + V**): tiers dos modificadores, o que cada moeda ainda pode adicionar, pontuação do item e regras por build.
 - **Preço** (**Alt + F**): busca editável no site de trocas, dentro do overlay.

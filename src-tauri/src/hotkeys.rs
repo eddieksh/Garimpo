@@ -20,6 +20,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_MOUSEHWHEEL, WM_MOUSEWHEEL,
 };
 
+use crate::names_key;
 use crate::{debug, overlay};
 use crate::settings::{self, Binding};
 use crate::win::{is_game_focused, is_key_down};
@@ -362,6 +363,8 @@ pub fn log_registered(app: &AppHandle) {
 /// them: Windows then thinks them up, so they count as held until the keyboard really releases
 /// them. Only kept while the keyboard hook runs (it sees that release).
 static RELEASED_BY_COPY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+/// The game's key that shows the items' names: only watched, the game gets it as usual.
+static NAMES: Mutex<names_key::NamesKey> = Mutex::new(names_key::NamesKey::new());
 static KEYBOARD_HOOK: AtomicBool = AtomicBool::new(false);
 /// Shortcut keys still held after their action: their key repeats are kept from the game until
 /// they're released (Ctrl let go first, the repeats of D would move the character).
@@ -389,6 +392,13 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             let slot = &SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize];
+            if info.vkCode == names_key::NAMES_KEY
+                && NAMES.lock().unwrap_or_else(|e| e.into_inner()).down(Instant::now())
+                && let Some(app) = HOOK_APP.get().cloned()
+            {
+                crate::labels::names_key_pressed();
+                std::thread::spawn(move || crate::on_names_shown(&app));
+            }
             if let Some(app) = HOOK_APP.get() {
                 let pressed: Vec<_> = active_bindings(app)
                     .into_iter()
@@ -427,6 +437,12 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             RELEASED_BY_COPY[(either_side(info.vkCode) & 0xFF) as usize].store(false, Ordering::SeqCst);
             SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].store(false, Ordering::SeqCst);
+            if info.vkCode == names_key::NAMES_KEY
+                && NAMES.lock().unwrap_or_else(|e| e.into_inner()).up(Instant::now())
+                && let Some(app) = HOOK_APP.get().cloned()
+            {
+                std::thread::spawn(move || crate::on_names_gone(&app));
+            }
         }
     }
     // SAFETY: passes the event on unchanged (only watched, never kept from other apps).

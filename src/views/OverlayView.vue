@@ -32,7 +32,7 @@ import { prices, refreshPrices } from "../prices";
 import { refreshUniques, uniques } from "../market/uniques";
 import { isRewardList } from "../item/ground-prices";
 import { priceTag, showGroundLabels } from "../item/ground-labels";
-import { createBasePrices } from "../item/base-prices";
+import { createMarketPrices } from "../item/base-prices";
 import { followLeague, LEAGUE_UNKNOWN } from "../league";
 import { modData } from "../mod-data";
 import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../item/trade";
@@ -56,8 +56,8 @@ function refreshMarket(s: Settings | null) {
   refreshPrices(s?.prices);
   if (s?.screenRead && s.prices?.enabled) refreshUniques(s.prices);
 }
-/** What an exceptional base sells for: two searches on the trade site, kept for an hour. */
-const basePrice = createBasePrices({
+/** The lowest prices on the trade site, for the items on the ground. */
+const lowest = createMarketPrices({
   search: (where, query) => invoke("trade_search", { league: where, query }),
   fetch: (searchId, ids) => invoke("trade_fetch", { searchId, ids }),
 });
@@ -470,9 +470,9 @@ onMounted(async () => {
     await listen<{ lines: ScreenLine[]; error: string | null; window: string; auto: boolean; session: number }>("screen-read", async ({ payload }) => {
       if (!forMe(payload.window)) return;
       const revision = ocrRevision;
-      // Read again by itself (the page changed): new labels, or none; never the panel.
+      // Read when the game showed the items' names (Alt): their values, or nothing; never the panel.
       if (payload.auto) {
-        if (!(await showPriceLabels(payload.lines, true, payload.session)) && !(await showTierLabels(payload.lines, payload.session))) invoke("hide_labels").catch(() => {});
+        await showPriceLabels(payload.lines, true, payload.session);
         return;
       }
       // Priced items on screen (the Runeshape tome's runes…): their prices beside each line,
@@ -550,24 +550,22 @@ onUnmounted(() => {
  * False when there's none: the screen read panel shows the modifiers instead.
  */
 type PriceTag = { x: number; y: number; height: number; text: string; icon?: string; unit?: string; muted: boolean; key: string; value?: number };
-/** The labels last put (without the note), to keep a line one read misses (read again: same page). */
-let lastTags: PriceTag[] = [];
-async function showPriceLabels(lines: ScreenLine[], again = false, session?: number): Promise<boolean> {
+async function showPriceLabels(lines: ScreenLine[], groundOnly = false, session?: number): Promise<boolean> {
   const market = settings.value?.prices?.enabled ? prices.snapshot : null;
   if (!market) return false;
   const { values, units } = market;
   const matched = matchNames(lines, Object.keys(values));
   const rewards = unpricedRewards(lines, matched);
   // Items lying on the ground rather than a list: their value beside each name.
-  if (!isRewardList([...matched, ...rewards], rewards.length)) {
+  if (groundOnly || !isRewardList([...matched, ...rewards], rewards.length)) {
     const ground = await showGroundLabels(lines, {
       values, units,
       uniques: uniques.snapshot?.league === market.league ? uniques.snapshot : null,
       bases: modData.bases,
-      basePrice: (base, itemClass) => basePrice(base, itemClass, market.league, units),
+      lowest: (queries) => lowest(queries, market.league, units),
       best: !!settings.value?.screenReadBest,
     }, (labels, names) => invoke("show_labels", { session, labels, names }));
-    if (ground) return true;
+    if (ground || groundOnly) return ground;
   }
   if (!matched.length && !rewards.length) return false;
   // The list's lines only: not a name read elsewhere on screen (the minimap…).
@@ -580,15 +578,6 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
     // Rewards poe.ninja has no price for (named skill and support gems…): said so, greyed.
     ...unpriced.map((l) => ({ x: l.x + l.width, y: l.y, height: l.height, text: /^(skill|support)\s*[:;]/i.test(l.text.trim()) ? "no economy quote" : t("no price"), muted: true, key: l.text })),
   ];
-  // Read again on the same page (most lines found again): a line this read missed keeps its
-  // label, so it doesn't blink on and off from one read to the next.
-  const keys = new Set(tags.map((tag) => tag.key));
-  if (again && lastTags.filter((tag) => keys.has(tag.key)).length * 2 >= lastTags.length) {
-    for (const old of lastTags) {
-      if (!tags.some((tag) => Math.abs(tag.y - old.y) < old.height)) tags.push(old);
-    }
-  }
-  lastTags = tags;
   // The most expensive line stands out (Options → Experimental), when there are several.
   const priced = tags.filter((tag) => tag.value !== undefined);
   const highest = settings.value?.screenReadBest && priced.length > 1 ? Math.max(...priced.map((tag) => tag.value!)) : undefined;
@@ -596,7 +585,6 @@ async function showPriceLabels(lines: ScreenLine[], again = false, session?: num
     x, y, height, text, icon, unit, muted, best: highest !== undefined && value === highest,
   }));
   // Above the first line: the prices come from an experimental screen read.
-  // Of all the labels, kept ones included.
   const first = noteAnchor(tags.map((tag) => ({ ...tag, width: 0 })))!;
   labels.push({
     x: first.x,

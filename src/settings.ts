@@ -178,6 +178,8 @@ export interface Settings {
   myGear: Record<string, string>;
   /** Experimental: the screen read shortcut (OCR); off, its key is left to the game. */
   screenRead: boolean;
+  /** The items on the ground read once at each press of the game's own Alt key, which shows their names. */
+  groundOnAlt: boolean;
   /** Experimental: the screen read again by itself when the page under the price labels changes. */
   screenReadFollow: boolean;
   /** Seconds between two reads of that list while its labels are shown. */

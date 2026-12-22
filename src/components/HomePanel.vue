@@ -38,7 +38,7 @@ const keys = computed(() => {
     { name: "Mod check", key: k.modCheck },
     { name: "Price check", key: k.tradeSearch },
     { name: "Trade site", key: k.tradeSite },
-    ...(props.settings.screenRead ? [{ name: "Value of the items on the ground", key: k.screenRead }] : []),
+    ...(props.settings.screenRead ? [{ name: "Value of the items on the ground", key: props.settings.groundOnAlt ? { code: "AltLeft", label: "Alt" } : k.screenRead }] : []),
     { name: "Travel to the offer", key: k.buyOffer },
   ];
 });
