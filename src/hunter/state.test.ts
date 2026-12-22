@@ -15,7 +15,9 @@ it("says the first thing that is missing, and what fixes it", () => {
 it("is watching only once the trade site accepted a search", () => {
   expect(hunterState(facts({ statuses: is("connecting") }))).toMatchObject({ watching: 0 });
   expect(hunterState(facts({ statuses: is("paused") })).text).toContain("open Path of Exile 2");
-  expect(hunterState(facts({ statuses: is("waiting") })).text).toContain("in a day");
+  const waiting = (message: string) => hunterState(facts({ statuses: [{ state: "waiting", message }] })).text;
+  expect(waiting("3600")).toContain("in a day");
+  expect(waiting("12")).toContain("under each item");
   expect(hunterState(facts({ statuses: [{ state: "stopped", message: LOGIN_REFUSED }] }))).toMatchObject({ watching: 0, action: "login" });
   expect(hunterState(facts({ statuses: is("stopped", "retrying") })).text).toContain("under each item");
   expect(hunterState(facts({ statuses: is("watching", "stopped", "watching") }))).toEqual({ watching: 2, text: "" });

@@ -34,7 +34,8 @@ export function hunterState(f: HunterFacts): HunterState {
   if (watching) return { watching, text: "" };
   if (f.statuses.some((s) => s.state === "paused")) return no(say("On, waiting for the game: open Path of Exile 2."));
   if (f.statuses.some((s) => s.state === "connecting")) return no(say("Connecting to the trade site…"));
-  if (f.statuses.some((s) => s.state === "waiting")) return no(say("Not watching for now: the trade site limits how many live searches an account opens in a day."));
+  // Shorter waits are the site's limit of searches, soon over.
+  if (f.statuses.some((s) => s.state === "waiting" && Number(s.message) >= 600)) return no(say("Not watching for now: the trade site limits how many live searches an account opens in a day."));
   if (f.statuses.length) return no(say("Not watching: the reason is under each item."));
   if (!f.prices) return no(say("Waiting for the market's prices."));
   return no(f.priced ? say("Connecting to the trade site…") : say("Not watching: these items have no market price. Type a top price."));

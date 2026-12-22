@@ -51,15 +51,16 @@ export function limitOf(watch: HunterWatch, discount: number, uniques: UniqueSna
   return { top: market * (1 - off / 100), market, shaky };
 }
 
-/** Two figures: small moves of the market don't restart a live search. */
-const round = (v: number) => Number(v.toPrecision(2));
+/** Up to the next step of a quarter: the market's moves seldom open another live search, whose number
+ * a day is limited. `judge` keeps to the exact limit. */
+const step = (v: number) => Number((1.25 ** Math.ceil(Math.log(v) / Math.log(1.25) - 1e-9)).toPrecision(2));
 
 /** The search of a watch: Instant Buyout only, under its top price. */
 export function watchQuery(watch: HunterWatch, limit: Limit): object {
   const base = watch.kind === "search" && watch.query
     ? watch.query
     : { query: { name: watch.name, type: watch.base, stats: [{ type: "and", filters: [] }] } };
-  return withLiveStatus(base, Math.max(round(limit.top * MARGIN), 1));
+  return withLiveStatus(base, step(Math.max(limit.top * MARGIN, 1)));
 }
 
 export interface Deal {

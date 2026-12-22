@@ -47,15 +47,20 @@ describe("the search of a watch", () => {
     expect(watchQuery(headhunter, limitOf(headhunter, 50, snapshot)!)).toEqual({
       query: {
         name: "Headhunter", type: "Heavy Belt", stats: [{ type: "and", filters: [] }], status: { option: "securable" },
-        filters: { trade_filters: { filters: { price: { max: 66000 } } } },
+        filters: { trade_filters: { filters: { price: { max: 70000 } } } },
       },
       sort: { price: "asc" },
     });
   });
+  it("stays the same while the market moves a little", () => {
+    const at = (top: number) => JSON.stringify(watchQuery(headhunter, { top, shaky: false }));
+    expect(at(50000)).toBe(at(53000));
+    expect(at(50000)).not.toBe(at(70000));
+  });
   it("keeps a saved search's filters", () => {
     const query = { query: { status: { option: "any" }, stats: [], filters: { type_filters: { filters: { ilvl: { min: 80 } } }, trade_filters: { filters: { indexed: { option: "1day" }, price: { option: "divine", max: 3 } } } } }, sort: { price: "desc" } };
     const out = watchQuery({ id: "s", kind: "search", name: "Ring", base: "", enabled: true, query }, { top: 100, shaky: false }) as any;
-    expect(out.query.filters).toEqual({ type_filters: { filters: { ilvl: { min: 80 } } }, trade_filters: { filters: { indexed: { option: "1day" }, price: { max: 130 } } } });
+    expect(out.query.filters).toEqual({ type_filters: { filters: { ilvl: { min: 80 } } }, trade_filters: { filters: { indexed: { option: "1day" }, price: { max: 140 } } } });
     expect(out.query.status.option).toBe("securable");
     expect(query.query.filters.trade_filters.filters.price.max).toBe(3);
   });
