@@ -5,6 +5,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { limitOf, WATCHES_MAX, type HunterSettings, type HunterWatch } from "../hunter/hunter";
+import { hunterState } from "../hunter/state";
 import { hunter, priceText, refreshMarket, travel, type WatchStatus } from "../hunter/service";
 import { uniques } from "../market/uniques";
 import { buildQuery } from "../item/advanced-trade";
@@ -30,6 +31,22 @@ const STATES: Record<WatchStatus["state"], string> = {
   connecting: say("Connecting…"), watching: say("Watching"), paused: say("Paused: the game is closed"),
   waiting: say("The trade site asks to wait"), retrying: say("Connection lost, trying again"), stopped: say("Stopped"),
 };
+
+const state = computed(() => {
+  const ticked = h.value.watches.filter((w) => w.enabled);
+  return hunterState({
+    enabled: h.value.enabled, login: login.value, ticked: ticked.length, priced: ticked.filter((w) => limit(w)).length,
+    prices: !!prices.snapshot && !!uniques.snapshot, statuses: ticked.flatMap((w) => hunter.statuses[w.id] ?? []),
+  });
+});
+/** Why, in the user's language, and the site's own words as they are. */
+function reason({ state, message, detail }: WatchStatus) {
+  if (state !== "waiting") return t(message) + (detail ? ` (${detail})` : "");
+  const seconds = Number(message);
+  return seconds < 120 ? `${seconds} s` : `${Math.ceil(seconds / 60)} min`;
+}
+/** The official site's login, in a window of its own (trade_login_window.rs). */
+const logIn = () => invoke("trade_login_open").catch((e) => (error.value = String(e)));
 
 const found = computed(() => {
   const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -84,7 +101,7 @@ async function test() {
 }
 
 let unlisten: UnlistenFn | undefined;
-const readLogin = async () => (login.value = await invoke<boolean>("trade_login_status").catch(() => false));
+const readLogin = async () => (login.value = await invoke<boolean>("trade_login_status", { hunter: true }).catch(() => false));
 onMounted(async () => {
   refreshMarket(props.settings);
   readLogin();
@@ -98,9 +115,13 @@ onUnmounted(() => unlisten?.());
   <section class="tool hunter">
     <h1>{{ t("Deal hunter") }}</h1>
     <p class="dim">{{ t("Watches the trade site for the items you choose. When one is listed far under its price, an alert shows over the game: {buy} travels to the seller's hideout, {dismiss} puts it away. You buy the item yourself.", { buy: settings.shortcuts.buyOffer.label, dismiss: settings.shortcuts.dismissOffer.label }) }}</p>
-    <div v-if="!login" class="box warn">
-      {{ t("Needs your trade-site login (POESESSID), as the Travel to Hideout button of the price check.") }}
-      <button class="small" @click="emit('loginOptions')">{{ t("Add it in Options") }}</button>
+    <div class="box state" :class="{ watching: state.watching }" role="status">
+      <strong>{{ state.watching ? t("Watching {n} items", { n: state.watching }) : t(state.text) }}</strong>
+      <template v-if="state.action === 'login'">
+        <button class="small main" @click="logIn">{{ t("Log in with Path of Exile") }}</button>
+        <button class="small" @click="emit('loginOptions')">{{ t("Paste the POESESSID") }}</button>
+      </template>
+      <button v-else-if="state.action === 'enable'" class="small main" @click="save({ enabled: true })">{{ t("Turn on") }}</button>
     </div>
     <div class="row">
       <label><input type="checkbox" :checked="h.enabled" @change="save({ enabled: ($event.target as HTMLInputElement).checked })" /> <strong>{{ t("Hunt while the game is open") }}</strong></label>
@@ -124,7 +145,7 @@ onUnmounted(() => unlisten?.());
               <span class="dim">{{ w.kind === "search" ? t("saved trade") : w.base }}</span>
               <div v-if="h.enabled && w.enabled" class="dim" :class="{ good: hunter.statuses[w.id]?.state === 'watching', bad: hunter.statuses[w.id]?.state === 'stopped' }">
                 <template v-if="!limit(w)">{{ w.kind === "search" ? t("Type a top price to start.") : t("No market price yet: type a top price.") }}</template>
-                <template v-else-if="hunter.statuses[w.id]">{{ t(STATES[hunter.statuses[w.id]!.state]) }}<template v-if="hunter.statuses[w.id]!.message">: {{ t(hunter.statuses[w.id]!.message) }}<template v-if="hunter.statuses[w.id]!.state === 'waiting'"> s</template></template></template>
+                <template v-else-if="hunter.statuses[w.id]">{{ t(STATES[hunter.statuses[w.id]!.state]) }}<template v-if="hunter.statuses[w.id]!.message">: {{ reason(hunter.statuses[w.id]!) }}</template></template>
               </div>
             </td>
             <td>{{ limit(w)?.market ? priceText(limit(w)!.market!) : "—" }}<div v-if="limit(w)?.shaky" class="warn dim">{{ t("few on sale") }}</div></td>
@@ -176,6 +197,9 @@ onUnmounted(() => unlisten?.());
 </template>
 
 <style scoped>
+.state { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; color: #f0a65a; }
+.state.watching { color: #6fd08c; border-color: #6fd08c; }
+.state .main { background: #f2b84b; border-color: #f2b84b; color: #0a1416; font-weight: 600; }
 .picks { margin: 0; gap: .4rem; }
 input[type="search"] { width: 18rem; }
 </style>

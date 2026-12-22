@@ -22,8 +22,9 @@ const opening = ref(false);
 /** The account name is shown as ****** once saved, like the login; Change shows the field again. */
 const editingAccount = ref(false);
 const accountInput = ref("");
-/** The site's account page: the account name is at the top left, and the POESESSID cookie is set there. */
-const openSite = () => openUrl("https://www.pathofexile.com/my-account");
+/** Where the account name shows, and the trade page, whose POESESSID cookie is needed. */
+const openAccount = () => openUrl("https://www.pathofexile.com/my-account");
+const openSite = () => openUrl("https://pathofexile2.com/trade");
 
 const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
 
@@ -61,7 +62,9 @@ async function openLogin() {
   }
 }
 
-async function loginDone(done: { account: string | null; error: string | null }) {
+const savedText = () => (trade().account ? t("Saved.") : t("Saved. Type your account name below to hide your own items."));
+
+function loginDone(done: { error: string | null }) {
   if (done.error) {
     message.value = done.error;
     return;
@@ -69,25 +72,19 @@ async function loginDone(done: { account: string | null; error: string | null })
   saved.value = true;
   editing.value = false;
   input.value = "";
-  if (done.account) await setAccount(done.account);
-  message.value = done.account ? t("Saved. Your account was found.") : t("Saved. Type your account name below to hide your own items.");
+  message.value = savedText();
 }
 
 async function saveLogin() {
   message.value = "";
   try {
-    const account = await invoke<string | null>("trade_login_set", { id: input.value });
+    await invoke("trade_login_set", { id: input.value });
     input.value = "";
     saved.value = true;
     editing.value = false;
-    if (account) {
-      await setAccount(account);
-      message.value = t("Saved. Your account was found.");
-    } else {
-      message.value = t("Saved. Type your account name below to hide your own items.");
-    }
+    message.value = savedText();
   } catch (e) {
-    message.value = String(e);
+    message.value = t(String(e));
   }
 }
 
@@ -109,7 +106,7 @@ onMounted(async () => {
   settings.value = await getSettings();
   saved.value = await invoke<boolean>("trade_login_status").catch(() => false);
   unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
-  unlistenLogin = await listen<{ account: string | null; error: string | null }>("trade-login-done", ({ payload }) => loginDone(payload));
+  unlistenLogin = await listen<{ error: string | null }>("trade-login-done", ({ payload }) => loginDone(payload));
 });
 onUnmounted(() => {
   unlisten?.();
@@ -139,7 +136,7 @@ onUnmounted(() => {
         <button :disabled="!accountInput.trim()" @click="saveAccount">{{ t("Save") }}</button>
         <button v-if="editingAccount" @click="editingAccount = false">{{ t("Cancel") }}</button>
       </template>
-      <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
+      <button class="link" @click="openAccount">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
     </div>
     <p class="help">{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
 
@@ -150,7 +147,7 @@ onUnmounted(() => {
         {{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; Garimpo can't be held responsible.") }}
       </p>
       <p>
-        {{ t("Garimpo keeps it encrypted on this PC (only your Windows account can read it), sends it only to pathofexile.com, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}
+        {{ t("Garimpo keeps it encrypted on this PC (only your Windows account can read it), sends it only to the official Path of Exile sites, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}
       </p>
     </div>
 
@@ -175,11 +172,11 @@ onUnmounted(() => {
 
     <ol v-if="showGuide" class="guide">
       <li>
-        {{ t("In your browser, open pathofexile.com and log in.") }}
-        <button class="link" @click="openSite">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
+        {{ t("In your browser, open pathofexile2.com and log in.") }}
+        <button class="link" @click="openSite">{{ t("Open pathofexile2.com") }} <AppIcon name="external-link" /></button>
       </li>
       <li>{{ t("Press F12 to open the developer tools.") }}</li>
-      <li>{{ t("Chrome, Edge, Opera, Brave: tab Application → Cookies → https://www.pathofexile.com. Firefox: tab Storage → Cookies → https://www.pathofexile.com.") }}</li>
+      <li>{{ t("Chrome, Edge, Opera, Brave: tab Application → Cookies → https://pathofexile2.com. Firefox: tab Storage → Cookies → https://pathofexile2.com.") }}</li>
       <li>{{ t("Find the line named POESESSID and copy its value (32 letters and digits).") }}</li>
       <li>{{ t("Paste it here and click Save. Then a house button shows next to the Instant Buyout prices.") }}</li>
     </ol>

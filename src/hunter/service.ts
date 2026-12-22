@@ -17,7 +17,10 @@ import { currencyValue, judge, limitOf, watchQuery, WATCHES_MAX, type Deal } fro
 
 export interface WatchStatus {
   state: "connecting" | "watching" | "paused" | "waiting" | "retrying" | "stopped";
+  /** "waiting": the seconds. */
   message: string;
+  /** The reason the site gave, as is. */
+  detail?: string;
 }
 export interface FoundDeal extends Deal {
   at: number;
@@ -54,7 +57,7 @@ export function wanted(settings: Settings | null): { league: string; watches: { 
 
 export async function travel(deal: FoundDeal) {
   try {
-    await invoke("trade_travel", { token: deal.token });
+    await invoke("trade_travel", { token: deal.token, hunter: true });
     deal.travel = "sent";
   } catch (e) {
     deal.travel = String(e);
@@ -124,7 +127,7 @@ export function startHunter(settings: () => Settings | null): () => void {
     { deep: true, immediate: true },
   );
   const timer = setInterval(refresh, PRICES_EVERY);
-  listen<{ id: string } & WatchStatus>("hunter-status", ({ payload: { id, state, message } }) => (hunter.statuses[id] = { state, message })).then(keep, () => {});
+  listen<{ id: string } & WatchStatus>("hunter-status", ({ payload: { id, state, message, detail } }) => (hunter.statuses[id] = { state, message, detail })).then(keep, () => {});
   listen<{ id: string; listings: unknown }>("hunter-listings", ({ payload }) => Array.isArray(payload.listings) && onListings(payload.id, payload.listings)).then(keep, () => {});
   listen<{ id: string; error: string | null }>("hunter-travel", ({ payload }) => {
     const deal = hunter.deals.find((d) => d.id === payload.id);

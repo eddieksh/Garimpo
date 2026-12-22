@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approxPrice, groundPrices, isRewardList, splitLabels } from "./ground-prices";
+import { exactPrices, groundPrices, isRewardList, splitLabels } from "./ground-prices";
 import type { ScreenLine } from "./screen-read";
 import type { UniqueSnapshot } from "../market/unique-prices";
 
@@ -19,19 +19,22 @@ const uniques: UniqueSnapshot = { league: "L", fetchedAt: 0, items: [
 const units = { exalted: 1, divine: 300 };
 const read = (...lines: ScreenLine[]) => groundPrices(lines, values, uniques, units).map(({ name, value, upTo, count }) => ({ name, value, upTo, count }));
 
-describe("approxPrice", () => {
-  it("counts in Divine Orbs from one up, else in Exalted Orbs", () => {
-    expect(approxPrice(104400, units)).toEqual({ currency: "divine", amount: "348" });
-    expect(approxPrice(300, units)).toEqual({ currency: "divine", amount: "1" });
-    expect(approxPrice(375, units)).toEqual({ currency: "divine", amount: "1.3" });
-    expect(approxPrice(299, units)).toEqual({ currency: "exalted", amount: "299" });
-    expect(approxPrice(0.34, units)).toEqual({ currency: "exalted", amount: "0.3" });
-    expect(approxPrice(0.004, units)).toEqual({ currency: "exalted", amount: "<0.1" });
+describe("exactPrices", () => {
+  const rates = { exalted: 1, divine: 300, chaos: 11 };
+  const say = (value: number, units: object = rates) => exactPrices(value, units).map((p) => `${p.amount} ${p.currency}`);
+  it("counts in Exalted and Chaos Orbs, in Divine Orbs from two up", () => {
+    expect(say(5)).toEqual(["5 exalted", "0.45 chaos"]);
+    expect(say(599)).toEqual(["599 exalted", "54.45 chaos"]);
+    expect(say(600)).toEqual(["2 divine"]);
+    expect(say(1000)).toEqual(["3.33 divine"]);
+    expect(say(12.5)).toEqual(["12.5 exalted", "1.14 chaos"]);
+    expect(say(0.05)).toEqual(["0.05 exalted", "<0.01 chaos"]);
   });
-  it("says nothing without a price or a rate", () => {
-    expect(approxPrice(0, units)).toBeUndefined();
-    expect(approxPrice(NaN, units)).toBeUndefined();
-    expect(approxPrice(5, {})).toBeUndefined();
+  it("leaves out a currency without a rate, and says nothing without a price", () => {
+    expect(say(5, { exalted: 1 })).toEqual(["5 exalted"]);
+    expect(say(5, {})).toEqual([]);
+    expect(say(0)).toEqual([]);
+    expect(say(NaN)).toEqual([]);
   });
 });
 

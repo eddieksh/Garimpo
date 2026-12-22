@@ -21,6 +21,23 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.5.3",
+    kind: "features",
+    title: { en: "Exact values on the ground, that stay when you move", pt: "Valor exato no chão, que continua quando você anda" },
+    sections: [
+      {
+        items: [
+          { en: "The value of an item on the ground shows in Exalted and Chaos Orbs, without rounding; from two Divine Orbs up, in Divine Orbs.", pt: "O valor do item no chão aparece em Exalted e Chaos Orbs, sem arredondar; a partir de dois Divine Orbs, em Divine Orbs." },
+          { en: "Moving or clicking no longer cancels the search: the values go on for 10 seconds in a list at the right of the screen.", pt: "Andar ou clicar não cancela mais a busca: os valores continuam por 10 segundos em uma lista à direita da tela." },
+          { en: "The hunter watches again: Path of Exile 2's live search moved to pathofexile2.com. Log in there once, from the Hunter page.", pt: "O Caçador volta a vigiar: a busca ao vivo do Path of Exile 2 mudou para pathofexile2.com. Entre lá uma vez, pela página do Caçador." },
+          { en: "When others want the same item, the alert comes back and a second press of the key confirms the travel.", pt: "Quando outros querem o mesmo item, o alerta volta e um segundo toque na tecla confirma a viagem." },
+          { en: "The hunter says whether it is watching and, when it isn't, what is missing, with the login right there.", pt: "O Caçador diz se está vigiando e, quando não está, o que falta, com o login ali mesmo." },
+          { en: "Alt alone is enough, held or tapped; the values no longer go when you let go.", pt: "Basta o Alt sozinho, segurando ou com um toque; os valores não somem mais quando você solta." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.5.2",
     kind: "features",
     title: { en: "Garimpo, minimised on the right of the game", pt: "O Garimpo minimizado do lado direito do jogo" },

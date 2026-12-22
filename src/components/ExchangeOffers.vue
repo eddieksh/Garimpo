@@ -25,7 +25,7 @@ async function travel(o: Offer) {
   if (!loggedIn.value || !o.hideoutToken) {
     emit("error", loggedIn.value
       ? t("This seller can't be visited from here: open the exchange on the trade site.")
-      : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check."));
+      : t("To travel to hideouts from here, add your pathofexile2.com login in Options → Price check."));
     emit("layout");
     return;
   }
@@ -59,7 +59,7 @@ async function travel(o: Offer) {
           v-else
           class="hideout"
           :class="{ off: !loggedIn || !o.hideoutToken }"
-          :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
+          :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile2.com login (Options → Price check)')"
           @click="travel(o)"
         >
           <AppIcon name="house" style="width:13px;height:13px" />

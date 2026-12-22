@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
+use crate::trade::Site;
 use crate::settings::{self, MapProfile, Settings};
 
 /// What a backup file holds.
@@ -30,7 +31,12 @@ pub struct Backup {
     /// Only when the user chose to keep personal data.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub poesessid: Option<String>,
+    /// The login of pathofexile2.com, the other being www.pathofexile.com's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub poesessid2: Option<String>,
 }
+
+const SITES: [Site; 2] = [Site::Old, Site::Poe2];
 
 /// What an import would bring, shown before it is applied.
 #[derive(Clone, Debug, Serialize)]
@@ -66,7 +72,8 @@ pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal:
     copy.last_seen_version = String::new();
     backup.saved = Some(crate::saved::export(app, if personal { None } else { Some(&current.trade.account) })?.into());
     if personal {
-        backup.poesessid = crate::trade_session::get(app);
+        backup.poesessid = crate::trade_session::get(app, Site::Old);
+        backup.poesessid2 = crate::trade_session::get(app, Site::Poe2);
     } else {
         copy.trade.account = String::new();
     }
@@ -123,17 +130,22 @@ pub fn parse(text: &str) -> Result<Backup, String> {
     if backup.kind == "profiles" {
         backup.settings = None;
         backup.poesessid = None;
+        backup.poesessid2 = None;
         backup.saved = None;
     }
     Ok(backup)
 }
 
 /// The POESESSID this backup will actually apply (only full backups with a valid hex session id).
-fn login_to_apply(backup: &Backup) -> Option<&str> {
+fn login_to_apply(backup: &Backup, site: Site) -> Option<&str> {
     if backup.kind != "all" {
         return None;
     }
-    backup.poesessid.as_deref().filter(|id| id.len() >= 16 && id.chars().all(|c| c.is_ascii_hexdigit()))
+    let login = match site {
+        Site::Old => &backup.poesessid,
+        Site::Poe2 => &backup.poesessid2,
+    };
+    login.as_deref().filter(|id| id.len() >= 16 && id.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 /// The saved crafts and trades this backup will add.
@@ -158,7 +170,7 @@ pub fn summarize(current: &Settings, backup: &Backup) -> Result<ImportSummary, S
         kind: backup.kind.clone(),
         version: backup.version.clone(),
         profiles: profiles.into_iter().map(|p| p.name).collect(),
-        login: login_to_apply(backup).is_some(),
+        login: SITES.iter().any(|&site| login_to_apply(backup, site).is_some()),
         account,
         saved: saved_to_apply(backup).len(),
     })
@@ -210,12 +222,12 @@ pub fn import_apply(app: AppHandle, apply: bool) -> Result<(), String> {
         *s = merged(s, &backup)?;
         Ok(())
     }, |next| {
-        let Some(id) = login_to_apply(&backup) else { return settings::persist(&app, next); };
-        let previous = crate::trade_session::get(&app);
+        let logins: Vec<_> = SITES.into_iter().filter_map(|site| Some((site, login_to_apply(&backup, site)?.to_string()))).collect();
+        let previous: Vec<_> = logins.iter().map(|&(site, _)| (site, crate::trade_session::get(&app, site))).collect();
         import_transaction(
-            || crate::trade_session::store(&app, Some(id.to_string())),
+            || logins.into_iter().try_for_each(|(site, id)| crate::trade_session::store(&app, site, Some(id))),
             || settings::persist(&app, next),
-            || crate::trade_session::store(&app, previous),
+            || previous.into_iter().try_for_each(|(site, id)| crate::trade_session::store(&app, site, id)),
         )
     })?;
     crate::log::line(format!("Settings imported ({}).", backup.kind));
@@ -338,7 +350,7 @@ mod tests {
         let parsed = parse(json).unwrap();
         assert!(parsed.settings.is_none());
         assert!(parsed.poesessid.is_none());
-        assert!(login_to_apply(&parsed).is_none());
+        assert!(login_to_apply(&parsed, Site::Old).is_none());
 
         let current = Settings::default();
         let summary = summarize(&current, &parsed).unwrap();
@@ -356,7 +368,7 @@ mod tests {
             poesessid: Some("0123456789abcdef0123456789abcdef".into()),
             ..Default::default()
         };
-        assert!(login_to_apply(&direct).is_none());
+        assert!(login_to_apply(&direct, Site::Old).is_none());
         let direct_summary = summarize(&current, &direct).unwrap();
         assert!(!direct_summary.login);
         assert!(!direct_summary.account);
@@ -372,11 +384,11 @@ mod tests {
             poesessid: Some("0123456789abcdef0123456789abcdef".into()),
             ..Default::default()
         };
-        assert!(login_to_apply(&valid).is_some());
+        assert!(login_to_apply(&valid, Site::Old).is_some());
         assert!(summarize(&current, &valid).unwrap().login);
 
         let invalid = Backup { poesessid: Some("not-a-valid-hex-id".into()), ..valid };
-        assert!(login_to_apply(&invalid).is_none());
+        assert!(login_to_apply(&invalid, Site::Old).is_none());
         assert!(!summarize(&current, &invalid).unwrap().login);
     }
 }

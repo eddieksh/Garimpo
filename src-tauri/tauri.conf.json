@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Garimpo",
   "mainBinaryName": "garimpo",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "identifier": "com.lazypoe2.cacador",
   "build": {
     "beforeDevCommand": "npm run dev",

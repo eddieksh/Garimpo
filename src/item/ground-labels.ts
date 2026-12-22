@@ -6,7 +6,7 @@
 import { t } from "../i18n";
 import type { UniqueSnapshot } from "../market/unique-prices";
 import { baseQueries, exceptionalBases, uniqueQuery } from "./base-prices";
-import { approxPrice, groundPrices } from "./ground-prices";
+import { exactPrices, groundPrices } from "./ground-prices";
 import { currencyIcon } from "./listing";
 import type { ScreenLine } from "./screen-read";
 
@@ -16,10 +16,10 @@ export interface GroundLabel {
   x: number;
   y: number;
   height: number;
+  /** Before the value ("min.", "≈"…), or in its place. */
   text: string;
-  icon?: string;
-  /** Shown if the icon can't be loaded. */
-  unit?: string;
+  /** `unit`: shown if the icon can't be loaded. */
+  prices: { amount: string; unit: string; icon?: string }[];
   muted: boolean;
   best: boolean;
 }
@@ -34,13 +34,14 @@ export interface GroundContext {
   best: boolean;
 }
 
-/** A value with its currency's icon. `before`: "≥", "up to"… */
-export function priceTag(value: number, units: Units, before = ""): Pick<GroundLabel, "text" | "icon" | "unit"> | undefined {
-  const price = approxPrice(value, units);
-  return price && { text: `${before}${before && " "}${price.amount}`, icon: currencyIcon(price.currency), unit: price.currency === "divine" ? "div" : "ex" };
+const SHORT = { divine: "div", exalted: "ex", chaos: "chaos" };
+/** A value with its currencies' icons. `before`: "≈", "up to"… */
+export function priceTag(value: number, units: Units, before = ""): Pick<GroundLabel, "text" | "prices"> | undefined {
+  const prices = exactPrices(value, units).map(({ currency, amount }) => ({ amount, unit: SHORT[currency], icon: currencyIcon(currency) }));
+  return prices.length ? { text: before, prices } : undefined;
 }
 
-/** Labels the items read on the ground; false when there's none. `show` fails once the page was touched. */
+/** Labels the items read on the ground; false when there's none. `show` fails once they left the screen. */
 export async function showGroundLabels(lines: ScreenLine[], context: GroundContext, show: (labels: GroundLabel[], names: string[]) => Promise<unknown>): Promise<boolean> {
   type Tag = { x: number; y: number; width: number; height: number; name: string; value?: number; before?: string; text?: string; queries?: object[] };
   const exceptional = exceptionalBases(lines, context.bases).map((b): Tag => ({ ...b, name: b.base, text: "…", queries: baseQueries(b.base, context.bases[b.base].itemClass) }));
@@ -56,7 +57,7 @@ export async function showGroundLabels(lines: ScreenLine[], context: GroundConte
     const highest = context.best && known.length > 1 ? Math.max(...known) : undefined;
     const labels = tags.map((tag): GroundLabel => {
       const price = tag.value === undefined ? undefined : priceTag(tag.value, context.units, tag.before);
-      return { x: tag.x + tag.width, y: tag.y, height: tag.height, ...(price ?? { text: tag.text ?? t("no price") }), muted: !price, best: tag.value !== undefined && tag.value === highest };
+      return { x: tag.x + tag.width, y: tag.y, height: tag.height, ...(price ?? { text: tag.text ?? t("no price"), prices: [] }), muted: !price, best: tag.value !== undefined && tag.value === highest };
     });
     return show(labels, tags.map((tag) => tag.name)).then(() => true, () => false);
   };
@@ -73,7 +74,7 @@ export async function showGroundLabels(lines: ScreenLine[], context: GroundConte
     } catch (e) {
       wait = /^wait:(\d+)/.exec(String(e))?.[1];
       // The site's limit holds for the others too; the uniques keep their estimate.
-      for (const tag of wait ? searched.filter((x) => x.text === "…") : same) tag.text = wait ? t("wait {secs} s", { secs: wait }) : t("no price");
+      for (const tag of wait ? searched.filter((x) => x.text === "…") : same) tag.text = wait ? t("wait {secs} s", { secs: wait }) : t("search failed");
     }
     if (!(await put()) || wait) break;
   }

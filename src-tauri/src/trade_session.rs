@@ -5,7 +5,8 @@
 //! - Stored encrypted with Windows (DPAPI, this Windows user only), in its own file, never in
 //!   settings.json, never sent to the frontend (only "set or not"), never written to the logs
 //!   or the diagnostic info.
-//! - Sent only to www.pathofexile.com.
+//! - Sent only to the site it is a login of: pathofexile2.com, or www.pathofexile.com for one saved
+//!   before the game's trade site moved.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -14,11 +15,17 @@ use tauri::{AppHandle, Emitter, Manager};
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData};
 
-/// Loaded once, kept in memory while the app runs.
-static SESSION: Mutex<Option<Option<String>>> = Mutex::new(None);
+use crate::trade::Site;
 
-fn path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_config_dir().ok().map(|dir| dir.join("trade-login.bin"))
+/// The login of each site, loaded once, kept in memory while the app runs.
+static SESSIONS: Mutex<[Option<Option<String>>; 2]> = Mutex::new([None, None]);
+
+fn path(app: &AppHandle, site: Site) -> Option<PathBuf> {
+    let file = match site {
+        Site::Old => "trade-login.bin",
+        Site::Poe2 => "trade-login-poe2.bin",
+    };
+    app.path().app_config_dir().ok().map(|dir| dir.join(file))
 }
 
 fn protect(data: &[u8], encrypt: bool) -> Option<Vec<u8>> {
@@ -38,12 +45,12 @@ fn protect(data: &[u8], encrypt: bool) -> Option<Vec<u8>> {
     }
 }
 
-/// The POESESSID, if the user gave one.
-pub fn get(app: &AppHandle) -> Option<String> {
-    let mut session = SESSION.lock().unwrap_or_else(|e| e.into_inner());
-    session
+/// The POESESSID of a site, if the user gave one.
+pub fn get(app: &AppHandle, site: Site) -> Option<String> {
+    let mut sessions = SESSIONS.lock().unwrap_or_else(|e| e.into_inner());
+    sessions[site as usize]
         .get_or_insert_with(|| {
-            let bytes = std::fs::read(path(app)?).ok()?;
+            let bytes = std::fs::read(path(app, site)?).ok()?;
             String::from_utf8(protect(&bytes, false)?).ok()
         })
         .clone()
@@ -68,8 +75,8 @@ fn remove_file_if_present(file: &Path) -> Result<(), String> {
     }
 }
 
-pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String> {
-    let file = path(app).ok_or("no settings folder")?;
+pub(crate) fn store(app: &AppHandle, site: Site, value: Option<String>) -> Result<(), String> {
+    let file = path(app, site).ok_or("no settings folder")?;
     match &value {
         Some(id) => {
             let encrypted = protect(id.as_bytes(), true).ok_or("Windows could not encrypt it")?;
@@ -82,7 +89,7 @@ pub(crate) fn store(app: &AppHandle, value: Option<String>) -> Result<(), String
             remove_file_if_present(&file)?;
         }
     }
-    *SESSION.lock().unwrap_or_else(|e| e.into_inner()) = Some(value);
+    SESSIONS.lock().unwrap_or_else(|e| e.into_inner())[site as usize] = Some(value);
     Ok(())
 }
 
@@ -92,25 +99,30 @@ pub(crate) fn clean_id(id: &str) -> Option<String> {
     (id.len() >= 16 && id.chars().all(|c| c.is_ascii_hexdigit())).then(|| id.to_string())
 }
 
-/// Whether a login is saved (the value itself never leaves the backend).
+/// Whether a login is saved (the value itself never leaves the backend). `hunter`: the one the deal
+/// hunter needs, of pathofexile2.com.
 #[tauri::command]
-pub fn trade_login_status(app: AppHandle) -> bool {
-    get(&app).is_some()
+pub fn trade_login_status(app: AppHandle, hunter: Option<bool>) -> bool {
+    get(&app, Site::Poe2).is_some() || (!hunter.unwrap_or(false) && get(&app, Site::Old).is_some())
 }
 
-/// Saves the POESESSID the user pasted; returns their account name when the site gives it.
+/// Saves the POESESSID the user pasted, unless the site says it isn't a logged-in one.
 #[tauri::command]
-pub async fn trade_login_set(app: AppHandle, id: String) -> Result<Option<String>, String> {
+pub async fn trade_login_set(app: AppHandle, id: String) -> Result<(), String> {
     let id = clean_id(&id).ok_or("This doesn't look like a POESESSID (32 letters and digits).")?;
-    store(&app, Some(id))?;
+    if crate::trade::check_login(&id).await == Some(false) {
+        return Err("pathofexile2.com doesn't take this POESESSID: log in there, then copy the one of that site.".into());
+    }
+    store(&app, Site::Poe2, Some(id))?;
     crate::debug::line("[trade] login saved (value not logged)");
     let _ = app.emit("trade-login-changed", ());
-    Ok(crate::trade::account_name(&app).await)
+    Ok(())
 }
 
 #[tauri::command]
 pub fn trade_login_clear(app: AppHandle) -> Result<(), String> {
-    store(&app, None)?;
+    store(&app, Site::Poe2, None)?;
+    store(&app, Site::Old, None)?;
     crate::debug::line("[trade] login removed");
     let _ = app.emit("trade-login-changed", ());
     Ok(())

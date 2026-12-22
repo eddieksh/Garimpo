@@ -244,14 +244,6 @@ pub(crate) fn on_names_shown(app: &AppHandle) {
     screen_read(app, true);
 }
 
-/// The key was held and is up: the names left the screen, their values too.
-pub(crate) fn on_names_gone(app: &AppHandle) {
-    let session = NAMES_READ.load(std::sync::atomic::Ordering::SeqCst);
-    if session != 0 && labels::session_current(session) {
-        labels::hide_labels(app.clone());
-    }
-}
-
 fn screen_read(app: &AppHandle, auto: bool) {
     use std::sync::atomic::Ordering::SeqCst;
     // The shortcut goes before a read made with the items' names.

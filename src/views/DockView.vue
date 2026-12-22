@@ -20,6 +20,8 @@ const settings = ref<Settings | null>(null);
 const folded = computed(() => !!settings.value?.dock?.folded);
 /** The mouse rests on it: every view, with its name. */
 const open = ref(false);
+/** The deal hunter is watching the trade site (MainView.vue says so). */
+const hunting = ref(false);
 const bar = ref<HTMLElement | null>(null);
 
 async function fit() {
@@ -79,6 +81,7 @@ onMounted(async () => {
     settings.value = next;
   };
   unlisten.push(await listen<Settings>("settings-changed", ({ payload }) => show(payload)));
+  unlisten.push(await listen<boolean>("hunting", ({ payload }) => (hunting.value = payload)));
   show(await getSettings().catch(() => null));
   await fit();
 });
@@ -93,13 +96,13 @@ onUnmounted(() => {
     <button class="brand" :aria-label="t('Open or put away Garimpo')" @pointerdown="press" @pointermove="move" @pointerup="release" @pointercancel="release" @click="go(null)">
       <img :src="logo" alt="" draggable="false" />
       <span v-if="open" class="name">Garimpo</span>
-      <span v-else-if="folded && settings?.hunter.enabled" class="dot"></span>
+      <span v-else-if="folded && hunting" class="dot"></span>
     </button>
     <template v-if="open || !folded">
       <button v-for="p in LINKS" :key="p.id" class="place" :aria-label="t(p.name)" @click="go(p.id)">
         <AppIcon :name="p.icon" />
         <span v-if="open" class="name">{{ t(p.name) }}</span>
-        <span v-if="p.id === 'hunter' && settings?.hunter.enabled" class="dot"></span>
+        <span v-if="p.id === 'hunter' && hunting" class="dot"></span>
       </button>
     </template>
     <button v-if="open" class="fold" @click="toggleFold">

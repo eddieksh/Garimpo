@@ -63,7 +63,7 @@ onUnmounted(() => unlisten?.());
       <input type="checkbox" :checked="settings.groundOnAlt" :disabled="!settings.screenRead" @change="setGroundOnAlt" />
       <span>
         <span class="name">{{ t("Value of the items on the ground when their names show (Alt)") }}</span>
-        <span class="help">{{ t("Pressing Alt, which shows the items' names, also reads them once and puts the value of currency, uniques and exceptional bases beside them, with the currency's icon. The lowest price asked is searched on the trade site, a few items at a time. Hold it and the values go when you let go; tap it and they stay until you move or click.") }}</span>
+        <span class="help">{{ t("Pressing Alt, which shows the items' names, also reads them once and puts the value of currency, uniques and exceptional bases beside them: in Exalted and Chaos Orbs, or in Divine Orbs from two up. The lowest price asked is searched on the trade site, a few items at a time. When you move or click, the values go on for 10 seconds as a list at the right of the screen.") }}</span>
       </span>
     </label>
     <p class="help">{{ t("Each screen read needs its own key press. The labels hide as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Press the shortcut again to read the page again.") }}</p>

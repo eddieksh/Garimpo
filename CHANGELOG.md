@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3
+
+- Values of the items on the ground: in Exalted and Chaos Orbs with two decimals, or in Divine Orbs from two up. Moving or clicking no longer hides them nor cancels the search on the trade site: they go on for 10 seconds as a list at the right of the screen. Letting go of Alt no longer hides them, and a missed release of the key no longer blocks the next presses.
+- Deal hunter: it now asks pathofexile2.com, where Path of Exile 2's live search moved with the game's 1.0 (the old address closes the connection). That site has its own login, asked once. The price check keeps the old address, which still answers, unless the only login saved is the new one.
+- Deal hunter: reconnects as the site's own page does (stops after five failures, waits when the account's limit is reached) and opens 40 live searches a day at most. The site's reason for closing is shown.
+- Travel to Hideout: when the site says the item is in demand, a second press confirms it.
+- Deal hunter: one line says whether it is watching and, if not, what is missing (login, item, switch, game, price), with the button that fixes it. The green dot of the menu and of the floating bar shows only while the trade site is really watched.
+
 ## 0.5.2
 
 - Floating bar on the right edge of the game, with the icons of the views: a click opens the window on that view, resting the mouse shows the names, it folds down to the logo and can be dragged up or down. Minimising the window puts it away there. Options → Language and window turns it off.

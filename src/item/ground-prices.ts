@@ -5,10 +5,10 @@
 import { mainColumn, matchNames, nameShape, similarity, type ScreenLine } from "./screen-read";
 import { FEW_LISTINGS, type Unique, type UniqueSnapshot } from "../market/unique-prices";
 
-/** Values of one Exalted Orb and one Divine Orb, in the league's primary currency. */
-type Units = { exalted?: number; divine?: number };
-export interface Approx {
-  currency: "divine" | "exalted";
+/** Values of one orb of each, in the league's primary currency. */
+type Units = Partial<Record<"exalted" | "divine" | "chaos", number>>;
+export interface Price {
+  currency: "divine" | "exalted" | "chaos";
   amount: string;
 }
 export interface GroundPrice {
@@ -26,14 +26,15 @@ export interface GroundPrice {
   height: number;
 }
 
-/** In Divine Orbs from one up, else in Exalted Orbs; one decimal under 10. */
-export function approxPrice(value: number, units: Units): Approx | undefined {
-  if (!Number.isFinite(value) || value <= 0) return undefined;
-  const { divine, exalted } = units;
-  const currency = divine && value >= divine ? "divine" : exalted ? "exalted" : undefined;
-  if (!currency) return undefined;
-  const v = value / units[currency]!;
-  return { currency, amount: v < 0.1 ? "<0.1" : v < 10 ? v.toFixed(1).replace(/\.0$/, "") : String(Math.round(v)) };
+/** Two decimals, without the zeros that say nothing. */
+const exact = (v: number) => (v < 0.01 ? "<0.01" : String(Number(v.toFixed(2))));
+
+/** The value in Exalted and in Chaos Orbs; in Divine Orbs from two of them up. Empty without a price or a rate. */
+export function exactPrices(value: number, units: Units): Price[] {
+  if (!Number.isFinite(value) || value <= 0) return [];
+  const { divine } = units;
+  const among = divine && value >= 2 * divine ? (["divine"] as const) : (["exalted", "chaos"] as const);
+  return among.flatMap((currency) => (units[currency] ? [{ currency, amount: exact(value / units[currency]!) }] : []));
 }
 
 /** Labels side by side, read as one line by the OCR: apart again, where the gap is wider than a space. */

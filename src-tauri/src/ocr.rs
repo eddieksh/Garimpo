@@ -206,6 +206,22 @@ pub fn load(bytes: &[u8]) -> windows::core::Result<Image> {
 
 #[cfg(test)]
 mod tests {
+    /// A real screen: an exceptional base on the ground, hovered, with its tooltip.
+    #[test]
+    fn reads_the_name_of_an_item_on_the_ground() {
+        let image = super::load(include_bytes!("../fixtures/ground-exceptional.png")).unwrap();
+        for scale in [1, 2] {
+            let lines = match super::read_both(&image, "en", scale, (0, 0)) {
+                Ok(lines) => lines,
+                // A Windows without any text recognition installed (some servers).
+                Err(e) => return println!("skipped: {e}"),
+            };
+            let texts: Vec<String> = lines.iter().map(|l| format!("{},{} {}x{} {}", l.x, l.y, l.width, l.height, l.text)).collect();
+            println!("scale {scale}: {texts:#?}");
+            assert!(lines.iter().any(|l| l.text.to_lowercase().contains("exceptional vile robe") && l.x < 200), "scale {scale}: {texts:#?}");
+        }
+    }
+
     /// Reads a saved screenshot: `OCR_IMAGE=path cargo test ocr -- --ignored --nocapture`.
     #[test]
     #[ignore]

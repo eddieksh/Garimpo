@@ -14,7 +14,51 @@ use serde_json::{Value, json};
 use tauri::AppHandle;
 use tauri_plugin_http::reqwest;
 
-const API: &str = "https://www.pathofexile.com/api/trade2";
+/// The two addresses of the trade site for Path of Exile 2, each with its own login.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Site {
+    /// www.pathofexile.com/trade2: still answers price checks, without a login too. Its live
+    /// search ended with the game's 1.0.
+    Old,
+    /// pathofexile2.com/trade: the site since 1.0, for logged-in users only.
+    Poe2,
+}
+
+impl Site {
+    pub fn home(self) -> &'static str {
+        match self {
+            Site::Old => "https://www.pathofexile.com",
+            Site::Poe2 => "https://pathofexile2.com",
+        }
+    }
+    fn page(self) -> &'static str {
+        match self {
+            Site::Old => "/trade2",
+            Site::Poe2 => "/trade",
+        }
+    }
+    pub fn api(self, path: &str) -> String {
+        format!("{}/api{}/{path}", self.home(), self.page())
+    }
+}
+
+/// Where the price check asks: the old address, unless the only login saved is the new one's.
+fn price_site(app: &AppHandle) -> Site {
+    let saved = |site| crate::trade_session::get(app, site).is_some();
+    if saved(Site::Poe2) && !saved(Site::Old) { Site::Poe2 } else { Site::Old }
+}
+
+/// The answer to a travel the site wants confirmed, others being after the same item.
+pub const IN_DEMAND: &str = "This item is in demand: press again to confirm.";
+/// The last such travel: its ticket, and what the site wants back with it.
+static TO_CONFIRM: Mutex<Option<(String, Value)>> = Mutex::new(None);
+
+fn travel_body(token: &str, to_confirm: &Option<(String, Value)>) -> Value {
+    match to_confirm {
+        Some((asked, answer)) if asked == token => json!({ "token": token, "continue": answer }),
+        _ => json!({ "token": token }),
+    }
+}
 /// Listings fetched in one request (the API's maximum).
 pub const FETCH_MAX: usize = 10;
 
@@ -160,10 +204,17 @@ async fn send(kind: Kind, request: reqwest::RequestBuilder) -> Result<Value, Str
 
 /// Searches the trade site: { id, total, result: [listing ids, cheapest first] }.
 #[tauri::command]
-pub async fn trade_search(league: String, query: Value) -> Result<Value, String> {
-    let url = format!("{API}/search/poe2/{}", urlencode(&league));
+pub async fn trade_search(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
+    search(&app, price_site(&app), &league, &query).await
+}
+
+pub async fn search(app: &AppHandle, site: Site, league: &str, query: &Value) -> Result<Value, String> {
     crate::debug::line(format!("[trade] search in {league}"));
-    let result = send(Kind::Search, client()?.post(url).header("Content-Type", "application/json").body(query.to_string())).await?;
+    let mut request = client()?.post(site.api(&format!("search/poe2/{}", urlencode(league)))).header("Content-Type", "application/json").body(query.to_string());
+    if site == Site::Poe2 {
+        request = with_login(app, site, request);
+    }
+    let result = send(Kind::Search, request).await?;
     crate::debug::line(format!("[trade] {} results", result["total"]));
     Ok(result)
 }
@@ -173,10 +224,11 @@ pub async fn trade_search(league: String, query: Value) -> Result<Value, String>
 /// Buyout ones may carry a hideout ticket.
 #[tauri::command]
 pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
-    let url = format!("{API}/exchange/poe2/{}", urlencode(&league));
+    let site = price_site(&app);
+    let url = site.api(&format!("exchange/poe2/{}", urlencode(&league)));
     crate::debug::line(format!("[trade] exchange in {league}"));
     let request = client()?.post(url).header("Content-Type", "application/json").body(query.to_string());
-    let result = send(Kind::Exchange, with_login(&app, request)).await?;
+    let result = send(Kind::Exchange, with_login(&app, site, request)).await?;
     crate::debug::line(format!("[trade] {} exchange offers", result["total"]));
     Ok(result)
 }
@@ -184,20 +236,21 @@ pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Res
 /// The listings (price, seller, item) of up to 10 ids of a search.
 #[tauri::command]
 pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) -> Result<Value, String> {
-    fetch_listings(&app, &search_id, &ids).await
+    fetch_listings(&app, price_site(&app), &search_id, &ids).await
 }
 
-pub async fn fetch_listings(app: &AppHandle, search_id: &str, ids: &[String]) -> Result<Value, String> {
+pub async fn fetch_listings(app: &AppHandle, site: Site, search_id: &str, ids: &[String]) -> Result<Value, String> {
     if ids.is_empty() || ids.len() > FETCH_MAX || !ids.iter().map(String::as_str).chain([search_id]).all(crate::hunter_core::valid_id) {
         return Err("bad listing ids".into());
     }
-    let url = format!("{API}/fetch/{}?query={search_id}", ids.join(","));
-    Ok(send(Kind::Fetch, with_login(app, client()?.get(url))).await?["result"].take())
+    let realm = if site == Site::Poe2 { "&realm=poe2" } else { "" };
+    let url = site.api(&format!("fetch/{}?query={search_id}{realm}", ids.join(",")));
+    Ok(send(Kind::Fetch, with_login(app, site, client()?.get(url))).await?["result"].take())
 }
 
 /// Adds the user's login, if they gave one: the listings then carry their hideout ticket.
-fn with_login(app: &AppHandle, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-    match crate::trade_session::get(app) {
+fn with_login(app: &AppHandle, site: Site, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    match crate::trade_session::get(app, site) {
         Some(id) => request.header("Cookie", format!("POESESSID={id}")),
         None => request,
     }
@@ -205,54 +258,50 @@ fn with_login(app: &AppHandle, request: reqwest::RequestBuilder) -> reqwest::Req
 
 /// Travel to the seller's hideout: what the trade site's button sends, with the listing's ticket.
 #[tauri::command]
-pub async fn trade_travel(app: AppHandle, token: String) -> Result<(), String> {
-    if crate::trade_session::get(&app).is_none() {
+pub async fn trade_travel(app: AppHandle, token: String, hunter: Option<bool>) -> Result<(), String> {
+    // The site that gave the ticket.
+    travel(&app, if hunter.unwrap_or(false) { Site::Poe2 } else { price_site(&app) }, &token).await
+}
+
+pub async fn travel(app: &AppHandle, site: Site, token: &str) -> Result<(), String> {
+    if crate::trade_session::get(app, site).is_none() {
         return Err("No trade-site login: add it in Options → Price check.".into());
     }
     crate::debug::line("[trade] travel to hideout requested");
     let request = client()?
-        .post(format!("{API}/whisper"))
+        .post(site.api("whisper"))
         .header("Content-Type", "application/json")
         .header("X-Requested-With", "XMLHttpRequest")
-        .header("Origin", "https://www.pathofexile.com")
-        .header("Referer", "https://www.pathofexile.com/trade2")
-        .body(json!({ "token": token }).to_string());
-    let answer = send(Kind::Whisper, with_login(&app, request)).await.map_err(|e| {
+        .header("Origin", site.home())
+        .header("Referer", format!("{}{}", site.home(), site.page()))
+        .body(travel_body(token, &TO_CONFIRM.lock().unwrap_or_else(|e| e.into_inner())).to_string());
+    let answer = send(Kind::Whisper, with_login(app, site, request)).await.map_err(|e| {
         crate::debug::line(format!("[trade] travel failed: {e}"));
         e
     })?;
+    let confirm = answer.get("continue").filter(|c| !c.is_null() && **c != json!(false) && answer["success"].as_bool() != Some(true));
+    *TO_CONFIRM.lock().unwrap_or_else(|e| e.into_inner()) = confirm.map(|answer| (token.to_string(), answer.clone()));
+    if confirm.is_some() {
+        crate::debug::line("[trade] travel: in demand, to confirm");
+        return Err(IN_DEMAND.into());
+    }
     if answer["success"].as_bool() == Some(false) {
         return Err("the trade site refused (logged out, or the item is gone?)".into());
     }
     Ok(())
 }
 
-/// The account name of the login ("Name#1234"), to hide the user's own listings. None if the
-/// site doesn't say (the user can type it in the options).
-pub async fn account_name(app: &AppHandle) -> Option<String> {
-    account_from(with_login(app, client().ok()?.get(ACCOUNT_NAME))).await
-}
-
-const ACCOUNT_NAME: &str = "https://www.pathofexile.com/character-window/get-account-name";
-
-/// Whether this session is logged in (the site gives one to visitors too), and its account's name if
-/// the site says it.
-pub async fn check_login(id: &str) -> Option<Option<String>> {
-    let client = client().ok()?;
-    let cookie = format!("POESESSID={id}");
-    if let Some(name) = account_from(client.get(ACCOUNT_NAME).header("Cookie", &cookie)).await {
-        return Some(Some(name));
+/// Whether Path of Exile 2's site takes this session as a logged-in one. None: it didn't say.
+pub async fn check_login(id: &str) -> Option<bool> {
+    // The trade site has nothing for visitors: they get 401.
+    let request = client().ok()?.get(Site::Poe2.api("data/leagues")).header("Cookie", format!("POESESSID={id}"));
+    let status = request.send().await.ok()?.status().as_u16();
+    crate::debug::line(format!("[trade] login checked: the site answered {status}"));
+    match status {
+        200 => Some(true),
+        401 => Some(false),
+        _ => None,
     }
-    // A visitor gets 401 there.
-    let page = client.get("https://www.pathofexile.com/my-account").header("Cookie", &cookie).send().await.ok()?;
-    (page.status() == 200 && page.url().path() == "/my-account").then_some(None)
-}
-
-async fn account_from(request: reqwest::RequestBuilder) -> Option<String> {
-    let answer: Value = serde_json::from_slice(&request.send().await.ok()?.bytes().await.ok()?).ok()?;
-    let name = answer["accountName"].as_str()?.to_string();
-    crate::debug::line("[trade] login checked: account found");
-    Some(name)
 }
 
 pub fn urlencode(text: &str) -> String {
@@ -281,6 +330,20 @@ mod tests {
         // 2 sent of 3: the margin keeps the third for the user's own use of the site.
         assert_eq!(limiter.wait(now + Duration::from_secs(1)), Some(10));
         assert_eq!(limiter.wait(now + Duration::from_secs(11)), None);
+    }
+
+    #[test]
+    fn asks_each_address_in_its_own_way() {
+        assert_eq!(Site::Old.api("whisper"), "https://www.pathofexile.com/api/trade2/whisper");
+        assert_eq!(Site::Poe2.api("search/poe2/Standard"), "https://pathofexile2.com/api/trade/search/poe2/Standard");
+    }
+
+    #[test]
+    fn confirms_only_the_travel_the_site_asked_about() {
+        let asked = Some(("ticket".to_string(), json!("again")));
+        assert_eq!(travel_body("ticket", &asked), json!({ "token": "ticket", "continue": "again" }));
+        assert_eq!(travel_body("other", &asked), json!({ "token": "other" }));
+        assert_eq!(travel_body("ticket", &None), json!({ "token": "ticket" }));
     }
 
     #[test]

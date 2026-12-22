@@ -31,7 +31,7 @@ import { applyStrikeRemoved, applyTextColors, changesBetween, getSettings, saveS
 import { prices, refreshPrices } from "../prices";
 import { refreshUniques, uniques } from "../market/uniques";
 import { isRewardList } from "../item/ground-prices";
-import { priceTag, showGroundLabels } from "../item/ground-labels";
+import { priceTag, showGroundLabels, type GroundLabel } from "../item/ground-labels";
 import { createMarketPrices } from "../item/base-prices";
 import { followLeague, LEAGUE_UNKNOWN } from "../league";
 import { modData } from "../mod-data";
@@ -554,7 +554,7 @@ onUnmounted(() => {
  * Price labels beside the priced items a screen read found, over the game (labels window).
  * False when there's none: the screen read panel shows the modifiers instead.
  */
-type PriceTag = { x: number; y: number; height: number; text: string; icon?: string; unit?: string; muted: boolean; key: string; value?: number };
+type PriceTag = { x: number; y: number; height: number; text: string; prices?: GroundLabel["prices"]; muted: boolean; key: string; value?: number };
 async function showPriceLabels(lines: ScreenLine[], groundOnly = false, session?: number): Promise<boolean> {
   const market = settings.value?.prices?.enabled ? prices.snapshot : null;
   if (!market) return false;
@@ -569,7 +569,7 @@ async function showPriceLabels(lines: ScreenLine[], groundOnly = false, session?
       bases: modData.bases,
       lowest: (queries) => lowest(queries, market.league, units),
       best: !!settings.value?.screenReadBest,
-    }, (labels, names) => invoke("show_labels", { session, labels, names }));
+    }, (labels, names) => invoke("show_labels", { session, labels, names, keep: true }));
     if (ground || groundOnly) return ground;
   }
   if (!matched.length && !rewards.length) return false;
@@ -586,8 +586,8 @@ async function showPriceLabels(lines: ScreenLine[], groundOnly = false, session?
   // The most expensive line stands out (Options → Experimental), when there are several.
   const priced = tags.filter((tag) => tag.value !== undefined);
   const highest = settings.value?.screenReadBest && priced.length > 1 ? Math.max(...priced.map((tag) => tag.value!)) : undefined;
-  const labels: { x: number; y: number; height: number; text: string; icon?: string; unit?: string; muted: boolean; live?: boolean; best?: boolean }[] = tags.map(({ x, y, height, text, icon, unit, muted, value }) => ({
-    x, y, height, text, icon, unit, muted, best: highest !== undefined && value === highest,
+  const labels: { x: number; y: number; height: number; text: string; prices?: GroundLabel["prices"]; muted: boolean; live?: boolean; best?: boolean }[] = tags.map(({ x, y, height, text, prices, muted, value }) => ({
+    x, y, height, text, prices, muted, best: highest !== undefined && value === highest,
   }));
   // Above the first line: the prices come from an experimental screen read.
   const first = noteAnchor(tags.map((tag) => ({ ...tag, width: 0 })))!;

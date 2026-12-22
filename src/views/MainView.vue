@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n";
 import { debugState, watchDebugState } from "../debug";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import OptionsPanel from "../components/OptionsPanel.vue";
 import ItemView from "../components/ItemView.vue";
 import { scoreSkipped } from "../item/item-rules";
@@ -20,7 +20,7 @@ import WealthPanel from "../components/WealthPanel.vue";
 import HunterPanel from "../components/HunterPanel.vue";
 import MarketPanel from "../components/MarketPanel.vue";
 import CraftProfitPanel from "../components/CraftProfitPanel.vue";
-import { startHunter } from "../hunter/service";
+import { hunter, startHunter } from "../hunter/service";
 import { invoke } from "@tauri-apps/api/core";
 import { installUpdate, watchUpdates, updateState } from "../updates";
 import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Settings } from "../settings";
@@ -122,6 +122,10 @@ function showItem(text: string, fromGame = false) {
   error.value = item.value ? null : t("This text is not a Path of Exile 2 item.");
 }
 
+/** The trade site accepted a live search: said to the floating bar too. */
+const hunting = computed(() => !!settings.value?.hunter.enabled && Object.values(hunter.statuses).some((s) => s.state === "watching"));
+watch(hunting, (on) => { emit("hunting", on).catch(() => {}); });
+
 let stopHunter: (() => void) | undefined;
 let stopUpdates: (() => void) | undefined;
 let unlisten: UnlistenFn | undefined;
@@ -203,7 +207,7 @@ watch(place, () => content.value?.scrollTo(0, 0), { flush: "post" });
     @back="optionsOpen = helpOpen = false"
   />
   <div class="body">
-  <SideNav :place="place" :hunting="!!settings?.hunter.enabled" @go="go" />
+  <SideNav :place="place" :hunting="hunting" @go="go" />
   <main ref="content" class="container">
     <div v-if="updateState.available" class="update-banner">
       <strong>{{ t("Garimpo {version} is available.", { version: updateState.available.version }) }}</strong>

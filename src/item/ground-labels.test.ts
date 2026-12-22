@@ -6,10 +6,12 @@ vi.mock("./listing", () => ({ currencyIcon: (id: string) => `https://web.poecdn.
 
 const line = (text: string, x: number, y: number): ScreenLine => ({ text, x, y, width: text.length * 10, height: 20 });
 const context = (more: Partial<GroundContext> = {}): GroundContext => ({
-  values: { "Divine Orb": 300, "Orb of Annulment": 60 }, uniques: null, units: { exalted: 1, divine: 300 },
+  values: { "Divine Orb": 300, "Orb of Annulment": 60 }, uniques: null, units: { exalted: 1, divine: 300, chaos: 10 },
   bases: { "Adorned Coat": { itemClass: "Body Armour" }, "Slink Boots": { itemClass: "Boots" } },
   lowest: async () => 450, best: true, ...more,
 });
+/** As read on screen. */
+const say = (l: GroundLabel) => [l.text, ...l.prices.map((p) => `${p.amount} ${p.unit}`)].filter(Boolean).join(" ");
 const run = async (lines: ScreenLine[], more: Partial<GroundContext> = {}) => {
   const shown: GroundLabel[][] = [];
   const done = await showGroundLabels(lines, context(more), async (labels) => void shown.push(labels));
@@ -17,25 +19,25 @@ const run = async (lines: ScreenLine[], more: Partial<GroundContext> = {}) => {
 };
 
 describe("showGroundLabels", () => {
-  it("puts the currency's icon and the value beside the item", async () => {
+  it("puts the currencies' icons and the value beside the item", async () => {
     const { done, shown } = await run([line("Orb of Annulment", 100, 50)]);
     expect(done).toBe(true);
-    expect(shown).toEqual([[{ x: 260, y: 50, height: 20, text: "60", unit: "ex", icon: "https://web.poecdn.com/exalted.png", muted: false, best: false }]]);
+    expect(shown).toEqual([[{ x: 260, y: 50, height: 20, text: "", prices: [{ amount: "60", unit: "ex", icon: "https://web.poecdn.com/exalted.png" }, { amount: "6", unit: "chaos", icon: "https://web.poecdn.com/chaos.png" }], muted: false, best: false }]]);
   });
   it("shows an exceptional base at once, then its price when the trade site answers", async () => {
     const { shown } = await run([line("EXCEPTIONAL ADORNED COAT", 0, 0), line("Orb of Annulment", 400, 90)]);
-    expect(shown.map((labels) => labels.map((l) => l.text))).toEqual([["…", "60"], ["min. 1.5", "60"]]);
-    expect(shown[1][0]).toMatchObject({ unit: "div", best: true, muted: false });
+    expect(shown.map((labels) => labels.map(say))).toEqual([["…", "60 ex 6 chaos"], ["min. 450 ex 45 chaos", "60 ex 6 chaos"]]);
+    expect(shown[1][0]).toMatchObject({ best: true, muted: false });
   });
   it("shows a unique's estimate, then the lowest price on the trade site", async () => {
     const uniques = { league: "L", fetchedAt: 0, items: [{ key: "h", name: "Headhunter", base: "Heavy Belt", exalted: 900, listings: 50 }] } as never;
     const lowest = vi.fn(async (_queries: object[]): Promise<number | undefined> => 600);
     const { shown } = await run([line("Headhunter", 0, 0)], { uniques, lowest });
-    expect(shown.map((l) => l[0].text)).toEqual(["≈ 3", "min. 2"]);
+    expect(shown.map((l) => say(l[0]))).toEqual(["≈ 3 div", "min. 2 div"]);
     expect(lowest.mock.calls[0][0]).toMatchObject([{ query: { name: "Headhunter", type: "Heavy Belt" } }]);
     // Nobody sells one, or the site makes it wait: the estimate stays.
     for (const answer of [async () => undefined, async () => { throw "wait:7"; }])
-      expect((await run([line("Headhunter", 0, 0)], { uniques, lowest: answer })).shown.slice(-1)[0][0].text).toBe("≈ 3");
+      expect((await run([line("Headhunter", 0, 0)], { uniques, lowest: answer })).shown.map((l) => say(l[0])).slice(-1)).toEqual(["≈ 3 div"]);
   });
   it("asks once for two of the same base", async () => {
     const lowest = vi.fn(async () => 450);
@@ -48,6 +50,11 @@ describe("showGroundLabels", () => {
     const { shown } = await run([line("Exceptional Adorned Coat", 0, 0), line("Exceptional Slink Boots", 0, 90)], { lowest });
     expect(shown.slice(-1)[0]).toMatchObject([{ text: "wait 7 s", muted: true }, { text: "wait 7 s", muted: true }]);
     expect(lowest).toHaveBeenCalledTimes(1);
+  });
+  it("says so when a search fails, and goes on with the next item", async () => {
+    const lowest = vi.fn().mockRejectedValueOnce("the trade site answered 503").mockResolvedValue(20);
+    const { shown } = await run([line("Exceptional Adorned Coat", 0, 0), line("Exceptional Slink Boots", 0, 90)], { lowest });
+    expect(shown.slice(-1)[0].map(say)).toEqual(["search failed", "min. 20 ex 2 chaos"]);
   });
   it("stops once the labels are gone from the screen", async () => {
     const lowest = vi.fn(async () => 450);

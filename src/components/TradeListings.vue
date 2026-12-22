@@ -62,7 +62,7 @@ function toggleItem(l: Listing) {
 /** Travel to the seller's hideout, as the trade site's button (one click, one request). */
 async function travel(l: Listing) {
   if (!loggedIn.value || !l.hideoutToken) {
-    emit("error", loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile.com login in Options → Price check."));
+    emit("error", loggedIn.value ? "This listing has no travel ticket. Open it on the official trade site." : t("To travel to hideouts from here, add your pathofexile2.com login in Options → Price check."));
     nextTick(() => emit("layout"));
     return;
   }
@@ -116,7 +116,7 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
           v-else-if="l.instant"
           class="hideout"
           :class="{ off: !loggedIn || !l.hideoutToken }"
-          :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile.com login (Options → Price check)')"
+          :title="t(loggedIn ? 'Travel to the seller\'s hideout (with your trade-site login)' : 'Travel to the seller\'s hideout: needs your pathofexile2.com login (Options → Price check)')"
           @click="travel(l)"
         >
           <AppIcon name="house" style="width:13px;height:13px" />

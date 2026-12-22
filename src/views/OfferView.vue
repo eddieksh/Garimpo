@@ -29,7 +29,7 @@ onUnmounted(() => unlisten.forEach((release) => release()));
 <template>
   <div v-if="view?.offer" :key="view.offer.id" class="offer">
     <div class="top"><strong class="title">{{ view.offer.title }}</strong><span v-if="view.offer.off" class="off">{{ view.offer.off }}</span></div>
-    <div class="detail">{{ view.offer.detail }}</div>
+    <div class="detail">{{ t(view.offer.detail) }}</div>
     <div class="price"><strong>{{ view.offer.price }}</strong><span v-if="view.offer.market"> {{ t("market: {price}", { price: view.offer.market }) }}</span></div>
     <div class="keys"><kbd>{{ view.buyKey }}</kbd> {{ t("go to the hideout") }} <kbd>{{ view.dismissKey }}</kbd> {{ t("put away") }}<span v-if="view.waiting" class="waiting">+{{ view.waiting }}</span></div>
   </div>

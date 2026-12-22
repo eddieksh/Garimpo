@@ -32,7 +32,7 @@ Com o jogo aberto, o Garimpo fica minimizado em uma barra fina na borda direita:
 
 - Não lê nem altera a memória do jogo, não injeta nada e não mexe na rede do jogo.
 - Usa a área de transferência, o arquivo Client.txt (só leitura), captura da janela quando você pede, e serviços públicos: site oficial de trocas, poe.ninja e GitHub.
-- O login do site de trocas (POESESSID) é opcional: você entra pelo site oficial, em uma janela própria, ou cola o valor. Ele fica criptografado pelo Windows neste computador e só é enviado a www.pathofexile.com.
+- O login do site de trocas (POESESSID) é opcional: você entra pelo site oficial, em uma janela própria, ou cola o valor. Ele fica criptografado pelo Windows neste computador e só é enviado aos sites oficiais do Path of Exile (pathofexile2.com e www.pathofexile.com).
 - O site de trocas não tem acesso oficial para programas: o caçador e a viagem usam endereços não documentados, com o seu login, por sua conta e risco. Os comandos de chat (`/hideout`, `/played`) são desligados por padrão e vão além da regra de uma ação por tecla.
 
 This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

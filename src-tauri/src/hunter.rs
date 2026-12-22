@@ -7,7 +7,7 @@
 //!
 //! Off by default, needs the user's trade-site login, and only searches while the game is open.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -26,10 +26,19 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::PCWSTR;
 
-use crate::hunter_core::{Alerts, Live, Offer, Refusal, backoff, out_of_step, parse_live, refusal};
+use crate::hunter_core::{Alerts, Closed, Live, Offer, Refusal, backoff, closed, open_live, out_of_step, parse_live, refusal};
+use crate::trade::Site;
 use crate::{debug, settings, trade, trade_session, win};
 
-const LIVE: &str = "wss://www.pathofexile.com/api/trade2/live/poe2";
+/// The live search left www.pathofexile.com with the game's 1.0: that address still accepts the
+/// connection, then closes it.
+const SITE: Site = Site::Poe2;
+const LOGIN_NEEDED: &str = "Log in to pathofexile2.com first.";
+/// Read by src/hunter/state.ts.
+const LOGIN_REFUSED: &str = "pathofexile2.com refused the login: log in again.";
+const GAVE_UP: &str = "The trade site keeps closing the connection. Untick the item and tick it again to retry.";
+/// The account's limit, when the site doesn't say for how long: an hour, as players report.
+const LIMITED_FOR: u64 = 3600;
 const WINDOW: &str = "offer";
 /// Live searches at once (the site allows about twenty).
 const WATCHES_MAX: usize = 10;
@@ -45,6 +54,9 @@ static ALERTS: Mutex<Alerts> = Mutex::new(Alerts::new());
 static NOTE: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 static VISIBLE: AtomicBool = AtomicBool::new(false);
 static CHIME: &[u8] = include_bytes!("../sounds/offer.wav");
+
+/// When live searches were opened, the failed ones too.
+static OPENS: Mutex<VecDeque<Instant>> = Mutex::new(VecDeque::new());
 
 /// The running live searches, by watch id, each with what it searches.
 static TASKS: Mutex<Option<HashMap<String, (String, JoinHandle<()>)>>> = Mutex::new(None);
@@ -66,12 +78,18 @@ struct Status<'a> {
     /// "connecting", "watching", "paused" (game closed), "waiting" (site's limit), "retrying" or "stopped".
     state: &'a str,
     message: String,
+    /// What the site gave as a reason, as is.
+    detail: String,
 }
 
 fn status(app: &AppHandle, id: &str, state: &str, message: impl Into<String>) {
+    status_with(app, id, state, message, String::new());
+}
+
+fn status_with(app: &AppHandle, id: &str, state: &str, message: impl Into<String>, detail: String) {
     let message = message.into();
-    debug::line(format!("[hunter] {id}: {state} {message}"));
-    let _ = app.emit_to("main", "hunter-status", Status { id, state, message });
+    debug::line(format!("[hunter] {id}: {state} {message} {detail}"));
+    let _ = app.emit_to("main", "hunter-status", Status { id, state, message, detail });
 }
 
 /// Makes the running live searches those given: the others stop, the new ones start, and the ones
@@ -108,15 +126,22 @@ pub fn hunter_sync(app: AppHandle, league: String, watches: Vec<WatchQuery>) -> 
 enum End {
     Stop(String),
     Wait(u64),
-    Retry(String),
+    /// Why, and the site's own reason.
+    Retry(String, String),
+    Restarting,
     GameClosed,
+}
+
+fn retry(why: impl Into<String>) -> End {
+    End::Retry(why.into(), String::new())
 }
 
 fn ended(error: String) -> End {
     match refusal(&error) {
         Refusal::Wait(secs) => End::Wait(secs),
+        Refusal::Stop if error.contains("answered 401") => End::Stop(LOGIN_REFUSED.into()),
         Refusal::Stop => End::Stop(error),
-        Refusal::Retry => End::Retry(error),
+        Refusal::Retry => retry(error),
     }
 }
 
@@ -138,12 +163,18 @@ async fn run(app: AppHandle, league: String, watch: WatchQuery) {
                 status(&app, id, "waiting", secs.to_string());
                 tokio::time::sleep(Duration::from_secs(secs + 1)).await;
             }
-            End::Retry(error) => {
+            End::Restarting => {
+                status(&app, id, "retrying", "the trade site is restarting");
+                tokio::time::sleep(Duration::from_secs(30)).await;
+            }
+            End::Retry(why, detail) => {
+                // A connection that held was a good one: the count starts again.
                 if started.elapsed() > Duration::from_secs(120) {
                     failures = 0;
                 }
-                status(&app, id, "retrying", error);
-                tokio::time::sleep(backoff(failures)).await;
+                let Some(pause) = backoff(failures) else { return status_with(&app, id, "stopped", GAVE_UP, detail) };
+                status_with(&app, id, "retrying", why, detail);
+                tokio::time::sleep(pause).await;
                 failures += 1;
             }
         }
@@ -153,58 +184,80 @@ async fn run(app: AppHandle, league: String, watch: WatchQuery) {
 async fn connect_and_listen(app: &AppHandle, league: &str, watch: &WatchQuery) -> End {
     let id = &watch.id;
     status(app, id, "connecting", "");
-    let Some(session) = trade_session::get(app) else {
-        return End::Stop("No trade-site login: add it in Options → Price check.".into());
+    let Some(session) = trade_session::get(app, SITE) else {
+        return End::Stop(LOGIN_NEEDED.into());
     };
-    let search_id = match trade::trade_search(league.to_string(), watch.query.clone()).await {
+    let search_id = match trade::search(app, SITE, league, &watch.query).await {
         Ok(found) => found["id"].as_str().unwrap_or_default().to_string(),
         Err(e) => return ended(e),
     };
     if !crate::hunter_core::valid_id(&search_id) {
-        return End::Retry("the trade site gave no search".into());
+        return retry("the trade site gave no search");
     }
     let request = match live_request(league, &search_id, &session) {
         Ok(request) => request,
         Err(e) => return End::Stop(e),
     };
+    if let Err(secs) = open_live(&mut lock(&OPENS), Instant::now()) {
+        return End::Wait(secs);
+    }
     let mut socket = match tokio::time::timeout(Duration::from_secs(15), tokio_tungstenite::connect_async(request)).await {
-        Err(_) => return End::Retry("the trade site didn't answer".into()),
+        Err(_) => return retry("the trade site didn't answer"),
         Ok(Ok((socket, _))) => socket,
         Ok(Err(tungstenite::Error::Http(response))) => {
             let secs = response.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse().ok());
             return if response.status().as_u16() == 429 {
-                End::Wait(secs.unwrap_or(60))
+                End::Wait(secs.unwrap_or(LIMITED_FOR))
             } else {
                 ended(format!("the trade site answered {}", response.status()))
             };
         }
-        Ok(Err(e)) => return End::Retry(e.to_string()),
+        Ok(Err(e)) => return retry(e.to_string()),
     };
-    status(app, id, "watching", "");
+    // Watching once the site says so, or if it keeps the connection without a word.
+    let mut watching = false;
+    let settled = tokio::time::sleep(Duration::from_secs(10));
+    tokio::pin!(settled);
     let mut heard = Instant::now();
-    let mut ping = tokio::time::interval(PING_EVERY);
+    let mut ping = tokio::time::interval_at(tokio::time::Instant::now() + PING_EVERY, PING_EVERY);
     loop {
         tokio::select! {
+            _ = &mut settled, if !watching => {
+                watching = true;
+                status(app, id, "watching", "");
+            }
             _ = ping.tick() => {
                 if win::find_game_window().is_none() {
                     let _ = socket.close(None).await;
                     return End::GameClosed;
                 }
                 if heard.elapsed() > SILENCE_MAX || socket.send(Message::Ping(Default::default())).await.is_err() {
-                    return End::Retry("connection lost".into());
+                    return retry("connection lost");
                 }
             }
             message = socket.next() => {
                 heard = Instant::now();
                 match message {
                     Some(Ok(Message::Text(text))) => match parse_live(&text) {
-                        Live::Auth(false) => return End::Stop("the trade site refused the login: add it again in Options → Price check.".into()),
+                        Live::Auth(false) => return End::Stop(LOGIN_REFUSED.into()),
                         Live::New(ids) => fetch(app, id, &search_id, ids).await,
+                        Live::Auth(true) if !watching => {
+                            watching = true;
+                            status(app, id, "watching", "");
+                        }
                         Live::Auth(true) | Live::Other => {}
                     },
-                    Some(Ok(Message::Close(_))) | None => return End::Retry("connection closed by the trade site".into()),
+                    Some(Ok(Message::Close(frame))) => {
+                        let code = frame.as_ref().map(|f| u16::from(f.code));
+                        return match closed(code) {
+                            Closed::Limited => End::Wait(LIMITED_FOR),
+                            Closed::Restarting => End::Restarting,
+                            Closed::Other => End::Retry("connection closed by the trade site".into(), frame.map(|f| format!("{} {}", u16::from(f.code), f.reason).trim().chars().take(80).collect()).unwrap_or_default()),
+                        };
+                    }
+                    None => return retry("connection closed by the trade site"),
                     Some(Ok(_)) => {}
-                    Some(Err(e)) => return End::Retry(e.to_string()),
+                    Some(Err(e)) => return retry(e.to_string()),
                 }
             }
         }
@@ -212,12 +265,13 @@ async fn connect_and_listen(app: &AppHandle, league: &str, watch: &WatchQuery) -
 }
 
 fn live_request(league: &str, search_id: &str, session: &str) -> Result<tungstenite::handshake::client::Request, String> {
-    let mut request = format!("{LIVE}/{}/{search_id}", trade::urlencode(league)).into_client_request().map_err(|e| e.to_string())?;
+    let address = SITE.api(&format!("live/poe2/{}/{search_id}", trade::urlencode(league))).replacen("https", "wss", 1);
+    let mut request = address.into_client_request().map_err(|e| e.to_string())?;
     let mut cookie = HeaderValue::from_str(&format!("POESESSID={session}")).map_err(|_| "bad login".to_string())?;
     cookie.set_sensitive(true);
     let headers = request.headers_mut();
     headers.insert("Cookie", cookie);
-    headers.insert("Origin", HeaderValue::from_static("https://www.pathofexile.com"));
+    headers.insert("Origin", HeaderValue::from_static(SITE.home()));
     headers.insert("User-Agent", HeaderValue::from_static(crate::USER_AGENT));
     Ok(request)
 }
@@ -225,11 +279,11 @@ fn live_request(league: &str, search_id: &str, session: &str) -> Result<tungsten
 /// The listings just announced, sent to the main window, which knows the prices.
 async fn fetch(app: &AppHandle, id: &str, search_id: &str, ids: Vec<String>) {
     for chunk in ids.chunks(trade::FETCH_MAX) {
-        let mut answer = trade::fetch_listings(app, search_id, chunk).await;
+        let mut answer = trade::fetch_listings(app, SITE, search_id, chunk).await;
         // A short wait is worth it; past that, the item is likely gone.
         if let Err(Refusal::Wait(secs @ 0..=4)) = answer.as_ref().map_err(|e| refusal(e)) {
             tokio::time::sleep(Duration::from_secs(secs)).await;
-            answer = trade::fetch_listings(app, search_id, chunk).await;
+            answer = trade::fetch_listings(app, SITE, search_id, chunk).await;
         }
         match answer {
             Ok(listings) => {
@@ -365,9 +419,14 @@ pub fn buy(app: &AppHandle) {
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let result = trade::trade_travel(app.clone(), offer.token).await;
+        let result = trade::travel(&app, SITE, &offer.token).await;
         let _ = app.emit_to("main", "hunter-travel", json!({ "id": offer.id, "error": result.as_ref().err() }));
         if let Err(error) = result {
+            if error == trade::IN_DEMAND {
+                // Not sent again by itself: the offer comes back, for the user's second press.
+                lock(&ALERTS).again(Offer { detail: error, ..offer }, Instant::now());
+                return refresh(&app);
+            }
             *lock(&NOTE) = Some((error, Instant::now()));
             refresh(&app);
         }
@@ -386,7 +445,7 @@ mod tests {
     #[test]
     fn asks_the_live_search_of_the_league_with_the_login() {
         let request = live_request("Conquerors of Wraeclast", "AbC123", "0123456789abcdef").unwrap();
-        assert_eq!(request.uri().to_string(), "wss://www.pathofexile.com/api/trade2/live/poe2/Conquerors%20of%20Wraeclast/AbC123");
+        assert_eq!(request.uri().to_string(), "wss://pathofexile2.com/api/trade/live/poe2/Conquerors%20of%20Wraeclast/AbC123");
         assert_eq!(request.headers()["Cookie"], "POESESSID=0123456789abcdef");
         assert!(!format!("{:?}", request.headers()).contains("0123456789abcdef"));
     }

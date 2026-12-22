@@ -110,8 +110,9 @@ pub fn summary(app: &AppHandle) -> String {
             format!("Alternate shortcuts: {}", if set.is_empty() { "none".into() } else { set.join(", ") })
         },
         format!(
-            "Trade-site login (travel to hideout): {}",
-            if crate::trade_session::get(app).is_some() { "saved (value never shown)" } else { "none" }
+            "Trade-site login (values never shown): pathofexile2.com {}, www.pathofexile.com {}",
+            if crate::trade_session::get(app, crate::trade::Site::Poe2).is_some() { "saved" } else { "none" },
+            if crate::trade_session::get(app, crate::trade::Site::Old).is_some() { "saved" } else { "none" }
         ),
         format!(
             "Chat commands (against GGG's rules, opt-in): {}{}",

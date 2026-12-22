@@ -1,8 +1,9 @@
 //! Price labels drawn over the game, beside the lines a screen read found (the Runeshape
 //! tome's runes…): a transparent window the mouse goes through, hidden as soon as the
 //! player presses a key, clicks or scrolls (the page may have changed), after `SHOWN_FOR`, or when
-//! the game is no longer in front. The screen is never captured from here: one key press, one
-//! capture (lib.rs). Nothing is sent to the game.
+//! the game is no longer in front. The values of items on the ground (`keep`) don't go when the player
+//! moves: they become a list at the side of the screen, with the items' names. The screen is never
+//! captured from here: one key press, one capture (lib.rs). Nothing is sent to the game.
 
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
@@ -92,12 +93,18 @@ pub struct Label {
     /// The most expensive line of the list: drawn in the chosen colour.
     #[serde(default)]
     pub best: bool,
-    /// The icon of the currency the value is in, drawn before the text; `unit` in its place
-    /// ("div", "ex") when it can't be loaded.
+    /// The value, in one currency or two, drawn after the text.
+    #[serde(default)]
+    pub prices: Vec<Price>,
+}
+
+/// An amount and its currency: the icon, and `unit` in its place ("div", "ex") when it can't be loaded.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Price {
+    pub amount: String,
+    pub unit: String,
     #[serde(default)]
     pub icon: Option<String>,
-    #[serde(default)]
-    pub unit: Option<String>,
 }
 
 /// The screen area to read again, in screen pixels.
@@ -115,22 +122,40 @@ struct LabelsEvent {
     labels: Vec<Label>,
     /// The names read, to find them again.
     names: Vec<String>,
+    /// The page moved: the names and their values as a list at the side, not beside each item.
+    list: bool,
+}
+
+/// What is on screen, for its watcher.
+struct Shown {
+    session: u64,
+    since: Instant,
+    event: LabelsEvent,
+}
+static ON_SCREEN: Mutex<Option<Shown>> = Mutex::new(None);
+
+fn on_screen() -> std::sync::MutexGuard<'static, Option<Shown>> {
+    ON_SCREEN.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 fn hwnd(window: &WebviewWindow) -> Option<HWND> {
     window.hwnd().ok().map(|h| HWND(h.0 as _))
 }
 
-/// Shows the labels over the game window, the mouse going through them.
+/// Shows the labels over the game window, the mouse going through them. Shown again (a price found
+/// meanwhile), they stay `SHOWN_FOR` from then.
 #[tauri::command]
-pub fn show_labels(app: AppHandle, labels: Vec<Label>, names: Vec<String>, session: u64) -> Result<(), String> {
-    if !may_show(session_current(session), win::is_game_focused(), input_seen()) { return Err("expired screen read".into()); }
+pub fn show_labels(app: AppHandle, labels: Vec<Label>, names: Vec<String>, session: u64, keep: Option<bool>) -> Result<(), String> {
+    let (keep, touched) = (keep.unwrap_or(false), input_seen());
+    if !may_show(session_current(session), win::is_game_focused(), touched && !keep) { return Err("expired screen read".into()); }
     let window = app.get_webview_window(LABELS).ok_or("labels window missing")?;
     let game = win::game_client_rect().ok_or("no game window")?;
     window.set_size(PhysicalSize::new(game.width, game.height)).map_err(|e| e.to_string())?;
     window.set_position(PhysicalPosition::new(game.left, game.top)).map_err(|e| e.to_string())?;
     let relative = labels.into_iter().map(|l| Label { x: l.x - game.left, y: l.y - game.top, ..l }).collect();
-    let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: relative, names });
+    let event = LabelsEvent { labels: relative, names, list: touched };
+    let watched = on_screen().replace(Shown { session, since: Instant::now(), event: event.clone() }).is_some_and(|before| before.session == session);
+    let _ = app.emit_to(LABELS, "labels", event);
     let hwnd = hwnd(&window).ok_or("no labels window handle")?;
     // SAFETY: a live window handle of this app. Click-through (transparent to the mouse) and
     // never activated: the game keeps the focus and every click.
@@ -149,15 +174,30 @@ pub fn show_labels(app: AppHandle, labels: Vec<Label>, names: Vec<String>, sessi
         hide_labels(app);
         return Err("expired screen read".into());
     }
-    let since = Instant::now();
+    if watched {
+        return Ok(());
+    }
     std::thread::spawn(move || {
         while session_current(session) {
-            if must_hide(since.elapsed(), win::is_game_focused(), input_seen()) {
+            let input = input_seen();
+            // Not held while the window is told: showing takes it too.
+            let (age, moved) = match on_screen().as_mut().filter(|shown| shown.session == session) {
+                Some(shown) => {
+                    let moved = keep && input && !shown.event.list;
+                    shown.event.list |= moved;
+                    (shown.since.elapsed(), moved.then(|| shown.event.clone()))
+                }
+                None => return,
+            };
+            if must_hide(age, win::is_game_focused(), input && !keep) {
                 // Unless a new read began just now: it isn't cancelled.
                 if end_session(session) {
                     clear(&app);
                 }
                 return;
+            }
+            if let Some(event) = moved {
+                let _ = app.emit_to(LABELS, "labels", event);
             }
             std::thread::sleep(Duration::from_millis(15));
         }
@@ -180,6 +220,7 @@ fn end_session(session: u64) -> bool {
 /// Takes the labels off the screen.
 fn clear(app: &AppHandle) {
     let was_shown = SHOWN.swap(false, Ordering::SeqCst);
+    on_screen().take();
     let _ = app.emit("ocr-cancelled", ());
     if let Some(window) = app.get_webview_window(LABELS) {
         if let Some(hwnd) = hwnd(&window) {
@@ -189,7 +230,7 @@ fn clear(app: &AppHandle) {
         if was_shown {
             *CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
         }
-        let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: Vec::new(), names: Vec::new() });
+        let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: Vec::new(), names: Vec::new(), list: false });
         crate::debug::line("[labels] hidden");
     }
 }

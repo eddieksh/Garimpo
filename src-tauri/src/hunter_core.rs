@@ -42,9 +42,44 @@ pub fn valid_id(id: &str) -> bool {
     !id.is_empty() && !id.starts_with('.') && !id.contains("..") && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-/// Wait before connecting again after `failures` failures in a row.
-pub fn backoff(failures: u32) -> Duration {
-    Duration::from_secs([5, 15, 30, 60, 120, 300][failures.min(5) as usize])
+/// Wait before connecting again after `failures` failures in a row, or None to give up: the trade
+/// site's own page stops after five too.
+pub fn backoff(failures: u32) -> Option<Duration> {
+    [10, 30, 60, 120, 300].get(failures as usize).map(|&secs| Duration::from_secs(secs))
+}
+
+/// What the site means by closing a live search, as its own page reads it.
+#[derive(Debug, PartialEq)]
+pub enum Closed {
+    /// The account's limit.
+    Limited,
+    Restarting,
+    Other,
+}
+
+pub fn closed(code: Option<u16>) -> Closed {
+    match code {
+        Some(1013) => Closed::Limited,
+        Some(1012) => Closed::Restarting,
+        _ => Closed::Other,
+    }
+}
+
+/// Live searches opened in a day: the site is said to allow an account 50, failed ones and those of
+/// its own page included, so some are left to the user.
+const OPENS_MAX: usize = 40;
+const DAY: Duration = Duration::from_secs(24 * 3600);
+
+/// Counts one more, or says how many seconds until one may be opened.
+pub fn open_live(opens: &mut VecDeque<Instant>, now: Instant) -> Result<(), u64> {
+    while opens.front().is_some_and(|&at| now.duration_since(at) >= DAY) {
+        opens.pop_front();
+    }
+    if let Some(&oldest) = opens.front().filter(|_| opens.len() >= OPENS_MAX) {
+        return Err((DAY - now.duration_since(oldest)).as_secs() + 1);
+    }
+    opens.push_back(now);
+    Ok(())
 }
 
 /// What a refused request means for a watch.
@@ -136,6 +171,13 @@ impl Alerts {
         taken
     }
 
+    /// Back on screen, to be confirmed by another press.
+    pub fn again(&mut self, offer: Offer, now: Instant) {
+        if let Some(shown) = self.shown.replace((offer, now)) {
+            self.waiting.push_back(shown);
+        }
+    }
+
     pub fn dismiss(&mut self, now: Instant, ttl: Duration) {
         self.shown = None;
         self.next(now, ttl);
@@ -192,7 +234,31 @@ mod tests {
         assert_eq!(refusal("the trade site answered 400 Bad Request: Invalid query"), Refusal::Stop);
         assert_eq!(refusal("the trade site answered 502 Bad Gateway"), Refusal::Retry);
         assert_eq!(refusal("error sending request"), Refusal::Retry);
-        assert_eq!((backoff(0).as_secs(), backoff(99).as_secs()), (5, 300));
+        assert_eq!((backoff(0), backoff(5)), (Some(Duration::from_secs(10)), None));
+        assert_eq!((closed(Some(1013)), closed(Some(1012)), closed(None)), (Closed::Limited, Closed::Restarting, Closed::Other));
+    }
+
+    #[test]
+    fn never_opens_more_live_searches_than_the_site_allows_in_a_day() {
+        let (mut opens, start) = (VecDeque::new(), Instant::now());
+        for _ in 0..OPENS_MAX {
+            assert_eq!(open_live(&mut opens, start), Ok(()));
+        }
+        assert_eq!(open_live(&mut opens, start + Duration::from_secs(3600)), Err(23 * 3600 + 1));
+        assert_eq!(open_live(&mut opens, start + DAY), Ok(()));
+    }
+
+    #[test]
+    fn an_offer_to_confirm_comes_back_before_the_others() {
+        let (mut alerts, start) = (Alerts::new(), Instant::now());
+        alerts.push(offer("a"), start);
+        alerts.push(offer("b"), start);
+        let taken = alerts.take(start + ms(400), TTL).unwrap();
+        assert_eq!(alerts.shown().unwrap().id, "b");
+        alerts.again(taken, start + ms(900));
+        assert_eq!((alerts.shown().unwrap().id.as_str(), alerts.waiting()), ("a", 1));
+        assert!(alerts.take(start + ms(1000), TTL).is_none());
+        assert_eq!(alerts.take(start + ms(1300), TTL).unwrap().id, "a");
     }
 
     #[test]

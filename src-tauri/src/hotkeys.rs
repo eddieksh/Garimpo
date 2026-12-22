@@ -440,11 +440,8 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
         if info.flags.0 & LLKHF_INJECTED.0 == 0 {
             RELEASED_BY_COPY[(either_side(info.vkCode) & 0xFF) as usize].store(false, Ordering::SeqCst);
             SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].store(false, Ordering::SeqCst);
-            if info.vkCode == names_key::NAMES_KEY
-                && NAMES.lock().unwrap_or_else(|e| e.into_inner()).up(Instant::now())
-                && let Some(app) = HOOK_APP.get().cloned()
-            {
-                std::thread::spawn(move || crate::on_names_gone(&app));
+            if info.vkCode == names_key::NAMES_KEY {
+                NAMES.lock().unwrap_or_else(|e| e.into_inner()).up();
             }
         }
     }
