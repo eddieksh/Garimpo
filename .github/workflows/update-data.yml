@@ -1,11 +1,10 @@
-# Refreshes the mod data every day (RePoE PoE2, poe2db, public trade API static data).
+# Refreshes the mod data (RePoE PoE2, poe2db, public trade API static data).
 # Installed copies of LazyPoe2 download src/data/mod-data.json from this branch once a day,
 # so a game patch doesn't need a new release.
 name: Update mod data
 
 on:
-  schedule:
-    - cron: "17 6 * * *"
+  # No daily run in this fork: the app downloads its data from the original project (src/mod-data.ts).
   workflow_dispatch:
 
 permissions:
