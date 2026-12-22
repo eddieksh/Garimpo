@@ -15,7 +15,7 @@ Telas geradas pela interface real com um backend simulado e preços do poe.ninja
 - **Valor no chão** (**Alt**, a tecla do jogo que mostra os nomes): ícone da moeda e valor ao lado de moedas, únicos e bases excepcionais, com o menor preço de compra imediata do site de trocas. Lê a tela uma vez por aperto, como pedem as regras da GGG; o jogo precisa estar em inglês, e itens raros e mágicos não têm preço de mercado.
 - **Lucro de craft**: custo da base e dos materiais, preço de venda, lucro e margem, com histórico.
 - **Item** (**Alt + V**): tiers dos modificadores, o que cada moeda ainda pode adicionar, pontuação do item e regras por build.
-- **Preço** (**Alt + F**): busca editável no site de trocas, dentro do overlay.
+- **Preço** (**Alt + F**): busca editável no site de trocas, dentro do overlay, com o preço de mercado e a tendência dos únicos, filtros de data do anúncio, qualidade, encaixes e afixos livres, e aviso de preços que parecem isca.
 - Craft avançado simulado, verificação de mapas, riqueza, bloco de notas e notas na tela.
 
 ![Mercado, com um item acompanhado](docs/garimpo-mercado.png)
@@ -52,4 +52,4 @@ Para publicar uma versão, veja [RELEASE.md](RELEASE.md).
 
 [GPL-3.0](LICENSE). O Garimpo é baseado no [LazyPoe2](https://github.com/andyanthoine/LazyPoe2), de Andy Anthoine e colaboradores; o histórico das versões dele está no [CHANGELOG](CHANGELOG.md).
 
-Dados dos modificadores: [RePoE PoE2](https://repoe-fork.github.io/poe2/) e [poe2db](https://poe2db.tw/). Textos em francês e a ideia do overlay de preços: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) ([licença](docs/EE2-LICENSE.txt)). Preços: [poe.ninja](https://poe.ninja/). A leitura da aba de moedas vem do [Exiled-Exchange-2-stashvalue](https://github.com/greesyB/Exiled-Exchange-2-stashvalue) ([detalhes](src/wealth/README.md)). Ícones [Lucide](https://lucide.dev) (ISC, com partes do Feather em MIT, ver [licença](public/lucide-LICENSE.txt)). Fonte dos títulos: Bricolage Grotesque ([OFL](public/bricolage-OFL.txt)).
+Dados dos modificadores: [RePoE PoE2](https://repoe-fork.github.io/poe2/) e [poe2db](https://poe2db.tw/). Textos em francês, a ideia do overlay de preços e as ideias dos filtros da verificação de preço: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) ([licença](docs/EE2-LICENSE.txt)). Preços: [poe.ninja](https://poe.ninja/). A leitura da aba de moedas vem do [Exiled-Exchange-2-stashvalue](https://github.com/greesyB/Exiled-Exchange-2-stashvalue) ([detalhes](src/wealth/README.md)). Ícones [Lucide](https://lucide.dev) (ISC, com partes do Feather em MIT, ver [licença](public/lucide-LICENSE.txt)). Fonte dos títulos: Bricolage Grotesque ([OFL](public/bricolage-OFL.txt)).

@@ -3,6 +3,7 @@
 ## 0.5.0
 
 - Items on the ground: pressing Alt, the game's key that shows their names, puts the icon of a currency and a value beside currency, uniques (unidentified ones too, by their base and colour) and exceptional bases. Uniques and exceptional bases get the lowest Instant Buyout price of the trade site. The screen is read once per press, as GGG's rules ask; the screen read shortcut does the same.
+- Price check, with ideas from Exiled Exchange 2: a unique's market price and its last 7 days; which unique an unidentified item is; filters for sale type, listing age, quality, rune sockets, free prefixes and suffixes; Mirrored and Sanctified items left out; one line per seller and price; a warning when most prices are in odd currencies.
 - The Runeshape tome's prices show the same way, in Divine or Exalted Orbs, whichever suits the value.
 - Log in with Path of Exile: the official site opens in a window of its own and Garimpo takes the session from it. Pasting the POESESSID still works.
 

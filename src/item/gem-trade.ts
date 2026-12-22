@@ -9,5 +9,7 @@ export function gemQuery(item:ParsedItem,status:string="securable"):object{
  }},sort:{price:"asc"}};
 }
 export function canPriceCheck(item:ParsedItem):boolean{
- return !item.unidentified && (!!item.gem || ["Normal","Magic","Rare","Unique"].includes(item.rarity));
+ // An unidentified unique is searched as one of the uniques its base can be; other items have nothing to search yet.
+ if(item.unidentified)return item.rarity==="Unique";
+ return !!item.gem || ["Normal","Magic","Rare","Unique"].includes(item.rarity);
 }

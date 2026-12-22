@@ -23,12 +23,14 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
   {
     version: "0.5.0",
     kind: "features",
-    title: { en: "The value of the items on the ground", pt: "O valor dos itens no chão" },
+    title: { en: "The value of the items on the ground, and a fuller price check", pt: "O valor dos itens no chão e uma verificação de preço mais completa" },
     sections: [
       {
         items: [
           { en: "Press Alt, the game's own key that shows the items' names: each one with a market price gets the currency's icon and its value beside it. The screen is read once per press; you can turn this off in Options → Experimental.", pt: "Aperte Alt, a própria tecla do jogo que mostra os nomes dos itens: cada um que tem preço de mercado ganha ao lado o ícone da moeda e o valor. A tela é lida uma vez por aperto; dá para desligar em Opções → Experimental." },
           { en: "It knows currency, uniques, even unidentified, and exceptional bases, and searches the lowest price asked on the trade site. Rare and magic items have no market price.", pt: "Reconhece moedas, únicos, até não identificados, e bases excepcionais, e busca o menor preço pedido no site de trocas. Itens raros e mágicos não têm preço de mercado." },
+          { en: "Price check (Alt + F): the market price of a unique with its last 7 days, the choice of which unique an unidentified item is, and filters for sale type, listing age, quality, rune sockets and free prefixes or suffixes.", pt: "Verificação de preço (Alt + F): preço de mercado do único com os últimos 7 dias, escolha de qual único um item não identificado é, e filtros de tipo de venda, data do anúncio, qualidade, encaixes de runa e prefixos ou sufixos livres." },
+          { en: "Several listings of one seller at the same price show as one line, and a warning shows when most prices look like bait.", pt: "Vários anúncios do mesmo vendedor pelo mesmo preço viram uma linha só, e um aviso aparece quando a maioria dos preços parece isca." },
           { en: "Log in on the official site from the options: the POESESSID no longer has to be copied by hand.", pt: "Entre pelo site oficial nas opções: não é mais preciso copiar o POESESSID à mão." },
         ],
       },

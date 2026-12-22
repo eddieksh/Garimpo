@@ -13,6 +13,8 @@ export class ViewNode {
   addEventListener(name: string, listener: Listener) { this.listeners[name] = listener; }
   setAttribute() {}
   getRootNode() { return {}; }
+  /** A select's options, for its v-model. */
+  get options(): ViewNode[] { return this.all("option"); }
   get text(): string { return this.own + this.children.map((c) => c.text).join(""); }
   hasClass(cls: string) { return String(this.props.class ?? "").split(" ").includes(cls); }
   /** Every node under it with this tag, and this class if given. */

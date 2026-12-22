@@ -118,6 +118,11 @@ const dragging = ref(false);
 const currencyBar = ref(false);
 /** The price check is shown instead of the mods (Alt + F, or the magnifier). */
 const tradeMode = ref(false);
+// The price check of a unique shows its market price: asked for again once an hour at most.
+watch([tradeMode, item], ([on, now]) => {
+  const p = settings.value?.prices;
+  if (on && now?.rarity === "Unique" && p?.enabled) refreshUniques(p);
+});
 /** Advanced Crafting shown, with an item or without one (its shortcut, the hammer, or the price check's button). */
 const craftView = ref(false);
 /** Advanced Trading shown, with an item or without one (its shortcut, or the price check's button). */

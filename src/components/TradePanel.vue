@@ -36,6 +36,12 @@ import {
 } from "../item/trade";
 import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
+import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, withFilters, type PriceFilters } from "../item/price-check";
+import { FEW_LISTINGS, uniqueOf, type Unique } from "../market/unique-prices";
+import { uniques } from "../market/uniques";
+import { percent, shortPrice, sparkline, tone } from "../market/rows";
+import { formatPrice, prices } from "../prices";
+import type { SaleType } from "../settings";
 import { currencyName, errorText } from "../item/listing";
 
 const props = defineProps<{
@@ -86,6 +92,52 @@ function setLevelLimit(text: string) {
   if (Number.isFinite(n) && n >= 1) levelLimit.value = Math.min(n, 100);
   maxRequiredLevel.value = true;
 }
+/** Which listings (Instant Buyout…): the options' at first, changed here for this item only. */
+const saleType = ref<SaleType>(opts.value.saleType);
+/** The filters under the rows, beside the item's own. */
+const filters = ref<PriceFilters>(noFilters());
+type Limit = "minQuality" | "minSockets" | "freePrefixes" | "freeSuffixes";
+/** The number filters this item can use, each with the item's own value to start from. */
+const limits = computed<{ id: Limit; label: string; own: number }[]>(() => {
+  if (props.item.gem) return [];
+  const free = freeAffixes(props.item);
+  return [
+    { id: "minQuality" as const, label: "Quality at least", own: props.item.quality ?? 0 },
+    { id: "minSockets" as const, label: "Rune sockets at least", own: props.item.augmentSockets ?? 0 },
+    { id: "freePrefixes" as const, label: "Free prefixes at least", own: free.prefixes },
+    { id: "freeSuffixes" as const, label: "Free suffixes at least", own: free.suffixes },
+  ].filter((l) => l.own > 0);
+});
+function setLimit(id: Limit, own: number, raw: string) {
+  const n = Math.round(Number(raw));
+  filters.value[id] = Number.isFinite(n) && n >= 1 ? n : own;
+}
+const stateLabel = computed(() => {
+  const i = props.item;
+  if (i.corrupted) return "Only Corrupted items, as this one";
+  // Mirrored and Sanctified items are left out of the search for ordinary items only (withFilters).
+  return i.gem || i.rarity === "Unique" || i.mirrored || i.sanctified ? "No Corrupted item" : "No Corrupted, Mirrored nor Sanctified item";
+});
+
+/** An unidentified unique: those its base can be, and the one searched. */
+const possible = computed(() => possibleUniques(props.item, found.value.base, uniques.snapshot, props.league));
+const chosen = ref("");
+/** The item as searched: named, once its unique is chosen. */
+const searched = computed(() => (chosen.value ? { ...props.item, name: chosen.value } : props.item));
+/** Which unique it is isn't known yet: the cheapest of all of them would tell nothing. */
+const unchosen = computed(() => !chosen.value && possible.value.length > 1);
+function choose(name: string) {
+  chosen.value = name;
+  searchPrices();
+}
+const inUnits = (u: Unique) => {
+  const { divine, exalted } = prices.snapshot?.units ?? {};
+  return shortPrice(u.exalted, divine && exalted ? divine / exalted : undefined, formatPrice);
+};
+/** The market's price of this unique (poe.ninja), beside what the trade site lists now. */
+const market = computed(() =>
+  found.value.unique && searched.value.name && uniques.snapshot?.league === props.league ? uniqueOf(uniques.snapshot, searched.value.name, found.value.base) : undefined);
+
 /** The rarity searched: as the options say at first ("any": every rarity but unique). */
 const rarity = ref<SearchRarity>(startRarity(props.item, opts.value.rarityFilter));
 const preset = ref<Preset>("similar");
@@ -105,6 +157,9 @@ watch(
     itemLevelInput.value = String(props.item.itemLevel ?? "");
     rarity.value = startRarity(props.item, opts.value.rarityFilter);
     levelLimit.value = props.item.requiredLevel ?? 1;
+    saleType.value = opts.value.saleType;
+    filters.value = noFilters();
+    chosen.value = possible.value.length === 1 ? possible.value[0].name : "";
     apply("similar");
   },
   { immediate: true },
@@ -191,7 +246,7 @@ function tickAll(on: boolean) {
 }
 
 const checkedCount = computed(() => found.value.rows.filter((r) => picks.value[r.key]?.checked).length);
-const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === opts.value.saleType)?.label ?? ""));
+const saleLabel = computed(() => t(SALE_TYPES.find((s) => s.id === saleType.value)?.label ?? ""));
 const priceCurrency=ref("");
 const excludedCurrencies=ref<string[]>([]);
 /** The list of currencies to hide, unfolded. */
@@ -203,7 +258,7 @@ function toggleExclusions() {
 const exclusionChoices=["chance","regal","alch","aug","transmute","vaal","chaos","exalted","divine"];
 
 const currentQuery = () =>
-  withPriceCurrency(tradeQuery(found.value, picks.value, { ...opts.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, props.item),priceCurrency.value);
+  withPriceCurrency(withFilters(tradeQuery(found.value, picks.value, { ...opts.value, saleType: saleType.value, sameBase: sameBase.value, rarity: rarity.value, minItemLevel: minimumItemLevel.value, maxRequiredLevel: maxRequiredLevel.value ? levelLimit.value : undefined }, searched.value), filters.value, props.item), priceCurrency.value);
 
 defineExpose({ search });
 /** An item whose base and kind are unknown, or no league yet: says so, and no search is sent. */
@@ -228,6 +283,15 @@ const loading = ref(false);
 const priceError = ref("");
 /** The ticks changed since the prices were searched. */
 const stale = computed(() => !!results.value && (results.value.query !== JSON.stringify(currentQuery()) || JSON.stringify(results.value.exclusions)!==JSON.stringify(excludedCurrencies.value)));
+
+/** One line per seller and price, as many as the options ask for. */
+const shown = computed(() => bySeller(results.value?.listings ?? []).slice(0, opts.value.listings === 20 ? 20 : 10));
+const priceFixed = computed(() => !results.value?.currency && looksPriceFixed(shown.value));
+/** The same search, for prices in Exalted or Divine Orbs only. */
+function usualCurrencies() {
+  priceCurrency.value = "exalted_divine";
+  searchPrices();
+}
 
 /** The currency choices changed since then: the line under them says what to press. */
 const currencyStale = computed(() => !!results.value && (results.value.currency !== priceCurrency.value || results.value.exclusions.join() !== excludedCurrencies.value.join()));
@@ -275,8 +339,7 @@ async function searchPrices() {
     // The listings chosen in the options: 10 a request.
     const wanted = opts.value.listings === 20 ? 20 : 10;
     // Own/excluded listings may take room; reuse the existing three-batch ceiling.
-    await fetchBoundedBatches(()=>results.value===res && res.listings.length<wanted && res.fetched<res.ids.length && !priceError.value,fetchMore);
-    if (results.value === res) res.listings.splice(wanted);
+    await fetchBoundedBatches(()=>results.value===res && bySeller(res.listings).length<wanted && res.fetched<res.ids.length && !priceError.value,fetchMore);
     },
     { loading: (value) => { loading.value = value; }, error: (error) => { priceError.value = error ? errorText(error) : ""; } },
   );
@@ -288,19 +351,37 @@ watch([found, () => props.league], () => {
   runSearch.invalidate();
   loading.value = false;
   results.value = null;
-  searchPrices();
+  if (!unchosen.value) searchPrices();
 }, { immediate: true });
+// The uniques' prices came after the item: the only one possible is chosen by itself.
+watch(possible, (now) => {
+  if (!chosen.value && now.length === 1) choose(now[0].name);
+  nextTick(() => emit("layout"));
+});
 
 </script>
 
 <template>
   <section class="trade">
     <header class="head item-head">
-      <h2>{{ item.name ?? item.baseLabel ?? item.baseType }}</h2>
+      <h2>{{ searched.name ?? item.baseLabel ?? item.baseType }}</h2>
       <p class="meta">{{ t("Price check") }} · <template v-if="league">{{ league }} · </template>{{ saleLabel }}</p>
     </header>
     <p v-if="ownScore" class="own-score" :style="{ color: ownScore.verdict?.color ?? '#9db0b0' }">
       <b>{{ t("Gear score") }} {{ ownScore.total }}</b><template v-if="ownScore.verdict"> · {{ t(ownScore.verdict.label) }}</template>
+    </p>
+
+    <section v-if="possible.length" class="possible">
+      <p>{{ t("Unidentified: which unique is it?") }}</p>
+      <button v-for="u in possible" :key="u.name" type="button" :class="{ active: chosen === u.name }" @click="choose(u.name)">
+        {{ u.name }} <b>{{ inUnits(u) }}</b>
+      </button>
+    </section>
+    <p v-if="market" class="market">
+      <span>{{ t("Market price") }}</span> <b>≈ {{ inUnits(market) }}</b>
+      <svg v-if="sparkline(market.days)" :class="tone(market.change)" viewBox="0 0 60 20" width="60" height="20" aria-hidden="true"><path :d="sparkline(market.days)" /></svg>
+      <span :class="tone(market.change)" :title="t('Last 7 days')">{{ percent(market.change) }}</span>
+      <span class="few" :class="{ warn: market.listings < FEW_LISTINGS }">{{ t("{n} on sale", { n: market.listings }) }}</span>
     </p>
 
     <p class="craft-row">
@@ -416,6 +497,31 @@ watch([found, () => props.league], () => {
 
     <p v-if="found.unknown.length" class="unknown">{{ t("Not on the trade site:") }} {{ found.unknown.join(" · ") }}</p>
 
+    <section class="payment more-filters">
+      <div class="payment-row">
+        <label class="check">
+          {{ t("Sale type") }}
+          <select v-model="saleType" class="rarity" @change="searchPrices">
+            <option v-for="s in SALE_TYPES" :key="s.id" :value="s.id">{{ t(s.label) }}</option>
+          </select>
+        </label>
+        <label class="check">
+          {{ t("Listed within") }}
+          <select v-model="filters.listed" class="rarity" @change="searchPrices">
+            <option v-for="l in LISTED" :key="l.id" :value="l.id">{{ t(l.label) }}</option>
+          </select>
+        </label>
+      </div>
+      <label class="check"><input v-model="filters.sameState" type="checkbox" /> {{ t(stateLabel) }}</label>
+      <div v-if="limits.length" class="payment-row">
+        <label v-for="l in limits" :key="l.id" class="check">
+          <input type="checkbox" :checked="filters[l.id] !== undefined" @change="filters[l.id] = filters[l.id] === undefined ? l.own : undefined" />
+          {{ t(l.label) }}
+          <input class="level" type="number" min="1" :value="filters[l.id] ?? l.own" :aria-label="t(l.label)" @change="setLimit(l.id, l.own, ($event.target as HTMLInputElement).value)" @click.stop />
+        </label>
+      </div>
+    </section>
+
     <!-- Always in sight: the currency asked for; the less used exclusions behind their button. -->
     <section class="payment">
       <div class="payment-row">
@@ -453,12 +559,17 @@ watch([found, () => props.league], () => {
         <p class="total">
           {{ t("{n} results", { n: results.total.toLocaleString() }) }}
           <span v-if="results.unpriced"> · {{ t("{n} fetched listings had no usable price and were omitted.", { n: results.unpriced }) }}</span>
-          <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: results.listings.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
+          <span v-if="results.exclusions.length"> · {{ t("{shown} shown · {hidden} currency-excluded · {fetched} IDs fetched. Filtered market total unavailable; bounded results may be partial.", { shown: shown.length, hidden: results.currencyHidden, fetched: results.fetched }) }}</span>
           <span v-if="stale" class="stale">· {{ t("ticks changed: search again") }}</span>
         </p>
+        <p v-if="priceFixed" class="fixed">
+          {{ t("Most of these prices are in odd currencies: they may be bait, not the real price.") }}
+          <button type="button" @click="usualCurrencies">{{ t("Exalted or Divine only") }}</button>
+        </p>
         <TradeListings
-          v-if="results.listings.length"
-          :listings="results.listings"
+          v-if="shown.length"
+          :listings="shown"
+          :show-level="useItemLevel"
           :league="league"
           :query="currentQuery"
           :rules="rules"
@@ -552,5 +663,23 @@ watch([found, () => props.league], () => {
 .prices .stale { color: #f2b84b; }
 .prices .error { margin: 0; color: #ff8a7a; font-size: 0.85em; }
 .prices .more { margin-top: 0.3rem; color: #c0cdca; padding: 0.1rem 0.6rem; }
+.market { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin: 0.1rem 0 0.2rem; color: #9db0b0; font-size: 0.9em; }
+.market b { color: #eaf0ea; }
+.market svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.market .good { color: #6fd08c; }
+.market .bad { color: #ff8a7a; }
+.market .few { font-size: 0.9em; }
+.market .few.warn, .fixed { color: #f2b84b; }
+.possible p { margin: 0 0 0.25rem; color: #c0cdca; font-size: 0.9em; }
+.possible { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.possible p { flex-basis: 100%; }
+.possible button, .fixed button {
+  background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; font-size: 0.85em;
+}
+.possible button b { color: #ffcf70; }
+.possible button.active { border-color: #6fd08c; color: #6fd08c; }
+.possible button:hover, .possible button:focus-visible, .fixed button:hover, .fixed button:focus-visible { border-color: #f2b84b; }
+.fixed { margin: 0 0 0.3rem; font-size: 0.85em; line-height: 1.4; }
+.more-filters .check { margin-top: 0.15rem; }
 .own-score { margin: 0.2rem 0 0.3rem; font-size: 0.95em; }
 </style>

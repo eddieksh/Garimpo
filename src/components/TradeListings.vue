@@ -13,7 +13,10 @@ import { sellerQuery, type Listing } from "../item/trade-listing";
 import { tradeUrl } from "../item/trade";
 
 const props = defineProps<{
-  listings: Listing[];
+  /** `times`: that many of the same seller, at that price. */
+  listings: (Listing & { times?: number })[];
+  /** Each item's level in the table. */
+  showLevel?: boolean;
   league: string;
   /** The search as it is now, to open one seller's listings on the trade site. */
   query: () => object;
@@ -92,9 +95,11 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
         <template v-if="l.amount === undefined">{{ t("No price") }}</template>
           <template v-else><img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}</template>
       </td>
+      <td v-if="showLevel" class="age">{{ l.ilvl ? t("ilvl {n}", { n: l.ilvl }) : "" }}</td>
       <td class="age">{{ age(l.indexed) }}</td>
       <td class="seller" :title="l.seller">
         <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
+        <span v-if="(l.times ?? 1) > 1" class="times" :title="t('Listed {n} times by this seller at this price', { n: l.times! })">×{{ l.times }}</span>
       </td>
       <td class="go">
         <button
@@ -125,7 +130,7 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
       </td>
     </tr>
     <tr v-if="opened[l.id] && l.item" class="item">
-      <td :colspan="showScores ? 6 : 5">
+      <td :colspan="5 + (showScores ? 1 : 0) + (showLevel ? 1 : 0)">
         <div class="listed">
           <p class="title">
             <span v-if="l.item.name">{{ l.item.name }} · </span>{{ l.item.base }}
@@ -158,6 +163,7 @@ td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #1b2c30; color: #c0cdca;
 .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }
 .age { color: #84989a; white-space: nowrap; }
 .seller { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9db0b0; }
+.times { color: #f2b84b; }
 .instant { margin-right: 0.2rem; }
 .go { width: 5rem; text-align: right; white-space: nowrap; }
 .go button { vertical-align: middle; line-height: 1; }
