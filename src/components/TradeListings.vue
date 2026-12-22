@@ -15,6 +15,8 @@ import { tradeUrl } from "../item/trade";
 const props = defineProps<{
   /** `times`: that many of the same seller, at that price. */
   listings: (Listing & { times?: number })[];
+  /** Column titles (the price check). */
+  titled?: boolean;
   /** Each item's level in the table. */
   showLevel?: boolean;
   league: string;
@@ -87,6 +89,16 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
 
 <template>
   <table class="listings">
+    <thead v-if="titled">
+      <tr>
+        <th v-if="showScores"></th>
+        <th colspan="2" class="price">{{ t("Price") }}</th>
+        <th v-if="showLevel">{{ t("Level") }}</th>
+        <th>{{ t("Listed") }}</th>
+        <th>{{ t("Seller") }}</th>
+        <th></th>
+      </tr>
+    </thead>
     <template v-for="l in listings" :key="l.id">
     <tr :class="{ open: opened[l.id], ...scoreClass(l) }" :style="scoreStyle(l)">
       <td v-if="showScores" class="score" :title="verdictOf(l) ? `${t(verdictOf(l)!.label)} · ${t('Gear score of this listing, by your item check points')}` : t('Gear score of this listing, by your item check points')">{{ scoreOf(l) ?? "–" }}</td>
@@ -95,7 +107,7 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
         <template v-if="l.amount === undefined">{{ t("No price") }}</template>
           <template v-else><img v-if="currencyIcon(l.currency)" :src="currencyIcon(l.currency)" alt="" />{{ currencyName(l.currency) }}</template>
       </td>
-      <td v-if="showLevel" class="age">{{ l.ilvl ? t("ilvl {n}", { n: l.ilvl }) : "" }}</td>
+      <td v-if="showLevel" class="age">{{ l.ilvl ? (titled ? l.ilvl : t("ilvl {n}", { n: l.ilvl })) : "" }}</td>
       <td class="age">{{ age(l.indexed) }}</td>
       <td class="seller" :title="l.seller">
         <span v-if="l.instant" class="instant" :title="t('Instant Buyout')">⚡</span>{{ l.seller }}
@@ -158,6 +170,8 @@ const openListing = (l: Listing) => openUrl(tradeUrl(sellerQuery(props.query(), 
 <style scoped>
 .listings { width: 100%; border-collapse: collapse; font-size: 0.85em; }
 td { padding: 0.12rem 0.25rem; border-bottom: 1px solid #1b2c30; color: #c0cdca; }
+th { padding: 0.1rem 0.25rem; color: #84989a; font-weight: 600; font-size: 0.9em; text-align: left; border-bottom: 1px solid #2b3d42; }
+th.price { padding-left: 1.4rem; }
 .amount { text-align: right; color: #eaf0ea; font-weight: 600; width: 3.5rem; }
 .currency { white-space: nowrap; }
 .currency img { width: 1.4em; height: 1.4em; vertical-align: middle; margin-right: 0.25rem; }

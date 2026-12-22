@@ -5,7 +5,7 @@ import type { ModData } from "./possible-mods";
 import { parseItem, isDesecrated } from "./parser";
 import { resolveFrench } from "./french";
 import { readItem } from "../mod-data";
-import { tradeRows, tradeSearch } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows } from "./trade";
 const data = bundled as unknown as ModData;
 it("reads the exact Spanish advanced clipboard and generates canonical trade filters", () => {
   const item = resolveFrench(parseItem(raw)!, data);
@@ -41,7 +41,11 @@ it("reads the exact Spanish advanced clipboard and generates canonical trade fil
     expect(found.rows.find(r => r.key === key)).toMatchObject({ target: { kind: "stat", id }, value, ...(range ? { range } : {}) });
   }
   expect(found.unknown).toEqual([]);
-  const result = tradeSearch(item, data, { startTicks: "all", sameBase: true });
+  // Every row ticked by hand, those already counted in the DPS too.
+  const options = { ...DEFAULT_TRADE_OPTIONS, sameBase: true, minPercent: 100 };
+  const picks = presetPicks(found, "similar", options);
+  for (const r of found.rows) picks[r.key] = { ...picks[r.key], checked: true };
+  const result = { query: tradeQuery(found, picks, options, item) };
   expect(JSON.stringify(result.query)).toContain("Ritual Dagger");
   const query = result.query as { query: { stats: { filters: { id: string; value: { min?: number } }[] }[] } };
   for (const [,id,value] of expected) {

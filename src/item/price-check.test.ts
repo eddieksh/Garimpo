@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import gloves from "./fixtures/rare-gloves.txt?raw";
 import official from "./fixtures/trade-filters-official.json";
 import { parseItem } from "./parser";
-import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, withFilters } from "./price-check";
+import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, priceRange, withFilters } from "./price-check";
 import { canPriceCheck } from "./gem-trade";
 import { modData } from "../mod-data";
 import { tradeSearch } from "./trade";
@@ -33,7 +33,7 @@ it("adds each filter to the search and keeps its own", () => {
   const before = JSON.stringify(source);
   const made = withFilters(source, { listed: "3days", sameState: true, minQuality: 20, minSockets: 2, freePrefixes: 1, freeSuffixes: 2 }, full) as any;
   const f = made.query.filters;
-  expect(f.trade_filters.filters).toEqual({ indexed: { option: "3days" } });
+  expect(f.trade_filters.filters).toEqual({ collapse: { option: "true" }, indexed: { option: "3days" } });
   expect(f.misc_filters.filters).toEqual({ corrupted: { option: "false" }, mirrored: { option: "false" }, sanctified: { option: "false" } });
   expect(f.type_filters.filters.quality).toEqual({ min: 20 });
   expect(f.type_filters.filters.category).toEqual(source.query.filters.type_filters.filters.category);
@@ -62,6 +62,19 @@ it("an unidentified unique: every unique of its base in this league, dearest fir
   expect(possibleUniques({ ...belt, unidentified: false, name: "Headhunter" }, "Heavy Belt", snapshot, "L")).toEqual([]);
   const named = tradeSearch({ ...belt, name: "Headhunter" }, modData).query as any;
   expect([named.query.name, named.query.type]).toEqual(["Headhunter", "Heavy Belt"]);
+});
+
+it("a Corrupted item: any state at first, only Corrupted ones when asked", () => {
+  const item = { ...full, corrupted: true };
+  const state = (sameState?: boolean) => (withFilters(query(item), { ...noFilters(), sameState }, item) as any).query.filters.misc_filters?.filters.corrupted;
+  expect([state(), state(true)]).toEqual([undefined, { option: "true" }]);
+});
+
+it("the cheapest price and the middle of the ten cheapest, in Exalted, whatever the currency", () => {
+  const units = { exalted: 2, divine: 400, chaos: 10 };
+  const range = priceRange([listing("a", 1), listing("b", 50, "exalted"), listing("c", 40, "exalted"), listing("d", 20, "chaos"), listing("e", 9, "aug")], units);
+  expect(range).toEqual({ low: 40, typical: 75, of: 4 });
+  expect(priceRange([listing("a", 1), listing("b", 2)], units)).toBeUndefined();
 });
 
 it("one line per seller and price", () => {

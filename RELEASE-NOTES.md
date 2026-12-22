@@ -1,5 +1,6 @@
-**Garimpo 0.5.3**
+**Garimpo 0.5.4**
 
+- Verificação de preço (Alt + F) refeita no modelo do Exiled Exchange 2: busca só o que faz o preço, mostra o menor preço e o preço típico, e tem uma aba para a base de craft.
 - Valor dos itens no chão em Exalted e Chaos, sem arredondar, ou em Divine a partir de dois. Os valores continuam em uma lista à direita quando você anda ou clica.
 - O Caçador volta a vigiar: a busca ao vivo mudou para pathofexile2.com. Entre lá uma vez, pela página do Caçador.
 - O Caçador diz se está vigiando e, quando não está, o que falta.

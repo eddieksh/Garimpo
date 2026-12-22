@@ -838,7 +838,7 @@ async function searchTrade() {
       :item="item"
       :options="settings?.trade"
       :league="league"
-      :rules="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
+      :rules="settings?.itemCheck?.tradeVerdicts && settings.itemCheck.showScore && !scoreSkipped(item, settings.itemCheck.tradeSkip) ? profileRules(settings) : undefined"
       :grade-rules="profileRules(settings)"
       :own-levels="settings?.itemCheck?.showScore && !scoreSkipped(item, settings.itemCheck.scoreSkip) ? settings?.itemCheck?.levels : undefined"
       @frame="(c) => frame.set(TRADE_FRAME, c)"

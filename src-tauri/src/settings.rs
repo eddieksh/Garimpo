@@ -555,7 +555,7 @@ impl Default for ItemCheck {
                 level(Some(300.0), Some(420.0), "Good gear", "#f0a65a", "normal"),
                 level(Some(420.0), None, "Awesome gear", "#8fd6a8", "highlight"),
             ],
-            trade_verdicts: true,
+            trade_verdicts: false,
             grade_frame: "none".into(),
             score_frame: "none".into(),
             score_skip: default_skip(),
@@ -599,23 +599,22 @@ pub struct TradeSettings {
     pub best_tiers: u32,
     /// Listings shown in the overlay's price check: 10 (one request) or 20 (two).
     pub listings: u32,
-    /// Life, mana, resistances, attributes ticked as "total" (the trade site's sums), "mods" or "both".
-    pub totals: String,
     /// A unique's lines ticked at first: "rolled", "all" or "none".
     pub unique_ticks: String,
-    /// Rows ticked whatever their modifiers' tiers: "defences", "resistances", "life", "attributes", "dps", "pdps", "edps".
-    pub always_tick: Vec<String>,
     /// Rows ticked at first: "settings" (as the options say), "all" or "none" (overriding them).
     pub start_ticks: String,
     /// The user's account ("Name#1234"): their own listings are left out of the prices.
     pub account: String,
     /// The rarity searched at first: "none" (every rarity but unique) or "item" (the item's own).
     pub rarity_filter: String,
+    /// The price check follows Exiled Exchange 2's model since 0.5.4: see `migrate_price_check`.
+    #[serde(default)]
+    pub model_migrated: bool,
 }
 
 impl Default for TradeSettings {
     fn default() -> Self {
-        Self { same_base: false, min_percent: 100, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 10, totals: "both".into(), unique_ticks: "rolled".into(), always_tick: Vec::new(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "none".into() }
+        Self { same_base: false, min_percent: 90, sale_type: "securable".into(), tick_tier_min: 1, tick_tier: 2, best_tiers: 2, listings: 20, unique_ticks: "rolled".into(), start_ticks: "settings".into(), account: String::new(), rarity_filter: "none".into(), model_migrated: true }
     }
 }
 
@@ -891,6 +890,17 @@ impl Settings {
         migrate_shortcuts(&mut self.shortcuts, &mut self.alt_shortcuts, layout_char)
     }
 
+    /// Settings saved before 0.5.4 asked for items at least as good as the copied one on every line
+    /// (100 %), 10 prices, coloured by the gear score: prices too high, hard to read. Once: from 90 %,
+    /// 20 prices, no colours. What the user sets afterwards stays.
+    fn migrate_price_check(&mut self) {
+        if self.trade.model_migrated { return; }
+        if self.trade.min_percent >= 100 { self.trade.min_percent = 90; }
+        if self.trade.listings == 10 { self.trade.listings = 20; }
+        self.item_check.trade_verdicts = false;
+        self.trade.model_migrated = true;
+    }
+
     fn migrate_theme(&mut self) {
         if !self.theme_migrated || !matches!(self.theme.as_str(), "garimpo" | "minimal") {
             self.theme = "garimpo".into();
@@ -924,11 +934,13 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
                 let mut settings: Settings = serde_json::from_str(&text).map_err(|e| format!("unreadable ({e})"))?;
                 let theme_changed = !settings.theme_migrated || !matches!(settings.theme.as_str(), "garimpo" | "minimal");
                 settings.migrate_theme();
+                let price_check_changed = !settings.trade.model_migrated;
+                settings.migrate_price_check();
                 settings.item_check.migrate();
                 migrate_gear(&mut settings.my_gear);
                 let keys_changed = settings.migrate_keys();
                 // Read correctly: used even if the converted copy can't be written (done again at the next start).
-                if (theme_changed || keys_changed) && let Err(e) = write_settings(path, &settings) {
+                if (theme_changed || price_check_changed || keys_changed) && let Err(e) = write_settings(path, &settings) {
                     log::line(format!("Settings: converted settings not saved yet ({e})."));
                 }
                 return Ok(settings);
@@ -1370,6 +1382,21 @@ mod theme_tests {
             saved.migrate_theme();
             assert_eq!(saved.theme, "garimpo");
         }
+    }
+    #[test]
+    fn the_price_check_changes_once_and_keeps_what_the_user_sets_next() {
+        let mut settings: Settings = serde_json::from_value(serde_json::json!({"trade":{"minPercent":100,"listings":10,"totals":"both","saleType":"any"},"itemCheck":{"tradeVerdicts":true}})).unwrap();
+        settings.migrate_price_check();
+        assert_eq!((settings.trade.min_percent, settings.trade.listings, settings.trade.sale_type.as_str(), settings.item_check.trade_verdicts), (90, 20, "any", false));
+        settings.trade.min_percent = 100;
+        settings.item_check.trade_verdicts = true;
+        let mut saved: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        saved.migrate_price_check();
+        assert_eq!((saved.trade.min_percent, saved.item_check.trade_verdicts), (100, true));
+        let mut own: Settings = serde_json::from_value(serde_json::json!({"trade":{"minPercent":80,"listings":20}})).unwrap();
+        own.migrate_price_check();
+        assert_eq!(own.trade.min_percent, 80);
+        assert!(Settings::default().trade.model_migrated);
     }
     #[test]
     fn theme_defaults_and_round_trips_without_losing_other_settings() {

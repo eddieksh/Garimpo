@@ -2,14 +2,13 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import type { ModData } from "./possible-mods";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tickedTiers, tradeQuery, tradeRows, tradeSearch, tradeUrl, type AlwaysTick, type TradeOptions, type TradeRow } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions } from "./trade";
 
-/** These tests were written for 90 % and "by total": kept here, whatever the install defaults are. */
-const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90, totals: "total" as const };
+/** Whatever the install defaults are. What is ticked at first: price-stats.test.ts. */
+const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90 };
 import magicCoin from "./fixtures/magic-coin.txt?raw";
 import uniqueBelt from "./fixtures/unique-belt.txt?raw";
 import uniqueBody from "./fixtures/unique-body.txt?raw";
-import uniqueHelmet from "./fixtures/unique-helmet.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import rareBoots from "./fixtures/rare-boots.txt?raw";
 import rareCrossbow from "./fixtures/rare-crossbow.txt?raw";
@@ -121,70 +120,11 @@ describe("tradeRows", () => {
   });
 });
 
-describe("presets", () => {
-  const gloves = parseItem(rareGloves)!;
-  const found = tradeRows(gloves, data);
-  const checked = (picks: ReturnType<typeof presetPicks>) => found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
-
-  it("similar: ticks the T1-T2 modifiers, through their totals and defences", () => {
-    const picks = presetPicks(found, "similar", OPTIONS);
-    expect(checked(picks).sort()).toEqual(
-      ["Energy Shield", "Evasion Rating", "total maximum Life", "12(11-14)% increased Rarity of Items found"].sort(),
-    );
-    expect(picks["d-ev"].min).toBe(361); // 90% of 402
-    expect(picks["t-pseudo.pseudo_total_life"].min).toBe(32);
-  });
-
-  it("falls back to the item's best tiers when none is good enough", () => {
-    const rows = [5, 4, 9, 4].map((tier, i) => ({ key: `k${i}`, group: "prefix", tier }) as TradeRow);
-    expect([...tickedTiers(rows, { ...OPTIONS, tickTier: 2, bestTiers: 2 })].sort()).toEqual([4, 5]);
-    expect([...tickedTiers(rows, { ...OPTIONS, tickTier: 4 })]).toEqual([4]);
-    // T5–T9 only: the T4 modifiers aren't ticked.
-    expect([...tickedTiers(rows, { ...OPTIONS, tickTierMin: 5, tickTier: 9 })].sort()).toEqual([5, 9]);
-    expect([...tickedTiers(rows, { ...OPTIONS, bestTiers: 3 })].sort()).toEqual([4, 5, 9]);
-  });
-
-  it("ticks the modifiers instead of their totals, or both, when asked", () => {
-    const life = "t-pseudo.pseudo_total_life";
-    const lifeMod = found.rows.find((r) => r.label.startsWith("+36(33-41) to maximum Life"))!.key;
-    const mods = presetPicks(found, "similar", { ...OPTIONS, totals: "mods" });
-    expect([mods[life].checked, mods[lifeMod].checked]).toEqual([false, true]);
-    const both = presetPicks(found, "similar", { ...OPTIONS, totals: "both" });
-    expect([both[life].checked, both[lifeMod].checked]).toEqual([true, true]);
-    // Defences too: "+72 to Evasion Rating" (T1) with Evasion Rating, or alone.
-    const evasion = found.rows.find((r) => r.label.startsWith("+72(65-78) to Evasion Rating"))!.key;
-    expect([both["d-ev"].checked, both[evasion].checked]).toEqual([true, true]);
-    expect([mods["d-ev"].checked, mods[evasion].checked]).toEqual([false, true]);
-    expect(presetPicks(found, "similar", OPTIONS)[evasion].checked).toBe(false);
-  });
-
-  it("exact ticks everything at its value; base only ticks nothing", () => {
-    const exact = presetPicks(found, "exact", OPTIONS);
-    expect(exact["t-pseudo.pseudo_total_elemental_resistance"]).toEqual({ checked: true, min: 42 });
-    expect(checked(presetPicks(found, "base", OPTIONS))).toEqual([]);
-  });
-});
-
-describe("unique", () => {
-  it("ticks the lines whose value was rolled", () => {
-    const found = tradeRows(parseItem(uniqueHelmet)!, data);
-    // The lines alone (totals and defences: the belt test).
-    const picks = presetPicks(found, "similar", { ...OPTIONS, totals: "mods" });
-    const ticked = found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
-    expect(ticked).toEqual([
-      "295(200-300)% increased Armour",
-      "30(30-40)% increased Critical Hit Chance",
-      "+15(10-20) to all Attributes",
-    ]);
-    expect(presetPicks(found, "base", OPTIONS)[found.rows[0].key].checked).toBe(false);
-  });
-});
-
 describe("unique with runes and a granted skill", () => {
   const found = tradeRows(parseItem(uniqueBody)!, data);
   const row = (start: string) => found.rows.find((r) => r.label.startsWith(start))!;
   const ticked = (o: Partial<TradeOptions>) => {
-    const picks = presetPicks(found, "similar", { ...OPTIONS, totals: "mods", ...o });
+    const picks = presetPicks(found, "similar", { ...OPTIONS, ...o });
     return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
   };
 
@@ -204,41 +144,11 @@ describe("unique with runes and a granted skill", () => {
   });
 
   it("ticks the rolled lines, all of them, or none, as the options say", () => {
-    const rolled = ["181(150-200)% increased Evasion and Energy Shield", "+24(23-29)% to Chaos Resistance"];
-    expect(ticked({})).toEqual(rolled);
+    // The rolled Evasion and Energy Shield, through the item's own values.
+    expect(ticked({})).toEqual(["Evasion Rating", "Energy Shield", "+24(23-29)% to Chaos Resistance"]);
     expect(ticked({ uniqueTicks: "none" })).toEqual([]);
-    // "All": every modifier line the trade site knows, never the runes or the skill.
-    expect(ticked({ uniqueTicks: "all" })).toEqual(expect.arrayContaining(rolled));
+    // "All": never the runes or the skill.
     expect(ticked({ uniqueTicks: "all" }).some((l) => l.includes("(rune)") || l.startsWith("+75") || l.startsWith("Grants"))).toBe(false);
-  });
-
-  it("ticks the defences and totals of the rolled lines, as on other items", () => {
-    expect(ticked({ totals: "both" })).toEqual(expect.arrayContaining(["Evasion Rating", "Energy Shield", "total to Chaos Resistance"]));
-    expect(ticked({ totals: "both" })).not.toContain("total maximum Life");
-  });
-});
-
-describe("always ticked rows", () => {
-  it("ticks the chosen DPS rows whatever the tiers, never with Base only", () => {
-    const found = tradeRows(parseItem(uniqueBody)!, data);
-    const ticked = (alwaysTick: AlwaysTick[], preset: "similar" | "base" = "similar") => {
-      const picks = presetPicks(found, preset, { ...OPTIONS, totals: "mods", uniqueTicks: "none", alwaysTick });
-      return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
-    };
-    expect(ticked([])).toEqual([]);
-    expect(ticked(["defences"])).toEqual(["Evasion Rating", "Energy Shield"]);
-    expect(ticked(["resistances"])).toEqual(expect.arrayContaining(["total to Chaos Resistance"]));
-    expect(ticked(["resistances"])).not.toContain("total maximum Life");
-    expect(ticked(["life"])).toEqual(["total maximum Life"]);
-    expect(ticked(["defences"], "base")).toEqual([]);
-    // "All" / "None" override every other setting, never Base only.
-    const start = (startTicks: "all" | "none", preset: "similar" | "base" = "similar") => {
-      const picks = presetPicks(found, preset, { ...OPTIONS, alwaysTick: ["defences"], startTicks });
-      return found.rows.filter((r) => picks[r.key].checked).length;
-    };
-    expect(start("all")).toBe(found.rows.length);
-    expect(start("none")).toBe(0);
-    expect(start("all", "base")).toBe(0);
   });
 });
 
@@ -250,29 +160,8 @@ describe("a base RePoE doesn't know yet", () => {
 });
 
 describe("unique belt (Zerphi's Genesis)", () => {
-  it("ticks every rolled line, implicits included, and knows the unique-only stats", () => {
-    const found = tradeRows(parseItem(uniqueBelt)!, data);
-    expect(found.unknown).toEqual([]);
-    const ticked = (totals: "total" | "mods" | "both") => {
-      const picks = presetPicks(found, "similar", { ...OPTIONS, totals });
-      return found.rows.filter((r) => picks[r.key].checked).map((r) => r.label);
-    };
-    // "Both": the total of the rolled Strength too.
-    expect(ticked("both")).toContain("total to Strength");
-    expect(ticked("mods")).not.toContain("total to Strength");
-    const attributes = presetPicks(found, "similar", { ...OPTIONS, totals: "mods", uniqueTicks: "none", alwaysTick: ["attributes"] });
-    expect(found.rows.filter((r) => attributes[r.key].checked).map((r) => r.label)).toEqual(["total to Strength"]);
-    // "Total": the total instead of the line.
-    expect(ticked("total")).toContain("total to Strength");
-    expect(ticked("total")).not.toContain("+13(10-30) to Strength");
-    expect(ticked("both")).toEqual([
-      "total to Strength",
-      "30(20-30)% increased Stun Threshold",
-      "Has 1(1-2) Charm Slot",
-      "39(25-50)% increased Corrupted Charms effect duration",
-      "+13(10-30) to Strength",
-      "Skills from Corrupted Gems have 23(15-25)% increased Cost Efficiency during any Flask Effect",
-    ]);
+  it("knows the unique-only stats", () => {
+    expect(tradeRows(parseItem(uniqueBelt)!, data).unknown).toEqual([]);
   });
 });
 
@@ -316,7 +205,7 @@ describe("negative values", () => {
     const row = found.rows.find((r) => r.label.startsWith("-13"))!;
     expect(row.value).toBe(-13);
     expect(row.range).toEqual([-15, -10]);
-    const pick = presetPicks(found, "exact", OPTIONS)[row.key];
+    const pick = presetPicks(found, "similar", { ...OPTIONS, minPercent: 100 })[row.key];
     expect(pick.min).toBe(-13);
     expect(pick.max).toBeUndefined();
   });

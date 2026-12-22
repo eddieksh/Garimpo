@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.4
+
+- Price check redone on the model of Exiled Exchange 2: what is searched, filters to click, one list of the item's stats, then the offers with the cheapest and the typical price. A change puts the offers away until the next search, so the prices shown always belong to what is ticked.
+- What is searched at first: defences or DPS, total life and resistances, movement speed, then the best modifiers up to four in all, from 90 % of the value. A modifier already counted in a total or in the DPS is no longer searched again. Runes, anointments and modifiers that rarely matter are hidden, with the reason.
+- Uniques: their rolled values when there are three or fewer, else the name only; the margin is a share of the roll range. Waystones and flasks are compared by base. Corrupted items are compared with any state.
+- Tabs for a similar item or the base for crafting; one offer per seller; "Accept lower values" when few are found.
+- Saved settings change once: 100 % to 90 %, 10 offers to 20, no score colours.
+
 ## 0.5.3
 
 - Values of the items on the ground: in Exalted and Chaos Orbs with two decimals, or in Divine Orbs from two up. Moving or clicking no longer hides them nor cancels the search on the trade site: they go on for 10 seconds as a list at the right of the screen. Letting go of Alt no longer hides them, and a missed release of the key no longer blocks the next presses.

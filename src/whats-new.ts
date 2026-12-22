@@ -21,6 +21,23 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.5.4",
+    kind: "features",
+    title: { en: "A price check that is right, and easy to read", pt: "Verificação de preço correta e fácil de ler" },
+    sections: [
+      {
+        items: [
+          { en: "Redone on the model of Exiled Exchange 2: the item, one list of what it has, then the offers.", pt: "Refeita no modelo do Exiled Exchange 2: o item, uma lista só com o que ele tem e, embaixo, as ofertas." },
+          { en: "Only what makes the price is searched, from 90 % of its value: defences or DPS, life, resistances, movement speed, then the best modifiers, up to four in all. Nothing is counted twice.", pt: "A busca usa só o que faz o preço, a partir de 90% do valor: defesas ou DPS, vida, resistências, velocidade de movimento e depois os melhores modificadores, até quatro no total. Nada é contado duas vezes." },
+          { en: "The cheapest price and the typical one, in large, above the list of offers.", pt: "O menor preço e o preço típico, em destaque, acima da lista de ofertas." },
+          { en: "Two tabs: a similar item, or only the base for crafting.", pt: "Duas abas: item parecido, ou só a base para craft." },
+          { en: "Few offers? One click accepts lower values and searches again.", pt: "Poucas ofertas? Um clique aceita valores menores e busca de novo." },
+          { en: "Your saved price check settings go once to 90 %, 20 offers and no score colours. Options → Price check changes them back.", pt: "Suas opções salvas passam uma vez para 90%, 20 ofertas e sem as cores de nota. Em Opções → Verificação de preço você muda de volta." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.5.3",
     kind: "features",
     title: { en: "Exact values on the ground, that stay when you move", pt: "Valor exato no chão, que continua quando você anda" },

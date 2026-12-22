@@ -22,15 +22,16 @@ export const LISTED: { id: string; label: string }[] = [
 export interface PriceFilters {
   /** One of LISTED. */
   listed: string;
-  /** Only items as this one: Corrupted or not, neither Mirrored nor Sanctified. Off: any. */
-  sameState: boolean;
+  /** Only items as this one: Corrupted or not, neither Mirrored nor Sanctified. Off: any. Unset: as
+   *  the search has it (Corrupted items left out, unless this one is). */
+  sameState?: boolean;
   minQuality?: number;
   minSockets?: number;
   /** Free prefixes and suffixes, at least. */
   freePrefixes?: number;
   freeSuffixes?: number;
 }
-export const noFilters = (): PriceFilters => ({ listed: "", sameState: true });
+export const noFilters = (): PriceFilters => ({ listed: "" });
 
 /** Free prefixes and suffixes of an item that can still be crafted, else none. */
 export function freeAffixes(item: ParsedItem): { prefixes: number; suffixes: number } {
@@ -52,7 +53,10 @@ export function withFilters(source: object, f: PriceFilters, item: ParsedItem): 
     groups[group].filters[id] = value;
   };
   if (LISTED.some((l) => l.id && l.id === f.listed)) set("trade_filters", "indexed", { option: f.listed });
-  if (!f.sameState) delete groups.misc_filters?.filters?.corrupted;
+  // One offer per seller: the same person's twenty copies don't make the market.
+  if (!item.gem) set("trade_filters", "collapse", { option: "true" });
+  if (f.sameState && item.corrupted) set("misc_filters", "corrupted", { option: "true" });
+  if (f.sameState === false) delete groups.misc_filters?.filters?.corrupted;
   else if (!item.gem && item.rarity !== "Unique") {
     if (!item.mirrored) set("misc_filters", "mirrored", { option: "false" });
     if (!item.sanctified) set("misc_filters", "sanctified", { option: "false" });
@@ -83,6 +87,18 @@ export function bySeller(listings: Listing[]): SellerListing[] {
     else out.push({ ...l, times: 1 });
   }
   return out;
+}
+
+/** What these offers say an item costs: the cheapest, and the middle of the ten cheapest, in Exalted. */
+export function priceRange(listings: Listing[], units: Partial<Record<string, number>>): { low: number; typical: number; of: number } | undefined {
+  const values = listings
+    .map((l) => ((l.amount ?? NaN) * (units[l.currency] ?? NaN)) / (units.exalted ?? NaN))
+    .filter((v) => Number.isFinite(v) && v > 0)
+    .sort((a, b) => a - b)
+    .slice(0, 10);
+  if (values.length < 3) return undefined;
+  const half = values.length >> 1;
+  return { low: values[0]!, typical: values.length % 2 ? values[half]! : (values[half - 1]! + values[half]!) / 2, of: values.length };
 }
 
 const USUAL = ["exalted", "divine", "chaos"];

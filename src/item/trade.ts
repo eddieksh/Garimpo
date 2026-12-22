@@ -8,6 +8,7 @@ import { findBaseName, isRelic, type ModData, type TradeStatIds } from "./possib
 import { ELEMENTS, weaponDps, type Element, type Range } from "./weapon";
 import type { SaleType } from "../settings";
 import { gemQuery } from "./gem-trade";
+import { needsOwnBase, statLines } from "./price-stats";
 
 export const TRADE_SITE = "https://www.pathofexile.com/trade2/search/poe2";
 
@@ -34,19 +35,14 @@ export interface TradeOptions {
   bestTiers: number;
   /** Prices shown in the overlay: 10 or 20 cheapest. */
   listings: number;
-  /** Totals (life, resistances…), defences and DPS: ticked as such, as the modifiers in them, or both. */
-  totals: TotalsMode;
-  /** A unique's lines ticked at first: the rolled ones (they tell copies apart), all of them, or none. */
+  /** A unique's lines ticked at first: the rolled ones when they are few, all of them, or none. */
   uniqueTicks: UniqueTicks;
-  /** Rows ticked whatever the tiers of their modifiers. */
-  alwaysTick: AlwaysTick[];
   /** Rows ticked at first: as the settings above say, or all / none of them (overriding them). */
   startTicks: StartTicks;
   /** The user's account ("Name#1234"): their own listings are left out of the prices. */
   account: string;
 }
 
-export type TotalsMode = "total" | "mods" | "both";
 export type SearchRarity = "any" | "normal" | "magic" | "rare";
 export type RarityFilter = "none" | "item";
 /** The rarity searched at first, as the options say. */
@@ -56,32 +52,15 @@ export const itemRarity = (item: ParsedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
 export type UniqueTicks = "rolled" | "all" | "none";
 export type StartTicks = "settings" | "all" | "none";
-/** Defences (Armour, Evasion, Energy Shield), resistance, life and attribute totals, Total / Physical / Elemental DPS. */
-export type AlwaysTick = "defences" | "resistances" | "life" | "attributes" | "dps" | "pdps" | "edps";
-
-/** Whether a row is one of the kinds the user always ticks. */
-export function alwaysTicked(r: TradeRow, kinds: readonly AlwaysTick[]): boolean {
-  if (r.group === "defence") return kinds.includes("defences");
-  if (r.group === "total") {
-    if (/_resistance$/.test(r.target.id)) return kinds.includes("resistances");
-    if (r.target.id === "pseudo.pseudo_total_life") return kinds.includes("life");
-    if (/_(?:strength|dexterity|intelligence)$/.test(r.target.id)) return kinds.includes("attributes");
-    return false;
-  }
-  if (r.group === "weapon") return kinds.includes(r.target.id as AlwaysTick);
-  return false;
-}
 
 export const DEFAULT_TRADE_OPTIONS: TradeOptions = {
   sameBase: false,
-  minPercent: 100,
+  minPercent: 90,
   saleType: "securable",
   tickTierMin: 1,
   tickTier: 2,
-  listings: 10,
-  totals: "both",
+  listings: 20,
   uniqueTicks: "rolled",
-  alwaysTick: [],
   startTicks: "settings",
   account: "",
   bestTiers: 2,
@@ -172,6 +151,8 @@ export interface TradeRow {
   note?: string;
   /** With "Q20": the value on the item as it is now (less quality). */
   now?: number;
+  /** Hardly ever paid for (light radius…). */
+  minor?: boolean;
   /** No value to compare ("You are Immune to Bleeding"): searched as present or not. */
   flag?: boolean;
 }
@@ -235,6 +216,18 @@ export function minimum(value: number, percent: number, negative = false): numbe
   if (percent >= 100) return Math.trunc(value);
   return Math.floor(value * (percent / 100));
 }
+
+/** A unique's lowest value: the margin is a share of its roll range, so 295(200-300) gives 285, not 265. */
+export function uniqueMinimum(value: number, range: [number, number], percent: number): number {
+  const [low, high] = [Math.min(...range), Math.max(...range)];
+  const min = value - ((high - low) * (100 - percent)) / 100;
+  // A perfect roll is asked for as it is.
+  const wanted = value >= high ? value : Math.max(low, min);
+  return Math.abs(value) < 10 ? Math.round(wanted * 100) / 100 : Math.floor(wanted);
+}
+
+/** Modifiers hardly anyone pays for. */
+const MINOR = /light radius|attribute requirements|\b(?:life|mana) (?:gained|per enemy killed)|per enemy killed|\bon kill\b/;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -369,7 +362,7 @@ export function lineResistances(line: string, data: ModData): { resistance: Resi
   return RESISTANCES.filter((r) => ids.includes(`pseudo.pseudo_total_${r}_resistance`)).map((resistance) => ({ resistance, value }));
 }
 
-/** The item as rows to tick, nothing ticked yet (see `preTick`). */
+/** The item as rows to tick, nothing ticked yet (see `presetPicks`). */
 export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // A magic item's name line wraps its base ("Swift Urn Relic of Saturating"): never searched as a
   // base. On the others, that line is the base itself, even one the data doesn't know yet.
@@ -450,6 +443,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       range: x.range,
       tier: x.tier,
       flag: x.flag || undefined,
+      ...(MINOR.test(x.english) ? { minor: true } : {}),
       negative: (x.value < 0 && !x.reduced) || undefined,
     }));
   const linkTo = (total: TradeRow, parts: StatLine[]) => {
@@ -520,9 +514,10 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   }
   // Life or Mana from attributes alone: no total row, the item has no Life or Mana of its own.
   for (const [id, t] of totals) if (!t.direct) totals.delete(id);
-  // Two elements or more: one "total Elemental Resistance" row instead of one per element.
+  // One "total Elemental Resistance" row, even for one element: buyers pay for the resistance, not for
+  // which one, so asking for that one makes the price look higher than it is.
   const elementIds = ELEMENTS.map((e) => `pseudo.pseudo_total_${e}_resistance`).filter((id) => totals.has(id));
-  if (elementIds.length >= 2) {
+  if (elementIds.length) {
     const parts = [...new Set(elementIds.flatMap((id) => totals.get(id)!.parts))];
     const value = elementIds.reduce((a, id) => a + totals.get(id)!.value, 0);
     elementIds.forEach((id) => totals.delete(id));
@@ -540,72 +535,23 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
 
 // --- Picks ------------------------------------------------------------------------------------
 
-export type Preset = "similar" | "exact" | "base";
+/** similar: items worth about the same. base: the base alone, for crafting. */
+export type Preset = "similar" | "base";
 
-const isMod = (r: TradeRow) => r.group === "prefix" || r.group === "suffix";
-
-/** The tiers ticked by "similar": T`tickTierMin` to T`tickTier`, or the item's `bestTiers` best tiers when it has none of those. */
-export function tickedTiers(rows: TradeRow[], options: TradeOptions): Set<number> {
-  const tiers = [...new Set(rows.filter(isMod).map((r) => r.tier).filter((t): t is number => !!t))].sort((a, b) => a - b);
-  const min = Math.min(options.tickTierMin ?? 1, options.tickTier);
-  const good = tiers.filter((t) => t >= min && t <= options.tickTier);
-  return new Set(good.length ? good : tiers.slice(0, Math.max(0, options.bestTiers)));
-}
-
-/** The picks of a preset: similar (by tier, values a bit lowered), exact (all, exact values) or base only. */
+/** The rows ticked at first and the values searched (see statLines). */
 export function presetPicks(found: TradeRows, preset: Preset, options: TradeOptions): Picks {
   const picks: Picks = {};
-  const percent = preset === "exact" ? 100 : Math.min(100, Math.max(1, options.minPercent));
-  const tiers = tickedTiers(found.rows, options);
-  const wanted = (r: TradeRow) => (preset === "exact" ? true : r.tier !== undefined && tiers.has(r.tier));
-  const totals = options.totals ?? "total";
-  /** A modifier is ticked itself when it counts in nothing, or when the user wants the modifiers too. */
-  const ownRow = (r: TradeRow) => !r.partOf?.length || totals !== "total";
-  const byKey = new Map(found.rows.map((r) => [r.key, r]));
-  /** A total, a defence or a DPS: ticked when one of its modifiers is, unless the user searches the modifiers alone. */
-  const totalTicked = (r: TradeRow, partTicked: (part: TradeRow) => boolean) =>
-    totals !== "mods" && !!r.parts?.some((k) => {
-      const part = byKey.get(k);
-      return !!part && partTicked(part);
-    });
-  for (const r of found.rows) {
-    let checked = false;
-    if (preset !== "base" && found.unique) {
-      // A unique: its name fixes the item, so the lines whose value was rolled are what tell copies apart.
-      // Granted skills and runes stay unticked (runes can be swapped).
-      const ticks = preset === "exact" ? "all" : (options.uniqueTicks ?? "rolled");
-      // Its implicits too: a unique's implicit can be rolled ("Has 1(1-2) Charm Slot").
-      const line = (x: TradeRow) =>
-        (x.group === "unique" || x.group === "implicit") &&
-        (ticks === "all" || (ticks === "rolled" && !!x.range && x.range[0] !== x.range[1]));
-      // Totals, defences and DPS follow the same option as on other items.
-      checked = r.parts ? totalTicked(r, line) : line(r) && ownRow(r);
-    } else if (preset !== "base") {
-      if (r.parts) {
-        checked = totalTicked(r, (part) => isMod(part) && wanted(part));
-      } else if (isMod(r)) {
-        checked = ownRow(r) && wanted(r);
-      } else if (r.group === "skill" && r.target.id.includes("|")) {
-        checked = true;
-      } else if (r.group === "implicit") {
-        // With any base of its kind, the implicit tells items apart (Immune to Bleeding…).
-        checked = ownRow(r) && !options.sameBase;
-      }
-    }
-    if (preset !== "base") {
-      if (alwaysTicked(r, options.alwaysTick ?? [])) checked = true;
-      // "All" or "none" overrides every other setting (Similar and Exact; Base only stays the base).
-      if (options.startTicks === "all") checked = true;
-      if (options.startTicks === "none") checked = false;
-    }
-    if (r.flag) {
-      picks[r.key] = { checked };
-      continue;
-    }
-    const min = minimum(r.value, percent, r.negative);
-    picks[r.key] = min < 0 && !r.negative ? { checked, max: min } : { checked, min };
-  }
+  // A relic or a tablet has a couple of small values: each point counts.
+  const percent = /^(?:map\.tablet|sanctum\.relic)$/.test(found.category ?? "") ? 100 : Math.min(100, Math.max(1, options.minPercent));
+  for (const { row: r, tick } of statLines(found, options)) picks[r.key] = rowPick(r, preset === "similar" && tick, percent, found.unique);
   return picks;
+}
+
+/** A row's values, searched from this share of the item's. */
+export function rowPick(r: TradeRow, checked: boolean, percent: number, unique: boolean): RowPick {
+  if (r.flag) return { checked };
+  const min = unique && r.range && !r.parts ? uniqueMinimum(r.value, r.range, percent) : minimum(r.value, percent, r.negative);
+  return min < 0 && !r.negative ? { checked, max: min } : { checked, min };
 }
 
 // --- Search ------------------------------------------------------------------------------------
@@ -630,7 +576,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
       filters.push({ id, value: option === undefined ? value : { option: Number(option) }, disabled: false });
     }
   }
-  const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase));
+  const byCategory = !!found.category && (!found.resolved || (!found.unique && !options.sameBase && !needsOwnBase(found)));
   const rarity = found.unique ? "unique" : options.rarity && options.rarity !== "any" ? options.rarity : "nonunique";
   const typeFilters: Record<string, unknown> = { rarity: { option: rarity } };
   if (byCategory) typeFilters.category = { option: found.category };
@@ -640,8 +586,9 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     stats: [{ type: "and", filters }, ...either],
     filters: {
       type_filters: { filters: { ...typeFilters, ...(Number.isInteger(options.minItemLevel) && options.minItemLevel! >= 1 && options.minItemLevel! <= 100 ? { ilvl: { min: options.minItemLevel } } : {}) } },
-      // Corruption changes what an item can still become: search the same state.
-      misc_filters: { filters: { corrupted: { option: item.corrupted ? "true" : "false" } } },
+      // A Corrupted item can't be improved: it is never worth more than the same one that still can.
+      // So it is compared with both, and any other item with those that can still be crafted.
+      ...(item.corrupted ? {} : { misc_filters: { filters: { corrupted: { option: "false" } } } }),
       ...(options.maxRequiredLevel ? { req_filters: { filters: { lvl: { max: options.maxRequiredLevel } } } } : {}),
       ...(Object.keys(equipment).length ? { equipment_filters: { filters: equipment } } : {}),
     },

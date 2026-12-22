@@ -14,7 +14,9 @@ it("preserves unheaded allocations before advanced modifiers", () => {
 it("serializes catalogue allocation options separately from stat IDs", () => {
   const item = parseItem(fixture)!;
   const found = tradeRows(item, data as unknown as ModData);
-  const picks = presetPicks(found, "exact", DEFAULT_TRADE_OPTIONS);
+  const picks = presetPicks(found, "similar", DEFAULT_TRADE_OPTIONS);
+  // Hidden at first (the buyer changes it): ticked by the user.
+  for (const r of found.rows) picks[r.key] = { ...picks[r.key], checked: true };
   const result = tradeQuery(found, picks, DEFAULT_TRADE_OPTIONS, item) as any;
   const filters = result.query.stats.flatMap((s: any) => s.filters);
   expect(filters).toContainEqual({ id: "explicit.stat_2954116742", value: { option: 19249 }, disabled: false });

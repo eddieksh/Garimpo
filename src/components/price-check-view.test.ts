@@ -79,3 +79,46 @@ it("the only unique of a base is chosen by itself", async () => {
   expect(searches().map((q) => q.name)).toEqual(["Headhunter"]);
   close();
 });
+
+const button = (root: ViewNode, text: string) => root.all("button").find((b) => b.text.includes(text))!;
+it("a change puts the prices away until the next search; a tab searches at once", async () => {
+  calls.currency = "exalted";
+  const { root, problems, close } = await open(rareGloves);
+  expect(root.all("table", "listings").length).toBe(1);
+  await click(button(root, "Any: Gloves"));
+  await flush();
+  expect([searches().length, root.all("table", "listings").length]).toEqual([1, 0]);
+  await click(root.all("button", "primary")[0]);
+  await flush();
+  expect([searches()[1].type, root.all("table", "listings").length]).toEqual(["Utility Wraps", 1]);
+  await click(button(root, "Base for crafting"));
+  await flush();
+  expect(searches()[2].stats[0].filters).toEqual([]);
+  expect(searches()[2].filters.type_filters.filters.ilvl).toEqual({ min: 71 });
+  expect(problems).toEqual([]);
+  close();
+});
+
+it("few items found: the same search from lower values, on one click", async () => {
+  const usual = calls.invoke.getMockImplementation()!;
+  calls.invoke.mockImplementation(async (command: string, args: any) => (command === "trade_search" ? { id: "s", total: 2, result: ["1", "2"] } : usual(command, args)));
+  const { root, problems, close } = await open(rareGloves);
+  expect(searches()[0].filters.equipment_filters.filters.ev).toEqual({ min: 361 });
+  await click(root.all("p", "few-found")[0].all("button")[0]);
+  await flush();
+  expect(searches()[1].filters.equipment_filters.filters.ev).toEqual({ min: 301 });
+  expect(problems).toEqual([]);
+  close();
+});
+
+it("the hidden stats and the counted modifiers show when asked, and only then", async () => {
+  const { root, problems, close } = await open(rareGloves);
+  const labels = () => root.all("div", "stat").map((d) => d.text);
+  expect(labels().some((l) => l.includes("to Evasion Rating"))).toBe(false);
+  const [box] = root.all("div", "switches")[0].all("label").filter((l) => l.text.includes("Modifiers (")).flatMap((l) => l.all("input"));
+  (box.props["onUpdate:modelValue"] as (v: boolean) => void)(true);
+  await flush();
+  expect(labels().some((l) => l.includes("to Evasion Rating"))).toBe(true);
+  expect(problems).toEqual([]);
+  close();
+});

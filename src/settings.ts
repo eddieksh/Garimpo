@@ -5,7 +5,7 @@ import type { CurrencyId } from "./item/currency";
 import type { HunterSettings } from "./hunter/hunter";
 import type { FollowedItem } from "./market/rows";
 import type { ItemRules } from "./item/item-rules";
-import type { AlwaysTick, RarityFilter, StartTicks, TotalsMode, UniqueTicks } from "./item/trade";
+import type { RarityFilter, StartTicks, UniqueTicks } from "./item/trade";
 
 export interface Binding {
   /**
@@ -204,7 +204,7 @@ export interface Settings {
   /** Currency prices from poe.ninja: league ("" = current softcore league) and units shown. */
   prices: { enabled: boolean; league: string; units: ("exalted" | "chaos" | "divine")[] };
   /** "Search on the trade site": same base or any item of its kind, lowest value searched (% of the item's), which listings. */
-  trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; totals: TotalsMode; uniqueTicks: UniqueTicks; alwaysTick: AlwaysTick[]; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
+  trade: { sameBase: boolean; minPercent: number; saleType: SaleType; tickTierMin: number; tickTier: number; bestTiers: number; listings: number; uniqueTicks: UniqueTicks; startTicks: StartTicks; account: string; rarityFilter: RarityFilter };
   /** Deal hunter: live searches for items sold far under their price; off by default. */
   hunter: HunterSettings;
   /** Items followed in the market, with their price when they were added. */

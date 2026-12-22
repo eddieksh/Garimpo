@@ -151,7 +151,7 @@ const settings = {
       color: ["#ff8a8a", "#f0a65a", "#8fd6a8"][i] ?? "",
       listing: (params.get("looks")?.split(",")[i] ?? "") as "",
     })),
-    tradeVerdicts: true,
+    tradeVerdicts: false,
     gradeFrame: (params.get("gradeFrame") ?? "none") as "none",
     scoreFrame: (params.get("scoreFrame") ?? "none") as "none",
     scoreSkip: params.get("scoreSkip")?.split(",") ?? ["Unique", "Charms", "Life Flasks", "Mana Flasks", "Coins", "Tablets", "Relics"],
@@ -201,7 +201,7 @@ const settings = {
   defaultCurrencies: (params.get("pick") ?? "").split(",").filter(Boolean),
   currencyMulti: params.get("multi") === "1",
   prices: { enabled: true, league: "", units: (params.get("units") ?? "exalted").split(",") },
-  trade: { sameBase: false, minPercent: 100, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 10, totals: "both", uniqueTicks: "rolled", alwaysTick: [], startTicks: "settings", account: "", rarityFilter: "none" },
+  trade: { sameBase: false, minPercent: 90, saleType: "securable", tickTierMin: 1, tickTier: 2, bestTiers: 2, listings: 20, uniqueTicks: "rolled", startTicks: "settings", account: "", rarityFilter: "none" },
   chatCommands: params.get("chat") === "1",
   playedCommand: params.get("played") === "1",
   altShortcuts: Object.fromEntries(
@@ -354,7 +354,7 @@ mockIPC(
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "plugin:app|version":
-        return params.get("version") ?? "0.5.3";
+        return params.get("version") ?? "0.5.4";
       case "plugin:autostart|is_enabled":
         return true;
       default:

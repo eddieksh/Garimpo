@@ -57,6 +57,14 @@ it("every text of Advanced Trading is listed", () => {
   expect(missing(texts)).toEqual([]);
 });
 
+it("every reason and filter of the price check is listed", () => {
+  const files = import.meta.glob(["./item/price-stats.ts", "./item/price-check.ts", "./components/TradePanel.vue"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  const texts: string[] = ["Corrupted only", "Corrupted or not", "Not Corrupted"];
+  for (const source of Object.values(files)) for (const m of source.matchAll(/(?:(?<![\w.$])say\(\s*|label: )"((?:\\.|[^"\\])+)"/g)) texts.push(unescape(m[1]!));
+  expect(texts.length).toBeGreaterThan(18);
+  expect(missing(texts)).toEqual([]);
+});
+
 it("every text of the saved crafts and trades is listed", () => {
   const files = import.meta.glob(["./item/saved-work.ts", "./components/SavedList.vue", "../src-tauri/src/saved.rs"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
   const texts: string[] = [];
