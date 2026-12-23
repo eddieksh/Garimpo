@@ -2118,7 +2118,7 @@ dependencies = [
 
 [[package]]
 name = "lazy-poe2"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "arboard",
  "clipboard-win",

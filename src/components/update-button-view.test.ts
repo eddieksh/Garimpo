@@ -58,3 +58,11 @@ it("says so when the check fails, and can be pressed again", async () => {
   expect(root.all("p", "message")[0].text).toBe("Couldn't check for updates.");
   expect(button().props.disabled).toBe(false);
 });
+
+it("no version published yet: said as such, not as a failure", async () => {
+  calls.check.mockRejectedValue("Could not fetch a valid release JSON from the remote");
+  const { root, button } = open();
+  await click(button());
+  await flush();
+  expect(root.all("p", "message")[0].text).toBe("No published version was found yet.");
+});

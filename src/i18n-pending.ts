@@ -230,4 +230,5 @@ export const PENDING_TRANSLATION: readonly string[] = [
   "Corrupted only",
   "Corrupted or not",
   "Not Corrupted",
+  "No published version was found yet.",
 ];

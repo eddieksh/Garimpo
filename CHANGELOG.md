@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.5
+
+- Updates: looked for at the project's new address (eddieksh/Garimpo). The update button says when no version is published yet.
+- The installer is built on Windows with Microsoft's tools, carries the WebView2 installer instead of downloading it, and is scanned by Microsoft Defender before publishing.
+
 ## 0.5.4
 
 - Price check redone on the model of Exiled Exchange 2: what is searched, filters to click, one list of the item's stats, then the offers with the cheapest and the typical price. A change puts the offers away until the next search, so the prices shown always belong to what is ticked.

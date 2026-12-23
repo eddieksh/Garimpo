@@ -1892,4 +1892,5 @@ export const PT: Record<string, string> = {
   "Corrupted only": "Só corrompidos",
   "Corrupted or not": "Corrompido ou não",
   "Not Corrupted": "Não corrompido",
+  "No published version was found yet.": "Ainda não há versão publicada para baixar.",
 };

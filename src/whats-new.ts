@@ -21,6 +21,19 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.5.5",
+    kind: "fixes",
+    title: { en: "Updates from Garimpo's new page", pt: "Atualizações pela página nova do Garimpo" },
+    sections: [
+      {
+        items: [
+          { en: "Update app looks at the new address of the project, and says when no version is published yet.", pt: "\"Atualizar app\" procura no endereço novo do projeto e avisa quando ainda não há versão publicada." },
+          { en: "The installer is built on Windows with Microsoft's own tools and scanned by Microsoft Defender before it is published.", pt: "O instalador é gerado no Windows com as ferramentas da Microsoft e passa pelo Microsoft Defender antes de ser publicado." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.5.4",
     kind: "features",
     title: { en: "A price check that is right, and easy to read", pt: "Verificação de preço correta e fácil de ler" },
@@ -129,7 +142,7 @@ function compare(a: string, b: string): number {
 }
 
 /** Every release's notes on GitHub, for the older ones. */
-export const RELEASES_URL = "https://github.com/eddieksh/lazypoe2-cacador/releases";
+export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 /** The last `count` releases up to the running one, newest first. */
 export function recentNotes(current: string, count = 10, notes = RELEASE_NOTES): ReleaseNotes[] {

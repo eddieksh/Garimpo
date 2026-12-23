@@ -36,7 +36,8 @@ export async function checkForUpdate(manual: boolean): Promise<void> {
     debugLog(`updates: ${manual ? "checked by the user" : "daily check"}: ${update ? `${update.version} available` : "up to date"}`);
     await saveSettings({ lastUpdateCheck: Math.floor(Date.now() / 1000) });
   } catch (e) {
-    updateState.message = "Couldn't check for updates.";
+    // The page answers, without a version on it: nothing is wrong with the user's connection.
+    updateState.message = /valid release JSON/i.test(String(e)) ? "No published version was found yet." : "Couldn't check for updates.";
     logMessage(`Update check failed: ${e}`);
     debugLog(`updates: check failed: ${e}`);
     if (!manual) updateState.message = "";

@@ -1,0 +1,32 @@
+# Gera o instalador em um Windows, com as ferramentas da Microsoft, e passa o antivírus nele.
+# Só roda quando alguém clica em "Run workflow" (Actions > Gerar instalador). Não publica nada.
+name: Gerar instalador
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compilar
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.release.conf.json -- --locked
+      - name: Antivírus
+        shell: pwsh
+        run: ./scripts/defender.ps1 (Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7

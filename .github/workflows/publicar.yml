@@ -1,4 +1,5 @@
-# Publica uma versão: testa, compila, assina e cria o release que o Garimpo instalado procura.
+# Publica a versão que está na pasta instalador/: confere a assinatura, passa o antivírus e cria
+# o release que o Garimpo instalado procura.
 # Só roda quando alguém clica em "Run workflow" (Actions > Publicar versão). Ver RELEASE.md.
 name: Publicar versão
 
@@ -13,37 +14,30 @@ concurrency: publicar
 jobs:
   windows:
     runs-on: windows-latest
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Versão e chave
+      - name: Versão
         id: v
         shell: bash
-        env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          [ -n "$KEY" ] || { echo "::error::Falta o segredo TAURI_SIGNING_PRIVATE_KEY (Settings > Secrets and variables > Actions)."; exit 1; }
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          if gh release view "v$version" > /dev/null 2>&1; then echo "::error::A versão $version já foi publicada: aumente o número antes."; exit 1; fi
+          if gh release view "v$version" > /dev/null 2>&1; then echo "::error::A versão $version já foi publicada."; exit 1; fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
-      - name: Compilar e assinar
-        run: npx tauri build --config src-tauri/tauri.release.conf.json
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
       - name: Conferir a assinatura
-        run: node scripts/latest-json.mjs src-tauri/target/release/bundle/nsis ${{ github.repository }}
+        shell: bash
+        run: |
+          mkdir pronto
+          unzip instalador/Garimpo.zip -d pronto
+          cp instalador/*.sig pronto/
+          node scripts/latest-json.mjs pronto "$GITHUB_REPOSITORY"
+      - name: Antivírus
+        shell: pwsh
+        run: ./scripts/defender.ps1 (Get-ChildItem pronto/*-setup.exe).FullName
       - name: Criar o release
         shell: bash
         run: |
-          cd src-tauri/target/release/bundle/nsis
           v="${{ steps.v.outputs.version }}"
-          gh release create "v$v" "Garimpo_${v}_x64-setup.exe" latest.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Garimpo $v" --notes-file "$GITHUB_WORKSPACE/RELEASE-NOTES.md"
+          gh release create "v$v" "pronto/Garimpo_${v}_x64-setup.exe" pronto/latest.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Garimpo $v" --notes-file RELEASE-NOTES.md
