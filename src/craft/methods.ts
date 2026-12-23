@@ -9,8 +9,7 @@ import {
   CURRENCIES, LEGACY_OMENS, OMENS_BY_CURRENCY, QUALITY_CLASSES, REFORGE_MATERIALS, omensFor, type CurrencyId, type Grade,
 } from "./currencies";
 import { INSTIL_PASSIVES } from "./instilling";
-import { SPECIALISED_CURRENCIES } from "./specialised-crafting";
-import { thaumaturgicFluxes, utilityData } from "./utility-crafting";
+import { AUGMENTS, CATALYSTS, RUNEFORGING, SPECIAL_NAMES, THAUMATURGIC } from "./special-crafts";
 
 export interface CatalogueEntry {
   name: string;
@@ -54,7 +53,7 @@ export type CraftEngine =
   | { by: "guaranteed"; currency: "essence" | "alloy" | "emotion"; essence: EssenceDef }
   /** It changes what these do. */
   | { by: "omen"; currencies: CurrencyId[] }
-  | { by: "utility" }
+  | { by: "special" }
   | { by: "instilling" }
   /** `material`: with it only, of all the anvil's recipes. */
   | { by: "runeforging"; material?: string }
@@ -73,7 +72,6 @@ export interface CraftMethod {
 /** Tells src/i18n/i18n-sources.test.ts that this text goes through t(). */
 const say = (text: string) => text;
 
-export const RUNEFORGING = "Verisium Runeforging";
 export const INSTILLING = say("Instilling");
 
 const nothing = (why: string): CraftEngine => ({ by: "none", why });
@@ -130,15 +128,15 @@ function* omens(names: string[]): Iterable<[string, Place]> {
   }
 }
 
-function* utilities(): Iterable<[string, Place]> {
-  const by: CraftEngine = { by: "utility" };
+function* specials(): Iterable<[string, Place]> {
+  const by: CraftEngine = { by: "special" };
   const all = (family: CraftFamilyId, ...names: string[]) => names.map((name): [string, Place] => [name, [family, by]]);
-  yield* all("catalysts", ...utilityData.catalysts.map(({ name }) => name));
-  for (const { name } of utilityData.augments) yield* all(/\bRune\b/.test(name) ? "runes" : name.startsWith("Soul Core") ? "soulcores" : /\bIdol\b/.test(name) ? "idols" : "augments", name);
-  yield* all("corruption", ...SPECIALISED_CURRENCIES, "Ancient Infuser");
+  yield* all("catalysts", ...CATALYSTS.map(({ name }) => name));
+  for (const { name } of AUGMENTS) yield* all(/\bRune\b/.test(name) ? "runes" : name.startsWith("Soul Core") ? "soulcores" : /\bIdol\b/.test(name) ? "idols" : "augments", name);
+  yield* all("corruption", ...SPECIAL_NAMES, "Ancient Infuser");
   yield* all("special", "Mirror of Kalandra", "Hinekora's Lock", "Orb of Extraction");
-  yield* all("flux", ...[...SPECIALISED_CURRENCIES].filter((name) => name.endsWith(" Flux")), "Perfect Flux");
-  yield* all("gems", ...thaumaturgicFluxes, "Crystallised Corruption", "Gemcutter's Prism", "Lesser Jeweller's Orb", "Greater Jeweller's Orb", "Perfect Jeweller's Orb");
+  yield* all("flux", ...SPECIAL_NAMES.filter((name) => name.endsWith(" Flux")), "Perfect Flux");
+  yield* all("gems", ...THAUMATURGIC, "Crystallised Corruption", "Gemcutter's Prism", "Lesser Jeweller's Orb", "Greater Jeweller's Orb", "Perfect Jeweller's Orb");
   yield* all("quality", ...["Armourer's", "Blacksmith's", "Arcanist's", "Catalysing"].map((kind) => `Vaal ${kind} Infuser`));
   yield* all("sockets", "Artificer's Orb");
 }
@@ -176,12 +174,12 @@ function list(data: ModData): CraftMethod[] {
   const exchange = data.exchange ?? {};
   // What comes later has the last word on a name.
   const known = new Map([
-    ...orbs(), ...guaranteed(data.essences), ...bones((name) => entries.has(name) || name in exchange), ...marks(), ...omens(Object.keys(data.omens)), ...utilities(), ...benches(),
+    ...orbs(), ...guaranteed(data.essences), ...bones((name) => entries.has(name) || name in exchange), ...marks(), ...omens(Object.keys(data.omens)), ...specials(), ...benches(),
   ]);
   // The game's data may be newer than the catalogue.
   const newer = [...known.keys(), ...Object.keys(exchange).filter((name) => name.startsWith("Omen of "))];
   for (const name of newer) if (!entries.has(name)) entries.set(name, { name });
-  const effects = new Map(utilityData.catalysts.map(({ name, effect }) => [name, effect]));
+  const effects = new Map(CATALYSTS.map(({ name, effect }) => [name, effect]));
   return [...entries.values()].map((entry) => {
     const { name, category } = entry;
     const [family, engine] = known.get(name) ?? placeOf(entry);
@@ -239,8 +237,8 @@ export function methodTargets({ name, engine }: CraftMethod): { classes: string[
   let texts: string[] = [];
   if (engine.by === "currency" && engine.currency === "reforge")
     texts = (Object.keys(KINDS) as (keyof typeof KINDS)[]).filter((kind) => REFORGE_MATERIALS[kind][engine.grade]?.includes(name)).map((kind) => KINDS[kind]);
-  if (engine.by === "utility")
-    texts = utilityData.augments.find((augment) => augment.name === name)?.effects.map(({ bonded, text }) => (bonded ? `Bonded — ${text}` : text)) ?? [];
+  if (engine.by === "special")
+    texts = AUGMENTS.find((augment) => augment.name === name)?.effects.map(({ bonded, text }) => (bonded ? `Bonded — ${text}` : text)) ?? [];
   return texts.map((text) => ({ classes: [], text }));
 }
 

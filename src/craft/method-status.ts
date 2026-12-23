@@ -4,15 +4,15 @@ import { boneFor, omensFor, reforgeMaterials } from "./currencies";
 import { applyCurrency, type CurrencyOutcome } from "./currency-rules";
 import type { CraftContext } from "./craft-item";
 import { INSTILLING_EMOTIONS, isRavenTouched } from "./instilling";
-import { RUNEFORGING, isForMagic, omenTargets, type CraftEngine, type CraftMethod } from "./methods";
-import { utilityPreview, type UtilityPreview } from "./utility-crafting";
+import { isForMagic, omenTargets, type CraftEngine, type CraftMethod } from "./methods";
+import { RUNEFORGING, specialCraft, type SpecialCraft } from "./special-crafts";
 
 export interface MethodStatus {
   /** maybe: the copy doesn't tell. info: there is nothing to use. */
   state: "yes" | "maybe" | "no" | "info";
   reason?: string;
   outcome?: CurrencyOutcome;
-  preview?: UtilityPreview;
+  special?: SpecialCraft;
 }
 
 /** Tells src/i18n/i18n-sources.test.ts that this text goes through t(). */
@@ -34,7 +34,7 @@ export function methodStatus(method: CraftMethod, context: CraftContext): Method
   }
   switch (engine.by) {
     case "instilling": return instilling(context);
-    case "utility": return utility(method.name, context);
+    case "special": return special(method.name, context);
     case "runeforging": return anvil(engine, context);
   }
   if (!context.possible) return no(item.gem ? say("A gem has no prefixes or suffixes: only the gem methods apply.") : say("Unknown base type."));
@@ -52,15 +52,14 @@ function instilling({ item, itemClass }: CraftContext): MethodStatus {
   return { state: "maybe", reason: say("Not established: Garimpo found no official text saying whether a Corrupted, Mirrored, Sanctified or unidentified item can still be instilled. The simulation lets you try it: check in the game before spending anything.") };
 }
 
-function utility(name: string, { item, itemClass, assumptions, baseName }: CraftContext): MethodStatus {
-  const preview = utilityPreview(item, itemClass, name, assumptions, baseName ?? item.baseType);
-  if (preview.eligible === false) return no(preview.limit, { preview });
-  return { state: preview.eligible ? "yes" : "maybe", preview };
+function special(name: string, { item, itemClass, assumptions, baseName }: CraftContext): MethodStatus {
+  const craft = specialCraft(item, itemClass, name, assumptions, baseName);
+  return { state: craft.works, reason: craft.reason, special: craft };
 }
 
 function anvil({ material }: By<"runeforging">, context: CraftContext): MethodStatus {
-  const status = utility(RUNEFORGING, context);
-  const recipe = status.preview?.materials;
+  const status = special(RUNEFORGING, context);
+  const recipe = status.special?.materials;
   if (!material || status.state === "no" || recipe?.some(({ name }) => name === material)) return status;
   return no(recipe ? say("The verified recipe for this base doesn't use this material.") : say("No verified recipe for this item uses this material."));
 }

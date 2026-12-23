@@ -2,13 +2,13 @@
 
 import type { CopiedItem } from "../item/item";
 import type { CraftMethod, ModSide } from "./methods";
-import type { UtilityAssumptions } from "./utility-crafting";
+import type { Known } from "./special-crafts";
 
 /** The item as a step leaves it. */
 export interface CraftState {
   item: CopiedItem;
   /** What the user said of it, and the copy doesn't tell. */
-  assumptions: UtilityAssumptions;
+  assumptions: Known;
   /** What isn't exact about it any more. */
   notes: string[];
   /** Why there can be no other step. */

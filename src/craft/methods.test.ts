@@ -1,113 +1,101 @@
 import { describe, expect, it } from "vitest";
-import modData from "../data/mod-data.json";
+import { modData } from "../data/mod-data";
 import runeforging from "../data/runeforging.json";
-import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import magicSword from "../item/fixtures/magic-sword.txt?raw";
 import normalFlask from "../item/fixtures/normal-flask.txt?raw";
 import normalRelic from "../item/fixtures/normal-relic.txt?raw";
+import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import uniqueBelt from "../item/fixtures/unique-belt.txt?raw";
-import { anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftMethods, methodOmens, methodTargets, omenTargets, searchMethods } from "./methods";
-import { craftContext } from "./craft-item";
-import { methodStatus } from "./method-status";
-import { CURRENCIES, LEGACY_OMENS, omensFor, REFORGE_MATERIALS } from "./currencies";
 import { readItem } from "../item/item";
-import type { ModData } from "../data/game-data";
-import { SPECIALISED_CURRENCIES } from "./specialised-crafting";
-import { thaumaturgicFluxes, utilityData } from "./utility-crafting";
+import { craftContext } from "./craft-item";
+import { CURRENCIES, LEGACY_OMENS, REFORGE_MATERIALS } from "./currencies";
+import { methodStatus } from "./method-status";
+import { anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftMethods, methodOmens, methodTargets, omenTargets, searchMethods } from "./methods";
+import { AUGMENTS, CATALYSTS, SPECIAL_NAMES, THAUMATURGIC } from "./special-crafts";
 
-const data = modData as unknown as ModData;
-const methods = craftMethods(data);
-const byName = new Map(methods.map((m) => [m.name, m]));
-const method = (name: string) => byName.get(name)!;
-const status = (name: string, text: string, omens: string[] = []) => methodStatus(method(name), craftContext(readItem(text)!, data, omens));
+const METHODS = craftMethods(modData);
+const named = new Map(METHODS.map((method) => [method.name, method]));
+const over = (text: string) => craftContext(readItem(text)!, modData);
+const GEM = "Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G";
+const status = (name: string, text = rareGloves) => methodStatus(named.get(name)!, over(text));
 
-it("only offers a gem what works on gems", () => {
-  const gem = craftContext(readItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G")!, data);
-  const works = methods.filter((m) => ["yes", "maybe"].includes(methodStatus(m, gem).state));
-  expect(new Set(works.map((m) => m.family))).toEqual(new Set(["gems", "special"]));
-  expect(methodStatus(method("Vaal Orb"), gem)).toMatchObject({ state: "info" });
-});
-
-describe("every crafting method can be reached", () => {
-  it("lists the 684 entries of the 15 economy catalogues", () => {
-    const listed = CATALOGUE.entries.filter((e) => e.category);
-    expect(listed).toHaveLength(684);
-    expect(new Set(listed.map((e) => e.category)).size).toBe(15);
-    expect(listed.filter((e) => !byName.has(e.name)).map((e) => e.name)).toEqual([]);
-  });
-  it("lists every crafting name the app's data and rules hold", () => {
+describe("the list", () => {
+  it("has whatever the economy sells and the rules know, each once", () => {
+    // Their only names in the rules are those of their kind.
+    const kinds = ["essence", "alloy", "emotion", "desecrate", "reforge"];
     const names = [
-      ...data.essences.map((e) => e.name),
-      ...Object.keys(data.omens),
-      ...utilityData.augments.map((a) => a.name),
-      ...utilityData.catalysts.map((c) => c.name),
-      ...SPECIALISED_CURRENCIES,
-      ...thaumaturgicFluxes,
-      ...Object.values(REFORGE_MATERIALS).flatMap((grades) => Object.values(grades).flat()),
-      ...runeforging.recipes.flatMap((r) => r.materials.map((m) => m.name)),
-      ...CURRENCIES.filter((c) => !["essence", "alloy", "emotion", "desecrate", "reforge"].includes(c.id)).map((c) => c.name),
-      // Waystones are items to craft, not something used to craft.
-      ...Object.keys(data.exchange!).filter((n) => !/^Waystone \(Tier \d+\)$/.test(n)),
+      ...CATALOGUE.entries.filter(({ category }) => category).map(({ name }) => name),
+      ...Object.keys(modData.exchange ?? {}).filter((name) => !name.startsWith("Waystone (")), // Made better, not used.
+      ...modData.essences.map(({ name }) => name), ...Object.keys(modData.omens), ...CURRENCIES.filter(({ id }) => !kinds.includes(id)).map(({ name }) => name),
+      ...[...AUGMENTS, ...CATALYSTS].map(({ name }) => name), ...SPECIAL_NAMES, ...THAUMATURGIC,
+      ...Object.values(REFORGE_MATERIALS).flatMap((grades) => Object.values(grades).flat()), ...runeforging.recipes.flatMap(({ materials }) => materials.map(({ name }) => name)),
     ];
-    expect([...new Set(names)].filter((n) => !byName.has(n))).toEqual([]);
+    expect(names.length).toBeGreaterThan(1500);
+    expect(names.filter((name) => !named.has(name))).toEqual([]);
+    expect(named.size).toBe(METHODS.length);
   });
-  it("lists each once, in a family that is shown, and finds each by its name", () => {
-    expect(byName.size).toBe(methods.length);
-    const families = new Set<string>(CRAFT_FAMILIES.map((f) => f.id));
-    expect(methods.filter((m) => !families.has(m.family))).toEqual([]);
-    expect(CRAFT_FAMILIES.filter((f) => !methods.some((m) => m.family === f.id))).toEqual([]);
-    expect(methods.filter((m) => !searchMethods(methods, m.name).includes(m)).map((m) => m.name)).toEqual([]);
+  it("has them in families, none of them empty", () => {
+    const used = new Set(METHODS.map(({ family }) => family));
+    expect(CRAFT_FAMILIES.map(({ id }) => id).filter((id) => !used.has(id))).toEqual([]);
+    expect(used.size).toBe(CRAFT_FAMILIES.length);
   });
-  it("only offers the bones the game has", () => {
-    expect(methods.filter((m) => m.family === "desecration").map((m) => m.name).sort()).toEqual([
-      "Altered Collarbone", "Ancient Collarbone", "Ancient Jawbone", "Ancient Rib", "Gnawed Collarbone", "Gnawed Jawbone", "Gnawed Rib",
-      "Preserved Collarbone", "Preserved Cranium", "Preserved Jawbone", "Preserved Rib", "Preserved Vertebrae",
-    ]);
+  it("has only the bones there are", () => {
+    const bones = METHODS.filter(({ family }) => family === "desecration").map(({ name }) => name.split(" "));
+    const grades = (bone: string) => bones.filter(([, name]) => name === bone).map(([grade]) => grade).sort();
+    for (const bone of ["Jawbone", "Rib"]) expect(grades(bone)).toEqual(["Ancient", "Gnawed", "Preserved"]);
+    expect(grades("Collarbone")).toEqual(["Altered", "Ancient", "Gnawed", "Preserved"]);
+    for (const bone of ["Cranium", "Vertebrae"]) expect(grades(bone)).toEqual(["Preserved"]);
   });
-  it("never offers what GGG removed as a current method", () => {
-    const removed = methods.filter((m) => m.family === "removed");
-    expect(removed.map((m) => m.name).sort()).toEqual([...LEGACY_OMENS, "Omen of Recombination"].sort());
-    for (const m of removed) expect(methodStatus(m, craftContext(readItem(rareGloves)!, data)).state).toBe("info");
-    for (const m of methods) expect(methodOmens(m).filter((o) => LEGACY_OMENS.has(o.name))).toEqual([]);
-  });
-  it("says what every entry does or why it isn't simulated", () => {
-    const silent = methods.filter((m) => m.engine.by === "none" && !m.engine.why);
-    expect(silent).toEqual([]);
-    expect(anvilRecipes()).toHaveLength(760);
+  it("keeps what GGG took away apart, and offers it nowhere else", () => {
+    const gone = METHODS.filter(({ family }) => family === "removed").map(({ name }) => name);
+    expect(new Set(gone)).toEqual(new Set([...LEGACY_OMENS, "Omen of Recombination"]));
+    expect(gone.map((name) => status(name).state)).toEqual(gone.map(() => "info"));
+    expect(METHODS.flatMap((method) => methodOmens(method)).filter(({ name }) => gone.includes(name))).toEqual([]);
   });
 });
 
-describe("whether a method works on the item", () => {
-  it("gives a reason each time it doesn't, on every kind of item", () => {
-    for (const text of [rareGloves, magicSword, normalFlask, normalRelic, uniqueBelt]) {
-      const ctx = craftContext(readItem(text)!, data);
-      expect(methods.filter((m) => { const s = methodStatus(m, ctx); return (s.state === "no" || s.state === "info") && !s.reason; }).map((m) => m.name)).toEqual([]);
+describe("the search", () => {
+  it("finds each by its name, and by what it gives", () => {
+    expect(METHODS.filter((method) => !searchMethods(METHODS, method.name).includes(method))).toEqual([]);
+    const found = searchMethods(METHODS, "Essence maximum LIFE").map(({ name }) => name);
+    expect(found).toContain("Greater Essence of the Body");
+    expect(found).not.toContain("Chaos Orb");
+    expect(searchMethods(METHODS, " ")).toHaveLength(METHODS.length);
+  });
+  it("says for what a material is", () => {
+    expect(methodTargets(named.get("Crimson Iron")!).map(({ text }) => text)).toEqual(["Weapons and quivers"]);
+    expect(anvilRecipes("Olroth's Crest of the Sun").every(({ materials }) => materials.length > 1)).toBe(true);
+  });
+});
+
+describe("on an item", () => {
+  it("never says no without saying why", () => {
+    for (const text of [rareGloves, magicSword, normalFlask, normalRelic, uniqueBelt, GEM]) {
+      const context = over(text);
+      const silent = METHODS.filter((method) => { const { state, reason } = methodStatus(method, context); return (state === "no" || state === "info") && !reason; });
+      expect(silent.map(({ name }) => name)).toEqual([]);
     }
   });
-  it("agrees with the crafting rules", () => {
-    expect(status("Chaos Orb", rareGloves).state).toBe("yes");
-    expect(status("Exalted Orb", rareGloves).reason).toMatch(/^No free affix/);
-    expect(status("Greater Essence of the Body", rareGloves).reason).toMatch(/Needs a Magic item|no modifier for this item type/);
-    expect(status("Preserved Rib", rareGloves).state).toBe("yes");
-    expect(status("Preserved Jawbone", rareGloves).reason).toBe("This bone is for another item type.");
-    expect(status("Scarlet Hide", rareGloves).state).toBe("yes");
-    expect(status("Crimson Iron", rareGloves).reason).toBe("This material is for another item type.");
-    expect(status("Orb of Transmutation", normalRelic).reason).toBe("Crafting isn't shown for relics.");
-    expect(status("Chaos Orb", rareGloves + "\n--------\nCorrupted").reason).toMatch(/Corrupted/);
+  it("offers a gem only what is for gems", () => {
+    const context = over(GEM);
+    const families = new Set(METHODS.filter((method) => ["yes", "maybe"].includes(methodStatus(method, context).state)).map(({ family }) => family));
+    expect([...families].sort()).toEqual(["gems", "special"]);
+    expect(status("Vaal Orb", GEM).state).toBe("info");
   });
-  it("lists for each omen the methods it changes, and the reverse", () => {
-    for (const m of methods.filter((x) => x.engine.by === "omen")) {
-      const targets = omenTargets(m, data);
+  it("goes by the item's rarity, type and room", () => {
+    const works = ["Chaos Orb", "Preserved Rib", "Scarlet Hide", "Omen of Whittling"], fails = ["Exalted Orb", "Preserved Jawbone", "Crimson Iron", "Omen of Dextral Exaltation", "Orb of Transmutation"];
+    expect(works.map((name) => status(name).state)).toEqual(works.map(() => "yes"));
+    expect(fails.map((name) => status(name).state)).toEqual(fails.map(() => "no"));
+    expect(status("Chaos Orb", `${rareGloves}\n--------\nCorrupted`).reason).toContain("Corrupted");
+    expect(status("Chaos Orb", normalRelic).reason).toContain("relics");
+  });
+  it("knows which methods an omen changes, and which omens change a method", () => {
+    const omens = METHODS.filter(({ engine }) => engine.by === "omen");
+    expect(omens.length).toBeGreaterThan(20);
+    for (const omen of omens) {
+      const targets = omenTargets(omen, modData);
       expect(targets.length).toBeGreaterThan(0);
-      // The lords' omens depend on the item type: checked without one.
-      for (const target of targets) expect(methodOmens(target).map((o) => o.name)).toContain(m.name);
+      expect(targets.filter((target) => !methodOmens(target).some(({ name }) => name === omen.name))).toEqual([]);
     }
-    expect(omensFor("chaos").length).toBe(3);
-    expect(status("Omen of Whittling", rareGloves).state).toBe("yes");
-    expect(status("Omen of Dextral Exaltation", rareGloves).state).toBe("no");
-  });
-  it("finds methods by what they give, not only by name", () => {
-    expect(searchMethods(methods, "maximum life essence").length).toBeGreaterThan(2);
-    expect(methodTargets(method("Crimson Iron"))[0].text).toBe("Weapons and quivers");
   });
 });

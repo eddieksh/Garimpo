@@ -3,7 +3,7 @@
 import { craftContext } from "../craft/craft-item";
 import type { CraftLog, CraftSession, CraftState, CraftStep } from "../craft/craft-session";
 import { craftMethods } from "../craft/methods";
-import type { UtilityAssumptions } from "../craft/utility-crafting";
+import type { Known } from "../craft/special-crafts";
 import type { ModData } from "../data/game-data";
 import type { CopiedItem, ItemMod } from "../item/item";
 import { Problems, asSaved, fieldsOf, is, listOf, materialsOf, pick, textsOf, type Fields, type Problem, type SavedAbout } from "./entry";
@@ -83,7 +83,7 @@ export function openCraft(data: unknown, version: unknown, modData: ModData): { 
     if (!read || !worksWith(read.item, modData)) return undefined;
     lost += read.lost;
     const said = fieldsOf(from.assumptions);
-    const assumptions: UtilityAssumptions = { ...pick(said, is.number, "socketLimit", "emptySockets"), ...pick(said, is.boolean, "augmentRestrictionsChecked", "benchUnlocked") };
+    const assumptions: Known = { ...pick(said, is.number, "socketLimit", "emptySockets"), ...pick(said, is.boolean, "augmentRestrictionsChecked", "benchUnlocked") };
     return { item: read.item, assumptions, notes: textsOf(from.notes), ...pick(from, is.text, "stopped") };
   };
 

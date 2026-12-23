@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ts from "typescript";
 import { CRAFT_FAMILIES } from "../craft/methods";
-import { utilityData } from "../craft/utility-crafting";
+import { CATALYSTS } from "../craft/special-crafts";
 import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem } from "../item/item";
@@ -92,7 +92,7 @@ describe("Portuguese", () => {
   it("has the texts that reach the screen through data", () => {
     const texts = [
       ...CRAFT_FAMILIES.map((f) => f.name),
-      ...utilityData.catalysts.map((c) => c.effect),
+      ...CATALYSTS.map(({ effect }) => effect),
       ...["craft", "trade", "options", "shell"].flatMap(from).flatMap((code) => properties(code, ["label", "limit", "help"])),
       ...[...TRADE_DATA.statGroups, ...TRADE_DATA.items, ...TRADE_DATA.exchange].map((g) => g.label),
       ...TRADE_DATA.filters.flatMap((g) => [g.title, ...g.filters.flatMap((f) => [f.text, f.tip, f.input?.placeholder, ...(f.option?.options.map((o) => o.text) ?? [])])]),

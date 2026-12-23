@@ -26,6 +26,12 @@ export function methodPicture({ name, engine }: CraftMethod): string | undefined
   if (modData.icons[name]) return iconByName(name);
   return engine.by === "currency" && !NO_PICTURE.includes(engine.currency) ? currencyById(engine.currency).icon : undefined;
 }
+/** What a method does, a line each. "Armour: +20 to maximum Life": the game's own words, in English, for a type of item. */
+export const effectLines = (effect: string): string[] => effect.split("\n").map((line) => {
+  const said = t(line);
+  const [, of, rest] = (said === line && /^(.*?): (.*)$/.exec(line)) || [];
+  return of ? `${t(of)}: ${rest}` : said;
+});
 export const logWords = ({ text, vars, mod }: CraftLog) => t(text, { ...vars, ...(mod && { mod }) });
 
 const SIDES = {

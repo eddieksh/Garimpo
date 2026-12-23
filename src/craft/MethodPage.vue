@@ -4,15 +4,15 @@ import { computed } from "vue";
 import { t } from "../i18n/i18n";
 import AppIcon from "../ui/AppIcon.vue";
 import type { CraftPrices } from "./craft-prices";
-import { methodName, methodPicture, STATES } from "./craft-words";
-import { craftingText } from "./crafting-text";
+import { effectLines, methodName, methodPicture, STATES } from "./craft-words";
 import { INSTILLING_EMOTIONS } from "./instilling";
 import KnownFacts from "./KnownFacts.vue";
 import type { MethodStatus } from "./method-status";
 import MethodResults from "./MethodResults.vue";
-import { INSTILLING, RUNEFORGING, type CraftMethod } from "./methods";
+import { INSTILLING, type CraftMethod } from "./methods";
 import { activeOmens } from "./simulate";
 import { canUse, type Simulator } from "./simulator";
+import { RUNEFORGING } from "./special-crafts";
 import StepQuestion from "./StepQuestion.vue";
 
 const props = defineProps<{ craft: Simulator; method: CraftMethod; status: MethodStatus; prices: CraftPrices; showChances?: boolean }>();
@@ -24,14 +24,14 @@ const verdict = computed(() => (props.method.name === INSTILLING && props.status
 
 /** What the method does to this item, a paragraph each. */
 const effects = computed(() => {
-  const { outcome, preview } = props.status;
-  const recipe = preview?.materials?.map(({ name, count }) => `${count} ${name}`).join(" + ");
+  const { outcome, special } = props.status;
+  const recipe = special?.materials?.map(({ name, count }) => `${count} ${name}`).join(" + ");
   return [
     { text: outcome?.info && t(outcome.info) },
     { text: outcome?.note && t(outcome.note) },
-    { text: preview?.effect && craftingText(preview.effect), as: "effect" },
-    { text: preview?.limit && t(preview.limit), as: "hint" },
-    { text: preview?.materials && t("Recipe: {list}", { list: recipe! }) },
+    { text: special?.effect && effectLines(special.effect).join("\n"), as: "effect" },
+    { text: special?.note && t(special.note), as: "hint" },
+    { text: recipe && t("Recipe: {list}", { list: recipe }) },
   ].filter(({ text }) => text);
 });
 /** What it takes away. The rules count every modifier: where some can't go, the question asked knows better. */
@@ -51,7 +51,7 @@ const isPriced = computed(() => props.prices.shown && props.method.name !== RUNE
 const oneUse = computed(() => {
   const { name, engine: { by } } = props.method;
   if (!props.prices.shown || !isUsable.value || by === "omen" || by === "instilling") return undefined;
-  const recipe = props.status.preview?.materials ?? (name === RUNEFORGING ? [] : [{ name, count: 1 }]);
+  const recipe = props.status.special?.materials ?? (name === RUNEFORGING ? [] : [{ name, count: 1 }]);
   const all = [...recipe, ...activeOmens(props.method, context.value).map((omen) => ({ name: omen, count: 1 }))];
   if (all.length < 2 && !recipe.some(({ count }) => count > 1)) return undefined;
   const { total, missing } = props.prices.all(all);

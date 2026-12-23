@@ -4,8 +4,7 @@ import { computed, ref } from "vue";
 import { t } from "../i18n/i18n";
 import AppIcon from "../ui/AppIcon.vue";
 import type { CraftContext } from "./craft-item";
-import { sideWords } from "./craft-words";
-import { craftingText } from "./crafting-text";
+import { effectLines, sideWords } from "./craft-words";
 import { anvilRecipes, methodTargets, type CraftMethod } from "./methods";
 
 const props = defineProps<{ method: CraftMethod; context: CraftContext; stopped: boolean }>();
@@ -18,7 +17,7 @@ const targets = computed(() => {
     return {
       isMine,
       // With no item type it is a description, of ours: the rest is the game's.
-      lines: (classes.length ? text : craftingText(text)).split("\n"),
+      lines: classes.length ? text.split("\n") : effectLines(text),
       side: side && sideWords(side, isMine && !props.stopped ? props.context : undefined),
       where: (bases ?? classes).join(", "),
     };

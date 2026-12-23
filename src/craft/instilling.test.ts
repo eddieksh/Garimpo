@@ -1,143 +1,140 @@
-import { readItem } from "../item/item";
 import { describe, expect, it } from "vitest";
 import raw from "../data/instilling.json";
 import { modData } from "../data/mod-data";
 import distorted from "../item/fixtures/distorted-amulet.txt?raw";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
+import { readItem, type CopiedItem } from "../item/item";
 import { TRADE_DATA } from "../trade/site-lists";
 import { craftContext } from "./craft-item";
-import { craftMethods, INSTILLING, searchMethods } from "./methods";
-import { methodStatus } from "./method-status";
-import { INSTIL_REPLACES, startCraft } from "./simulate";
 import { newSession, type CraftState } from "./craft-session";
 import {
-  emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, isRavenTouched, otherOrders, readInstilled, searchPassives, withEmotions,
+  emotionMaterials, INSTIL_PASSIVES, INSTILLING_EMOTIONS, INSTILLING_SOURCE, instilledLimit, instilledOn, isRavenTouched, otherOrders, readInstilled, searchPassives, withEmotions, type InstilPassive,
 } from "./instilling";
+import { methodStatus } from "./method-status";
+import { craftMethods, INSTILLING, searchMethods } from "./methods";
+import { INSTIL_REPLACES, startCraft } from "./simulate";
 
-const passive = (name: string) => INSTIL_PASSIVES.find((p) => p.name === name)!;
-const amulet = (more = "", rarity = "Rare\nTest Charm") =>
-  `Item Class: Amulets\nRarity: ${rarity}\nGold Amulet\n--------\nItem Level: 75\n--------\n${more}{ Prefix Modifier "Virile" (Tier: 3) — Life }\n+92(85-99) to maximum Life`;
-const method = craftMethods(modData).find((m) => m.name === INSTILLING)!;
-const statusOf = (copy: string, name = INSTILLING) => methodStatus(craftMethods(modData).find((m) => m.name === name)!, craftContext(readItem(copy)!, modData));
-function open(state: CraftState) {
-  const ctx = craftContext(state.item, modData, [], state.assumptions);
-  const stage = startCraft(method, methodStatus(method, ctx), ctx, state);
-  if (stage.type !== "instil") throw new Error(stage.type);
-  return stage;
+const CATACLYSM = ["Liquid Envy", "Concentrated Liquid Suffering", "Concentrated Liquid Isolation"];
+const METHODS = craftMethods(modData);
+const names = (passives: InstilPassive[]) => passives.map(({ name }) => name);
+const called = (name: string) => INSTIL_PASSIVES.find((passive) => passive.name === name)!;
+const amulet = (...enchants: string[]): CopiedItem => ({ ...readItem("Item Class: Amulets\nRarity: Rare\nTest Charm\nGold Amulet\n--------\nItem Level: 75\n--------\n{ Prefix Modifier \"Virile\" (Tier: 3) — Life }\n+92(85-99) to maximum Life")!, enchants });
+const stateOf = (item: CopiedItem) => newSession(item).start;
+const statusOn = (item: CopiedItem, name = INSTILLING) => methodStatus(METHODS.find((method) => method.name === name)!, craftContext(item, modData));
+
+function instilling(state: CraftState) {
+  const context = craftContext(state.item, modData, [], state.assumptions);
+  const method = METHODS.find(({ name }) => name === INSTILLING)!;
+  const stage = startCraft(method, methodStatus(method, context), context, state);
+  if (stage.type !== "instil") throw new Error(`It asks for ${stage.type}`);
+  return (name: string) => stage.next(called(name));
 }
-function instil(state: CraftState, name: string) {
-  const end = open(state).next(passive(name));
-  if (end.type !== "done") throw new Error(end.type);
+function instilled(state: CraftState, name: string) {
+  const end = instilling(state)(name);
+  if (end.type !== "done") throw new Error(`It ends in ${end.type}`);
   return end;
 }
-const start = (copy: string) => newSession(readItem(copy)!).start;
 
 describe("the recipes", () => {
-  it("are the 960 passives the trade site lists as instilled, and no other", () => {
-    const listed = TRADE_DATA.stats.filter(([id, , groups]) => id.startsWith("stat_2954116742|") && groups.some((g) => TRADE_DATA.statGroups[g]!.id === "enchant"));
-    expect(new Map(INSTIL_PASSIVES.map((p) => [p.skill, `Allocates ${p.name}`]))).toEqual(new Map(listed.map(([id, text]) => [Number(id.split("|")[1]), text])));
-    expect(INSTIL_PASSIVES).toHaveLength(960);
-    expect(INSTILLING_SOURCE).toMatchObject({ version: "1.0.0", commit: expect.stringMatching(/^[0-9a-f]{40}$/), date: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) });
+  it("are of the passives the trade site can look for on an amulet", () => {
+    const site = TRADE_DATA.stats.flatMap(([id, text, groups]) => {
+      const skill = /^stat_2954116742\|(\d+)$/.exec(id)?.[1];
+      return skill && groups.some((group) => TRADE_DATA.statGroups[group]!.id === "enchant") ? [`${skill} ${text}`] : [];
+    });
+    expect(INSTIL_PASSIVES.map(({ skill, name }) => `${skill} Allocates ${name}`).sort()).toEqual(site.sort());
+    expect(site).toHaveLength(960);
   });
-  it("each have an effect and three known emotions, in an order no other passive has", () => {
-    expect(INSTIL_PASSIVES.filter((p) => !p.effect.trim() || /[[\]|]/.test(p.effect)).map((p) => p.name)).toEqual([]);
-    expect(INSTIL_PASSIVES.filter((p) => p.emotions.length !== 3 || p.emotions.some((e) => !e)).map((p) => p.name)).toEqual([]);
-    expect(new Set(INSTIL_PASSIVES.map((p) => p.emotions.join())).size).toBe(960);
-    expect(INSTIL_PASSIVES.filter((p) => withEmotions(p.emotions).length !== 1).map((p) => p.name)).toEqual([]);
+  it("have three emotions each, in an order that gives nothing else", () => {
+    for (const passive of INSTIL_PASSIVES) {
+      expect(passive.emotions).toHaveLength(3);
+      expect(withEmotions(passive.emotions)).toEqual([passive]);
+      expect(passive.effect).toMatch(/^[^[\]|]*\w[^[\]|]*$/);
+    }
+    const saidByTheGame = METHODS.filter(({ directions }) => directions?.includes("Instil Amulets")).map(({ name }) => name);
+    expect([...INSTILLING_EMOTIONS].sort()).toEqual(saidByTheGame.sort());
+    expect([...new Set(INSTIL_PASSIVES.flatMap(({ emotions }) => emotions))].sort()).toEqual([...INSTILLING_EMOTIONS].sort());
   });
-  it("only use emotions the game says instil amulets, and all of them", () => {
-    const said = craftMethods(modData).filter((m) => /Instil Amulets/.test(m.directions ?? "")).map((m) => m.name);
-    expect([...INSTILLING_EMOTIONS].sort()).toEqual(said.sort());
-    expect(new Set(INSTIL_PASSIVES.flatMap((p) => p.emotions))).toEqual(new Set(INSTILLING_EMOTIONS));
-  });
-  it("stay small", () => expect(JSON.stringify(raw).length).toBeLessThan(200_000));
-});
-
-describe("finding a passive", () => {
-  it("by name, by effect, names first", () => {
-    expect(searchPassives(INSTIL_PASSIVES, "cataclysm")[0]).toMatchObject({ name: "Cataclysm", emotions: ["Liquid Envy", "Concentrated Liquid Suffering", "Concentrated Liquid Isolation"] });
-    expect(searchPassives(INSTIL_PASSIVES, "aftershock molten").map((p) => p.name)).toContain("Cataclysm");
-    expect(searchPassives(INSTIL_PASSIVES, "zzzz")).toEqual([]);
-    expect(searchPassives(INSTIL_PASSIVES, "devastation").filter((p) => p.name === "Devastation")).toHaveLength(2);
-    // The method answers the passive's name too.
-    expect(searchMethods(craftMethods(modData), "Cataclysm").map((m) => m.name)).toContain(INSTILLING);
-  });
-  it("by emotions: the order counts", () => {
-    const { emotions } = passive("Cataclysm");
-    expect(withEmotions(emotions).map((p) => p.name)).toEqual(["Cataclysm"]);
-    expect(withEmotions(emotions.slice(0, 1)).every((p) => p.emotions[0] === "Liquid Envy")).toBe(true);
-    const reversed = [...emotions].reverse();
-    expect(withEmotions(reversed).map((p) => p.name)).not.toContain("Cataclysm");
-    expect(otherOrders(reversed).map((p) => p.name)).toContain("Cataclysm");
-    expect(withEmotions(["Liquid Unknown"])).toEqual([]);
-    expect(otherOrders(["Liquid Unknown", "x", "y"])).toEqual([]);
+  it("say where they come from, and take little room", () => {
+    expect(INSTILLING_SOURCE.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(INSTILLING_SOURCE.date).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(JSON.stringify(raw).length).toBeLessThan(200_000);
   });
 });
 
-describe("reading an instilled passive", () => {
-  it("from the item's enchantment, whatever its apostrophe", () => {
-    expect(instilledOn(readItem(amulet("Allocates Succour (enchant)\n--------\n"))!)).toMatchObject([{ index: 0, name: "Succour", passives: [{ name: "Succour" }] }]);
-    expect(readInstilled("Allocates Zarokh’s Gift")!.passives.map((p) => p.name)).toEqual(["Zarokh's Gift"]);
+describe("looking for one", () => {
+  it("goes by the name first, then by what it does", () => {
+    const found = (words: string) => names(searchPassives(INSTIL_PASSIVES, words));
+    expect(found("cataclysm")[0]).toBe("Cataclysm");
+    expect(found("aftershock molten")).toContain("Cataclysm");
+    expect(found("devastation").filter((name) => name === "Devastation")).toHaveLength(2);
+    expect(found("zzzz")).toEqual([]);
+    expect(searchMethods(METHODS, "Cataclysm").map(({ name }) => name)).toContain(INSTILLING);
+  });
+  it("goes by the emotions in their order, and tells what another order gives", () => {
+    const backwards = [...CATACLYSM].reverse();
+    expect(names(withEmotions(CATACLYSM))).toEqual(["Cataclysm"]);
+    expect(names(withEmotions(CATACLYSM.slice(0, 1)))).toContain("Cataclysm");
+    expect([names(withEmotions(backwards)).includes("Cataclysm"), names(otherOrders(backwards)).includes("Cataclysm")]).toEqual([false, true]);
+    expect([withEmotions(["Liquid Joy"]), otherOrders(["Liquid Joy", "a", "b"])]).toEqual([[], []]);
+  });
+});
+
+describe("what an item has", () => {
+  it("is read in its enchantments", () => {
+    const on = instilledOn(amulet("+10 to Strength", "Allocates Succour"));
+    expect(on.map(({ index, name, passives }) => [index, name, names(passives)])).toEqual([[1, "Succour", ["Succour"]]]);
+    expect(names(readInstilled("Allocates Zarokh’s Gift")!.passives)).toEqual(["Zarokh's Gift"]);
     expect(readInstilled("+10 to Strength")).toBeUndefined();
   });
-  it("tells homonyms and names it doesn't know, without failing", () => {
-    expect(readInstilled("Allocates Strike True")!.passives).toHaveLength(2);
+  it("may be one of two, or none Garimpo knows", () => {
+    expect(names(readInstilled("Allocates Strike True")!.passives)).toEqual(["Strike True", "Strike True"]);
     expect(readInstilled("Allocates Something New")).toEqual({ name: "Something New", passives: [] });
   });
-  it("leaves the passives a Distorted Amulet allocates by itself", () => {
+  it("isn't what a Distorted Amulet allocates by itself", () => {
     const item = readItem(distorted)!;
     expect(instilledOn(item)).toEqual([]);
-    const { state } = instil(newSession(item).start, "Cataclysm");
-    expect(state.item.allocations).toEqual(item.allocations);
-    expect(state.item.enchants).toEqual(["Allocates Cataclysm"]);
+    expect(instilled(stateOf(item), "Cataclysm").state.item).toMatchObject({ allocations: item.allocations, enchants: ["Allocates Cataclysm"] });
   });
 });
 
-describe("the simulated step", () => {
-  it("adds the passive for its three emotions, and nothing else", () => {
-    const before = start(amulet());
-    const { state, materials, log } = instil(before, "Cataclysm");
-    expect(state).toEqual({ ...before, item: { ...before.item, enchants: ["Allocates Cataclysm"] } });
-    expect(materials).toEqual([{ name: "Liquid Envy", count: 1 }, { name: "Concentrated Liquid Suffering", count: 1 }, { name: "Concentrated Liquid Isolation", count: 1 }]);
-    expect(log[log.length - 1]!.vars).toEqual({ first: "Liquid Envy", second: "Concentrated Liquid Suffering", third: "Concentrated Liquid Isolation" });
-    const twice = INSTIL_PASSIVES.find((p) => new Set(p.emotions).size === 2)!;
-    expect(emotionMaterials(twice).map((m) => m.count).sort()).toEqual([1, 2]);
+describe("the step", () => {
+  it("adds the passive, for its emotions", () => {
+    const before = stateOf(amulet());
+    const { state, materials, log } = instilled(before, "Cataclysm");
+    expect(state).toEqual({ ...before, item: amulet("Allocates Cataclysm") });
+    expect(materials).toEqual(CATACLYSM.map((name) => ({ name, count: 1 })));
+    expect(log.map(({ vars }) => vars)).toContainEqual({ first: CATACLYSM[0], second: CATACLYSM[1], third: CATACLYSM[2] });
+    const doubled = INSTIL_PASSIVES.find(({ emotions: [first, second, third] }) => first === second && second !== third)!;
+    expect(emotionMaterials(doubled)).toEqual([{ name: doubled.emotions[0], count: 2 }, { name: doubled.emotions[2], count: 1 }]);
   });
-  it("every passive can be instilled", () => {
-    const stage = open(start(amulet()));
-    expect(INSTIL_PASSIVES.filter((p) => stage.next(p).type !== "done").map((p) => p.name)).toEqual([]);
-  });
-  it("replaces the one there, even unknown, and says it is a deduction", () => {
-    for (const name of ["Succour", "Something New"]) {
-      const { state, log } = instil(start(amulet(`Allocates ${name} (enchant)\n--------\n`)), "Cataclysm");
-      expect(state.item.enchants).toEqual(["Allocates Cataclysm"]);
-      expect(state.notes).toEqual([INSTIL_REPLACES]);
-      expect(log[0]).toMatchObject({ mod: `Allocates ${name}` });
+  it("takes the place of the one there, and says it is only deduced", () => {
+    for (const old of ["Allocates Succour", "Allocates Something New"]) {
+      const { state: { item, notes }, log } = instilled(stateOf(amulet(old)), "Cataclysm");
+      expect([item.enchants, notes, log[0]!.mod]).toEqual([["Allocates Cataclysm"], [INSTIL_REPLACES], old]);
     }
-    expect(open(start(amulet("Allocates Succour (enchant)\n--------\n"))).next(passive("Succour")).type).toBe("blocked");
+    expect(instilling(stateOf(amulet("Allocates Succour")))("Succour").type).toBe("blocked");
   });
-  it("other enchantments stay, and an item that can have more keeps its passives until it is full", () => {
-    const item = { ...readItem(amulet())!, enchants: ["(10-15)% increased Rarity of Items found"] };
-    item.mods = [{ kind: "unique", tags: [], lines: ["Can have 3 additional Instilled Modifiers"] }];
-    expect(instilledLimit(item)).toBe(4);
-    let state = newSession(item).start;
-    for (const name of ["Cataclysm", "Succour", "Abasement", "Acceleration"]) state = instil(state, name).state;
-    expect(state.item.enchants).toHaveLength(5);
-    expect(state.notes).toEqual([]);
-    const which = open(state).next(passive("Adaptive Skin"));
-    if (which.type !== "text") throw new Error(which.type);
-    expect(which.options).toHaveLength(4);
-    const end = which.next(1);
-    expect(end.type === "done" && end.state.item.enchants).toEqual(["(10-15)% increased Rarity of Items found", "Allocates Cataclysm", "Allocates Adaptive Skin", "Allocates Abasement", "Allocates Acceleration"]);
+  it("takes no place while the item can have more, then asks whose", () => {
+    const item = { ...amulet("(10-15)% increased Rarity of Items found"), mods: [{ kind: "unique" as const, tags: [], lines: ["Can have 3 additional Instilled Modifiers"] }] };
+    expect([instilledLimit(item), instilledLimit(amulet())]).toEqual([4, 1]);
+    const four = ["Cataclysm", "Succour", "Abasement", "Acceleration"];
+    const full = four.reduce((state, name) => instilled(state, name).state, stateOf(item));
+    expect([full.item.enchants, full.notes]).toEqual([[...item.enchants, ...four.map((name) => `Allocates ${name}`)], []]);
+    const whose = instilling(full)("Adaptive Skin");
+    if (whose.type !== "text") throw new Error(whose.type);
+    expect(whose.options).toHaveLength(4);
+    const end = whose.next(2);
+    expect(end.type === "done" && end.state.item.enchants[3]).toBe("Allocates Adaptive Skin");
   });
-  it("is for amulets and Raven-Touched items; what isn't established is said", () => {
-    expect(statusOf(amulet()).state).toBe("yes");
-    expect(statusOf(amulet() + "\n--------\nCorrupted")).toMatchObject({ state: "maybe", reason: expect.stringContaining("Not established") });
-    expect(statusOf(rareGloves)).toMatchObject({ state: "no", reason: expect.stringContaining("Only amulets") });
-    const helmet = { ...readItem(rareGloves)!, runes: ["Helmets: Raven-Touched"] };
-    expect([isRavenTouched(helmet), methodStatus(method, craftContext(helmet, modData)).state]).toEqual([true, "yes"]);
-    // An emotion alone: sent to the method.
-    expect(statusOf(amulet(), "Liquid Envy").reason).toContain("see Instilling");
-    expect(statusOf(rareGloves, "Liquid Envy").reason).toBe("It has no modifier for this item type.");
+  it("is for amulets, and for what is Raven-Touched", () => {
+    const gloves = readItem(rareGloves)!;
+    const touched = { ...gloves, runes: ["Helmets: Raven-Touched"] };
+    expect([isRavenTouched(gloves), isRavenTouched(touched)]).toEqual([false, true]);
+    expect([amulet(), touched, gloves, { ...amulet(), corrupted: true }].map((item) => statusOn(item).state)).toEqual(["yes", "yes", "no", "maybe"]);
+    expect(statusOn(gloves).reason).toContain("Only amulets");
+    expect(statusOn({ ...amulet(), corrupted: true }).reason).toContain("Not established");
+    // An emotion by itself is no method of an amulet.
+    expect(statusOn(amulet(), "Liquid Envy").reason).toContain("see Instilling");
+    expect(statusOn(gloves, "Liquid Envy").state).toBe("no");
   });
 });

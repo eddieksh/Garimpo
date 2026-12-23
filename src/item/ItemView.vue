@@ -6,7 +6,7 @@ import { describeBench, NONE_APPLIES, NO_RELICS, useBench } from "../craft/bench
 import { BASIC_CURRENCIES, type CurrencyId } from "../craft/currencies";
 import CurrencyBar from "../craft/CurrencyBar.vue";
 import CurrencyUse from "../craft/CurrencyUse.vue";
-import UtilityCrafts from "../craft/UtilityCrafts.vue";
+import OtherCrafts from "../craft/OtherCrafts.vue";
 import { modData } from "../data/mod-data";
 import { t } from "../i18n/i18n";
 import type { ItemSection } from "../options/settings";
@@ -66,7 +66,7 @@ const hides = (section: ItemSection) => props.hidden.includes(section);
 const bench = useBench(() => ({
   item: props.item, defaults: props.defaultCurrencies, several: props.multiCurrency, chances: props.showChances, units: props.priceUnits, poolHidden: hides("possible"),
 }));
-const { relic, pool, itemClass, uses, chosen, omens, idle, poolShown, sides, promised, enchantments, iconOf, costOfPromised } = bench;
+const { relic, pool, uses, chosen, omens, idle, poolShown, sides, promised, enchantments, iconOf, costOfPromised } = bench;
 watch([chosen, omens, uses, () => props.currencyBar], () => emit("layout"), { flush: "post" });
 /** A side without its list, where the user leaves it out. */
 const shownSides = computed(() => sides.value.map((side) => (poolShown.value ? side : { ...side, families: [] })));
@@ -139,7 +139,7 @@ watch(
 
       <template v-if="currencyBar">
         <CurrencyUse v-for="use in uses" :key="use.currency.id" :bench="bench" :use="use" :priced="priceUnits.length > 0" />
-        <UtilityCrafts v-if="!relic" :item="item" :item-class="itemClass" :base-name="pool?.baseName" :units="priceUnits" />
+        <OtherCrafts v-if="!relic" :item="item" :units="priceUnits" @layout="emit('layout')" />
       </template>
       <p v-else-if="uses.length" class="picked">
         {{ t("Ticked currencies:") }}

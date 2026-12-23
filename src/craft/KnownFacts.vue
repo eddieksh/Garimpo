@@ -4,10 +4,10 @@ import { computed } from "vue";
 import { t } from "../i18n/i18n";
 import { numberIn } from "../ui/field";
 import type { CraftMethod } from "./methods";
-import type { UtilityAssumptions } from "./utility-crafting";
+import type { Known } from "./special-crafts";
 
-const props = defineProps<{ method: CraftMethod; known: UtilityAssumptions }>();
-const emit = defineEmits<{ tell: [known: UtilityAssumptions] }>();
+const props = defineProps<{ method: CraftMethod; known: Known }>();
+const emit = defineEmits<{ tell: [known: Known] }>();
 const say = (text: string) => text;
 
 type Counted = "socketLimit" | "emptySockets";
@@ -23,7 +23,7 @@ const asked = computed((): { counted: Counted[]; ticked: Ticked[] } | undefined 
   const { name, engine: { by }, family } = props.method;
   if (name === "Artificer's Orb") return { counted: ["socketLimit", "emptySockets"], ticked: [] };
   if (by === "runeforging") return { counted: [], ticked: ["benchUnlocked"] };
-  if (by === "utility" && AUGMENTS.includes(family)) return { counted: ["emptySockets"], ticked: ["augmentRestrictionsChecked"] };
+  if (by === "special" && AUGMENTS.includes(family)) return { counted: ["emptySockets"], ticked: ["augmentRestrictionsChecked"] };
   return undefined;
 });
 </script>

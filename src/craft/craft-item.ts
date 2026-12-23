@@ -7,7 +7,7 @@ import { bloodforgedMods, canSpawn, corruptionFamilies, currentModTiers, desecra
 import type { ModData } from "../data/game-data";
 import type { CurrencyContext } from "./currency-rules";
 import type { ModSide } from "./methods";
-import type { UtilityAssumptions } from "./utility-crafting";
+import type { Known } from "./special-crafts";
 
 export interface CraftContext {
   item: CopiedItem;
@@ -17,7 +17,7 @@ export interface CraftContext {
   /** What can still roll on it. */
   possible?: PossibleMods;
   currency: CurrencyContext;
-  assumptions: UtilityAssumptions;
+  assumptions: Known;
   /** Nothing can be crafted on it, and why. */
   blocked?: string;
   /** The copy leaves out what the affix methods need: they can't be simulated. */
@@ -30,7 +30,7 @@ export type SimulatedMod = CopiedItem["mods"][number] & { family?: string; chang
 /** Tells src/i18n/i18n-sources.test.ts that this text goes through t(). */
 const say = (text: string) => text;
 
-export function craftContext(item: CopiedItem, data: ModData, omens: string[] = [], assumptions: UtilityAssumptions = {}): CraftContext {
+export function craftContext(item: CopiedItem, data: ModData, omens: string[] = [], assumptions: Known = {}): CraftContext {
   const relic = isRelic(item, data);
   const baseName = findBaseName(item, data);
   const itemClass = relic || !baseName ? undefined : data.bases[baseName]?.itemClass;

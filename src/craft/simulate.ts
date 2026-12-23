@@ -14,7 +14,7 @@ import { applyCurrency, filterByLevel, type CurrencyOutcome } from "./currency-r
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
 import type { MethodStatus } from "./method-status";
 import { anvilRecipes, methodOmens, type CraftMethod, type ModSide } from "./methods";
-import { maximumQuality, utilityData } from "./utility-crafting";
+import { AUGMENTS, maximumQuality } from "./special-crafts";
 
 export type CraftStage =
   | MarkStage
@@ -116,7 +116,7 @@ class Step {
   }
 
   materials(count = 1): CraftStep["materials"] {
-    const own = this.status.preview?.materials ?? (count ? [{ name: this.method.name, count }] : []);
+    const own = this.status.special?.materials ?? (count ? [{ name: this.method.name, count }] : []);
     return [...own, ...this.omens.map((name) => ({ name, count: 1 }))];
   }
   done(item: CopiedItem, log: CraftLog[], { notes = [], materials = this.materials(), ...more }: More = {}): CraftStage {
@@ -212,7 +212,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, context: C
   if (state.stopped) return blocked(state.stopped);
   if (status.state === "no" || status.state === "info") return blocked(status.reason ?? NOT_KNOWN);
   if (engine.by === "instilling") return instil(step);
-  if (engine.by === "utility" || engine.by === "runeforging") return useUtility(step);
+  if (engine.by === "special" || engine.by === "runeforging") return useSpecial(step);
   if (context.unsure) return blocked(context.unsure);
   if (!status.outcome) return blocked(NOT_KNOWN);
   if (engine.by === "guaranteed") return useGuaranteed(step, engine.essence);
@@ -453,43 +453,39 @@ function instil(step: Step): CraftStage {
   };
 }
 
-/** What only has one result, which utility-crafting.ts has worked out. */
-function useUtility(step: Step): CraftStage {
-  const { item, method, state: { assumptions } } = step;
-  const preview = step.status.preview;
-  if (!preview) return blocked(NOT_KNOWN);
-  if (!preview.eligible) {
-    const askable = method.name === "Artificer's Orb" || utilityData.augments.some(({ name }) => name === method.name) || (method.engine.by === "runeforging" && preview.outputBase);
-    return blocked(askable ? NOT_SAID : NOT_KNOWN);
+/** What isn't about prefixes and suffixes: special-crafts.ts has worked it out. */
+function useSpecial(step: Step): CraftStage {
+  const { item, method, state: { assumptions }, status: { state, special } } = step;
+  const gives = special?.gives;
+  if (state !== "yes") {
+    const canBeSaid = method.name === "Artificer's Orb" || AUGMENTS.some(({ name }) => name === method.name) || gives?.of === "base";
+    return blocked(canBeSaid ? NOT_SAID : NOT_KNOWN);
   }
   const sure = (to: Partial<CopiedItem>, log: CraftLog[], more?: More): CraftStage => ({ type: "confirm", next: () => step.done({ ...item, ...to }, log, more) });
+  const empty = assumptions.emptySockets;
 
-  const { nextQuality, qualityRange, qualityType, nextSockets, nextGrantedSkills: skills, outputBase } = preview;
-  if (nextQuality !== undefined) return sure({ quality: nextQuality }, [qualityLog(item, nextQuality)]);
-  if (qualityRange) return toQuality(step, ...qualityRange, { mayCorrupt: preview.mayCorrupt });
-  if (qualityType) {
-    const most = maximumQuality(item);
-    if (most === undefined) return blocked(say("The maximum quality isn't known for this copy."));
-    return toQuality(step, preview.replacesQuality ? 1 : Math.min(most, (item.quality ?? 0) + 1), most, { type: qualityType });
+  switch (gives?.of) {
+    case "quality": return sure({ quality: gives.to }, [qualityLog(item, gives.to)]);
+    case "random quality": return toQuality(step, gives.from, gives.to, { mayCorrupt: true });
+    case "catalyst": {
+      const most = maximumQuality(item);
+      return toQuality(step, gives.replaces ? 1 : Math.min(most, (item.quality ?? 0) + 1), most, { type: gives.type });
+    }
+    case "sockets": {
+      const vars = { n: gives.to };
+      if (item.gem) return sure({ gem: { ...item.gem, supportSockets: gives.to } }, [{ text: say("Support Gem Sockets: {n}"), vars }]);
+      return sure({ augmentSockets: gives.to }, [{ text: say("Augment Sockets: {n}"), vars }], { assumptions: empty === undefined ? assumptions : { ...assumptions, emptySockets: empty + 1 } });
+    }
+    case "skills": {
+      const log = gives.skills.map(({ name: skill, level }) => ({ text: say("{skill}: Level {level}"), vars: { skill, level } }));
+      if (item.gem) return sure({ gem: { ...item.gem, level: gives.skills[0]!.level } }, log);
+      return sure({ grantedSkillLevels: gives.skills, grantedSkills: gives.skills.map(({ name, level }) => `Grants Skill: Level ${level} ${name}`) }, log);
+    }
+    case "augment": return sure({ runes: [...item.runes, ...gives.lines] }, [{ text: say("Socketed: {mod}"), mod: gives.lines.join(" / ") }], { assumptions: { ...assumptions, emptySockets: empty! - 1 } });
+    case "base": return forge(step, gives.base, sure);
+    case "copy": return sure({ mirrored: true }, [{ text: say("Mirrored copy created: the steps continue on the copy, the original item is unchanged.") }]);
+    default: return blocked(NOT_KNOWN);
   }
-  if (nextSockets !== undefined) {
-    const vars = { n: nextSockets };
-    if (item.gem) return sure({ gem: { ...item.gem, supportSockets: nextSockets } }, [{ text: say("Support Gem Sockets: {n}"), vars }]);
-    const empty = assumptions.emptySockets;
-    return sure({ augmentSockets: nextSockets }, [{ text: say("Augment Sockets: {n}"), vars }], { assumptions: empty === undefined ? assumptions : { ...assumptions, emptySockets: empty + 1 } });
-  }
-  if (skills) {
-    const log = skills.map(({ name: skill, level }) => ({ text: say("{skill}: Level {level}"), vars: { skill, level } }));
-    if (item.gem) return sure({ gem: { ...item.gem, level: skills[0]!.level } }, log);
-    return sure({ grantedSkillLevels: skills, grantedSkills: skills.map(({ name, level }) => `Grants Skill: Level ${level} ${name}`) }, log);
-  }
-  if (preview.consumedEmptySocket) {
-    const log = [{ text: say("Socketed: {mod}"), mod: onOneLine(preview.effect) }];
-    return sure({ runes: [...item.runes, ...preview.effect.split("\n")] }, log, { assumptions: { ...assumptions, emptySockets: assumptions.emptySockets! - 1 } });
-  }
-  if (outputBase) return forge(step, outputBase, sure);
-  if ("nextMirrored" in preview) return sure({ mirrored: true }, [{ text: say("Mirrored copy created: the steps continue on the copy, the original item is unchanged.") }]);
-  return blocked(NOT_KNOWN);
 }
 
 /** The Verisium Anvil: another base. */

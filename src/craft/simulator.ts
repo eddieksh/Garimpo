@@ -10,7 +10,7 @@ import { craftSessions, currentState, newSession, type CraftSession } from "./cr
 import { methodStatus, type MethodStatus } from "./method-status";
 import { craftMethods, methodOmens, omenTargets, type CraftMethod } from "./methods";
 import { activeOmens, startCraft, type CraftStage } from "./simulate";
-import type { UtilityAssumptions } from "./utility-crafting";
+import type { Known } from "./special-crafts";
 
 type MarkStage = Extract<CraftStage, { type: "mods" }>;
 type State = MethodStatus["state"];
@@ -40,7 +40,7 @@ export function useSimulator(props: Readonly<{ item: CopiedItem }>) {
   const undo = () => setSession({ steps: session.value.steps.slice(0, -1) });
   const reset = () => setSession(newSession(props.item));
   /** What the user knows and the copy doesn't tell: of the item as it is now, whichever step left it so. */
-  function assume(changes: UtilityAssumptions) {
+  function assume(changes: Known) {
     const { start, steps } = session.value;
     const known = { ...state.value, assumptions: { ...state.value.assumptions, ...changes } };
     const last = steps[steps.length - 1];
