@@ -1,0 +1,18 @@
+# Passa o Microsoft Defender no arquivo que está para baixar (instalador/Garimpo.zip). Não publica nada.
+name: Verificar instalador
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Antivírus
+        shell: pwsh
+        run: ./scripts/defender.ps1 (Get-Item instalador/Garimpo.zip).FullName

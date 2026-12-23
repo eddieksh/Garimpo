@@ -30,12 +30,12 @@ jobs:
         shell: bash
         run: |
           mkdir pronto
-          unzip instalador/Garimpo.zip -d pronto
+          7z x -y -opronto instalador/Garimpo.zip
           cp instalador/*.sig pronto/
           node scripts/latest-json.mjs pronto "$GITHUB_REPOSITORY"
       - name: Antivírus
         shell: pwsh
-        run: ./scripts/defender.ps1 (Get-ChildItem pronto/*-setup.exe).FullName
+        run: ./scripts/defender.ps1 (Get-Item instalador/Garimpo.zip).FullName
       - name: Criar o release
         shell: bash
         run: |
