@@ -44,7 +44,7 @@ import { debugLog } from "../shell/debug";
 import { LEAGUE_UNKNOWN } from "../market/league";
 import { loadLeagues, prices } from "../market/prices";
 import type { CopiedItem } from "../item/item";
-import type { ItemRules } from "../item/item-rules";
+import type { ItemRules } from "../item/tier-rules";
 import { SALE_TYPES, type TradeOptions } from "./trade";
 import { exchangeOffers, marketName, sortOffers } from "../market/market";
 import { errorText } from "./listing";

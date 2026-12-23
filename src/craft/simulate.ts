@@ -5,7 +5,8 @@
 // A step is a string of questions (CraftStage). Each has the `next` one behind its answer, down to "done".
 
 import { affixLimit, isDesecrated, type CopiedItem } from "../item/item";
-import { currentModTiers, type AffixKind, type EssenceDef, type ModFamily, type ModTier } from "../item/possible-mods";
+import { currentModTiers, type ModFamily, type ModTier } from "../item/pools";
+import type { AffixKind, EssenceDef } from "../data/game-data";
 import { craftContext, familiesClash, modFamilies, type CraftContext, type SimulatedMod } from "./craft-item";
 import type { CraftLog, CraftState, CraftStep } from "./craft-session";
 import type { CurrencyId, Grade } from "./currencies";

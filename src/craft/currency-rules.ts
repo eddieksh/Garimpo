@@ -2,7 +2,8 @@
 // or why it can't be used. One function for each currency, below; nothing is done to the item.
 
 import { affixLimit, canBeRare, isDesecrated, type CopiedItem } from "../item/item";
-import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from "../item/possible-mods";
+import type { AffixKind, EssenceDef } from "../data/game-data";
+import type { ModFamily, ModTier, PossibleMods } from "../item/pools";
 import {
   QUALITY_CLASSES, LORD_OMENS, boneFor, currencyById, iconByName, kindOf, lordsReach, reforgeMaterials,
   type CurrencyId, type Grade, type GradeDef,

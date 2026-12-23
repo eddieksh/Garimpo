@@ -5,7 +5,8 @@
 // Then the gear score: T1's points (lower tiers 10% less each), and the points of any tier typed
 // by hand ("per tier").
 import { ref, watch } from "vue";
-import { autoScore, DEFAULT_T1_POINTS, GRADES, type Grade, type RuleRanges, type TierRange } from "./item-rules";
+import { autoScore, DEFAULT_T1_POINTS } from "./gear-score";
+import { GRADES, type Grade, type RuleRanges, type TierRange } from "./tier-rules";
 import { t } from "../i18n/i18n";
 
 const props = defineProps<{ ranges?: RuleRanges; tiers: number }>();

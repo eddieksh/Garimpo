@@ -1,5 +1,5 @@
 import type { CopiedItem } from "./item";
-import type { ModData } from "./possible-mods";
+import type { ModData } from "../data/game-data";
 import { ELEMENTS, elementalDps, type Element } from "./damage";
 import { RESISTANCES, addedElemental, lineResistances, tradeRows, type Resistance } from "../trade/trade";
 

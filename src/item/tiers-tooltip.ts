@@ -2,7 +2,7 @@
 import { t } from "../i18n/i18n";
 import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../ui/tooltip";
 import type { CopiedItem } from "./item";
-import type { ModTier } from "./possible-mods";
+import type { ModTier } from "./pools";
 
 export function tiersTooltip(item: CopiedItem, tiers: ModTier[] | undefined, currentTier?: number): string {
   if (!tiers?.length) return "";

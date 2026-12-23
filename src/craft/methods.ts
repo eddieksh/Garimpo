@@ -2,8 +2,9 @@
 // besides. Whether one works on an item is in method-status.ts.
 
 import catalogue from "../data/crafting-catalogue.json";
+import { once } from "../data/once";
 import runeforging from "../data/runeforging.json";
-import type { EssenceDef, ModData } from "../item/possible-mods";
+import type { EssenceDef, ModData } from "../data/game-data";
 import {
   CURRENCIES, LEGACY_OMENS, OMENS_BY_CURRENCY, QUALITY_CLASSES, REFORGE_MATERIALS, omensFor, type CurrencyId, type Grade,
 } from "./currencies";
@@ -201,17 +202,11 @@ function position({ name, family, engine }: CraftMethod): number[] {
   ];
 }
 
-const lists = new WeakMap<ModData, CraftMethod[]>();
-export function craftMethods(data: ModData): CraftMethod[] {
-  let methods = lists.get(data);
-  if (!methods) {
-    const placed = list(data).map((method) => ({ method, at: position(method) }));
-    placed.sort((a, b) => a.at.map((n, i) => n - b.at[i]!).find((n) => n) ?? a.method.name.localeCompare(b.method.name, "en", { numeric: true }));
-    methods = placed.map(({ method }) => method);
-    lists.set(data, methods);
-  }
-  return methods;
-}
+export const craftMethods = once((data): CraftMethod[] => {
+  const placed = list(data).map((method) => ({ method, at: position(method) }));
+  placed.sort((a, b) => a.at.map((n, i) => n - b.at[i]!).find((n) => n) ?? a.method.name.localeCompare(b.method.name, "en", { numeric: true }));
+  return placed.map(({ method }) => method);
+});
 
 // ---- About one of them
 

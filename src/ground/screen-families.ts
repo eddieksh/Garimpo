@@ -4,7 +4,8 @@
  * item's tooltip), or else of every kind of item.
  */
 import { readItem, type CopiedItem } from "../item/item";
-import { desecratedMods, possibleMods, type ModData, type ModFamily } from "../item/possible-mods";
+import { desecratedMods, possibleMods, type ModFamily } from "../item/pools";
+import type { ModData } from "../data/game-data";
 import type { ScreenLine } from "./screen-read";
 
 const shape = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z]+/g, " ").trim();

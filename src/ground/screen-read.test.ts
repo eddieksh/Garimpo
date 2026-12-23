@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { readItem } from "../item/item";
-import { desecratedMods, type ModData } from "../item/possible-mods";
+import { desecratedMods } from "../item/pools";
+import type { ModData } from "../data/game-data";
 import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine, noteAnchor, inList } from "./screen-read";
 import rareCrossbow from "../item/fixtures/rare-crossbow.txt?raw";
 

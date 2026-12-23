@@ -17,7 +17,7 @@ import { methodStatus, type MethodStatus } from "./method-status";
 import { activeOmens, INSTIL_REPLACES, startCraft, type CraftStage } from "./simulate";
 import { craftSessions, currentState, newSession, stepsCost, type CraftLog, type CraftSession } from "./craft-session";
 import { INSTILLING_EMOTIONS, type InstilPassive } from "./instilling";
-import type { ModFamily, ModTier } from "../item/possible-mods";
+import type { ModFamily, ModTier } from "../item/pools";
 import type { UtilityAssumptions } from "./utility-crafting";
 import type { CraftDraft } from "../trade/saved-work";
 

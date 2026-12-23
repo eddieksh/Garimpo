@@ -3,7 +3,7 @@ import modData from "../data/mod-data.json";
 import { readItem } from "../item/item";
 import { matchScreen } from "./screen-read";
 import { hasModPool, screenFamilies, screenItem } from "./screen-families";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 
 const data = modData as unknown as ModData;
 const lines = [

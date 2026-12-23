@@ -1,10 +1,10 @@
 // The item being crafted, and what is worked out once about it for all the methods.
 
+import { once } from "../data/once";
 import runeforging from "../data/runeforging.json";
 import { affixLimit, lacksDetails, type CopiedItem } from "../item/item";
-import {
-  bloodforgedMods, canSpawn, corruptionFamilies, currentModTiers, desecratedMods, findBaseName, isRelic, possibleMods, type ModData, type PossibleMods,
-} from "../item/possible-mods";
+import { bloodforgedMods, canSpawn, corruptionFamilies, currentModTiers, desecratedMods, findBaseName, isRelic, possibleMods, type PossibleMods } from "../item/pools";
+import type { ModData } from "../data/game-data";
 import type { CurrencyContext } from "./currency-rules";
 import type { ModSide } from "./methods";
 import type { UtilityAssumptions } from "./utility-crafting";
@@ -79,17 +79,12 @@ export function freeSlots({ item, blocked, unsure }: CraftContext, side: ModSide
 
 const everyMod = (data: ModData) => [...data.mods, ...data.desecrated, ...(data.bloodforged ?? [])];
 
-const groupsOf = new WeakMap<ModData, Map<string, Set<string>>>();
 /** The groups of each family; its own name is one. */
-function groups(data: ModData): Map<string, Set<string>> {
-  let all = groupsOf.get(data);
-  if (!all) {
-    all = new Map();
-    for (const mod of everyMod(data)) all.set(mod.type, new Set([mod.type, ...(all.get(mod.type) ?? []), ...mod.groups]));
-    groupsOf.set(data, all);
-  }
+const groups = once((data) => {
+  const all = new Map<string, Set<string>>();
+  for (const mod of everyMod(data)) all.set(mod.type, new Set([mod.type, ...(all.get(mod.type) ?? []), ...mod.groups]));
   return all;
-}
+});
 /** Not both on one item. */
 export function familiesClash(one: string, other: string, data: ModData): boolean {
   if (one === other) return true;
@@ -105,7 +100,7 @@ export function modFamilies(item: CopiedItem, data: ModData): (string | undefine
   return (item.mods as SimulatedMod[]).map(({ kind, name, family }) => (kind === "prefix" || kind === "suffix" ? (family ?? named.get(`${kind} ${name}`)) : undefined));
 }
 
-/** Less what the simulated modifiers leave no room for. The copied ones, possible-mods.ts already counts. */
+/** Less what the simulated modifiers leave no room for. The copied ones, pools.ts already counts. */
 function withoutTaken<T extends PossibleMods | undefined>(mods: T, item: CopiedItem, data: ModData): T {
   const taken = (item.mods as SimulatedMod[]).flatMap(({ family }) => family ?? []);
   if (!mods || !taken.length) return mods;

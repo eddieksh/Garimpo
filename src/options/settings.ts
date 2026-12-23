@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import type { CurrencyId } from "../craft/currencies";
 import type { HunterSettings } from "../hunter/hunter";
 import type { FollowedItem } from "../market/rows";
-import type { ItemRules } from "../item/item-rules";
+import type { ItemRules } from "../item/tier-rules";
 import type { RarityFilter, StartTicks, UniqueTicks } from "../trade/trade";
 
 export interface Binding {

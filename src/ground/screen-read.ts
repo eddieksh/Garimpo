@@ -3,7 +3,7 @@
  * checked can get (regular and desecrated), with the tier their values fall in. For what can't
  * be copied, like the Well of Souls' options.
  */
-import type { ModFamily, ModTier } from "../item/possible-mods";
+import type { ModFamily, ModTier } from "../item/pools";
 
 export interface ScreenLine {
   text: string;

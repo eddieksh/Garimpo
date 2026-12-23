@@ -3,7 +3,7 @@
 
 import { emit, listen } from "@tauri-apps/api/event";
 import { reactive } from "vue";
-import { clearModCaches, type ModData } from "../item/possible-mods";
+import type { ModData } from "./game-data";
 import { DATA_URL } from "../shell/links";
 import { logMessage } from "../shell/log";
 import bundled from "./mod-data.json";
@@ -36,7 +36,6 @@ export function fits(data: unknown): data is GameData {
 function adopt(data: unknown): data is GameData {
   if (!fits(data) || data.generatedAt <= modData.generatedAt) return false;
   Object.assign(modData, data);
-  clearModCaches();
   show();
   return true;
 }

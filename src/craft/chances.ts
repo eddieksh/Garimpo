@@ -1,7 +1,7 @@
 // Chance of each modifier family when a currency adds one modifier: its tiers' spawn weights
 // over the weights of everything that can roll (prefixes and suffixes together).
 
-import type { ModFamily } from "../item/possible-mods";
+import type { ModFamily } from "../item/pools";
 
 export interface FamilyChance {
   /** 0 to 1; undefined when the family's weight is unknown. */

@@ -1,7 +1,7 @@
 // Currency, essences, fragments, soul cores, runes…: items bought and sold by name, priced on
 // poe.ninja and traded on the trade site's exchange (the item search doesn't list them).
 import type { CopiedItem } from "../item/item";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 
 const EXCHANGE_SITE = "https://www.pathofexile.com/trade2/exchange/poe2";
 

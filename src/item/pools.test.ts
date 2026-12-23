@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { readItem } from "./item";
-import { possibleMods, type ModData } from "./possible-mods";
+import { possibleMods } from "./pools";
+import type { ModData } from "../data/game-data";
 import rareBoots from "./fixtures/rare-boots.txt?raw";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 

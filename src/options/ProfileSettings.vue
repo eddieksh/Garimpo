@@ -5,7 +5,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { changesBetween, getSettings, saveSettings, type MapCheck, type MapProfile, type Settings } from "./settings";
 import { activeProfile, withProfile } from "../maps/map-check";
-import { NO_RULES } from "../item/item-rules";
+import { NO_RULES } from "../item/tier-rules";
 import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);

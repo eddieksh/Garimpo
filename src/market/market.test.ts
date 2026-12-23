@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { readItem } from "../item/item";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 import { exchangeOffers, exchangeQuery, exchangeUrl, marketName, sortOffers, type Offer } from "./market";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 

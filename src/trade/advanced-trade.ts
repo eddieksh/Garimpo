@@ -5,7 +5,7 @@
 
 import tradeData from "../data/trade-data.json";
 import type { CopiedItem } from "../item/item";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 import {
   DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows, tradeUrl,
   type Picks, type TradeOptions, type TradeRows,

@@ -9,9 +9,10 @@ import normalRelic from "./fixtures/normal-relic.txt?raw";
 import rareBoots from "./fixtures/rare-boots.txt?raw";
 import uniqueRelic from "./fixtures/unique-relic.txt?raw";
 import { gearSlotsFor } from "./gear-slots";
-import { modTypes, ruleFamilies, scoreSkipped } from "./item-rules";
+import { modTypes, ruleFamilies } from "./tier-rules";
+import { scoreSkipped } from "./gear-score";
 import { canBeRare, readItem, type CopiedItem } from "./item";
-import { currentModTiers, isRelic } from "./possible-mods";
+import { currentModTiers, isRelic } from "./pools";
 import { tradeSearch } from "../trade/trade";
 
 const data = modData;

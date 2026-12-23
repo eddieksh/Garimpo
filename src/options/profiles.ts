@@ -2,7 +2,7 @@
 // the map check settings, where they were first added.
 
 import { activeProfile, withProfile } from "../maps/map-check";
-import { NO_RULES, type ItemRules } from "../item/item-rules";
+import { NO_RULES, type ItemRules } from "../item/tier-rules";
 import { getSettings, saveSettings, type Settings } from "./settings";
 
 /** The active profile's item rules, or undefined when the item check is off. */

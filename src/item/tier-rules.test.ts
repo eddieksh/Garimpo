@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SKIP, scoreTypes, scoreSkipped } from "./item-rules";
+import { DEFAULT_SKIP, scoreTypes, scoreSkipped } from "./gear-score";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { readItem } from "./item";
-import type { ModData } from "./possible-mods";
-import { autoScore, gradeOf, listingScore, ruleKey, tierScore, verdict, itemGrades, modTypes, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRules } from "./item-rules";
+import type { ModData } from "../data/game-data";
+import { autoScore, listingScore, tierScore, verdict } from "./gear-score";
+import { gradeOf, ruleKey, itemGrades, modTypes, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRules } from "./tier-rules";
 
 const data = modData as unknown as ModData;
 const gloves = readItem(rareGloves)!;

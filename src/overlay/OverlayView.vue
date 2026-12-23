@@ -8,7 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow, LogicalSize, PhysicalPosition } from "@tauri-apps/api/window";
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
 import ItemView from "../item/ItemView.vue";
-import { scoreSkipped } from "../item/item-rules";
+import { scoreSkipped } from "../item/gear-score";
 import CraftingView from "../craft/CraftingView.vue";
 import AdvancedTrading from "../trade/AdvancedTrading.vue";
 import type { ItemStart } from "../trade/advanced-trade";

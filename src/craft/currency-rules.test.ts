@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem, type CopiedItem } from "../item/item";
-import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "../item/possible-mods";
+import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods } from "../item/pools";
+import type { ModData } from "../data/game-data";
 import { CURRENCIES, gradesFor, omensFor } from "./currencies";
 import { applyCurrency, combineOutcomes } from "./currency-rules";
 

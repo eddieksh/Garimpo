@@ -11,7 +11,7 @@ import { craftContext } from "./craft-item";
 import { methodStatus } from "./method-status";
 import { CURRENCIES, LEGACY_OMENS, omensFor, REFORGE_MATERIALS } from "./currencies";
 import { readItem } from "../item/item";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 import { SPECIALISED_CURRENCIES } from "./specialised-crafting";
 import { thaumaturgicFluxes, utilityData } from "./utility-crafting";
 

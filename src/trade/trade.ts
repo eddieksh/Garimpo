@@ -4,7 +4,8 @@
 
 import { classLabel, statKey } from "../item/stat-text";
 import type { Defences, CopiedItem } from "../item/item";
-import { findBaseName, isRelic, type ModData, type TradeStatIds } from "../item/possible-mods";
+import { findBaseName, isRelic } from "../item/pools";
+import type { ModData, TradeStatIds } from "../data/game-data";
 import { ELEMENTS, weaponDps, type Element, type Hit } from "../item/damage";
 import type { SaleType } from "../options/settings";
 import { gemQuery } from "./gem-trade";

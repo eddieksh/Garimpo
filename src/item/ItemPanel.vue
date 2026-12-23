@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue";
 import { modData, modDataVersion } from "../data/mod-data";
 import { t } from "../i18n/i18n";
 import { readItem } from "./item";
-import { scoreSkipped } from "./item-rules";
+import { scoreSkipped } from "./gear-score";
 import ItemView from "./ItemView.vue";
 import { marketName } from "../market/market";
 import MarketView from "../market/MarketView.vue";

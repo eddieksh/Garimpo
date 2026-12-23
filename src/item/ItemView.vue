@@ -12,24 +12,13 @@ import { weaponDps } from "./damage";
 import { TOOLTIP_HIGHLIGHT } from "../ui/tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "./gear-slots";
 import { tiersTooltip as sharedTiersTooltip } from "./tiers-tooltip";
-import {
-  baseTiers,
-  corruptionFamilies,
-  currentModTiers,
-  desecratedMods,
-  bloodforgedMods,
-  findBaseName,
-  isRelic,
-  possibleMods,
-  weightsEstimated,
-  type BaseProps,
-  type ModFamily,
-  type ModTier,
-} from "./possible-mods";
+import { baseTiers, corruptionFamilies, currentModTiers, desecratedMods, bloodforgedMods, findBaseName, isRelic, possibleMods, weightsEstimated, type ModFamily, type ModTier } from "./pools";
+import type { BaseProps } from "../data/game-data";
 import { AVAILABLE_CURRENCIES, currencyById, defaultGrade, gradesFor, omensFor, reforgeIcon, type GradeDef, BASIC_CURRENCIES, type CurrencyId, type Grade } from "../craft/currencies";
 import { applyCurrency, combineOutcomes, type CombinedFamily, type CurrencyContext, type CurrencyOutcome } from "../craft/currency-rules";
 import { priceLabel, prices, valueLabel } from "../market/prices";
-import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "./item-rules";
+import { defaultScope, gradeColourOf, itemGrades, modTypes, rangeLabel, ruleFor, withRule, type ItemRules, type RuleMode, type RuleRanges } from "./tier-rules";
+import { hasScores, itemScore, verdict } from "./gear-score";
 import TierMarks from "./TierMarks.vue";
 import { debugLog, debugState } from "../shell/debug";
 

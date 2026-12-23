@@ -9,7 +9,7 @@ import { currentState, newSession, stepsCost, type CraftState } from "./craft-se
 import { startCraft, unrolled, type CraftStage } from "./simulate";
 import { INSTIL_PASSIVES } from "./instilling";
 import { affixRoom, affixLimit, readItem, type CopiedItem } from "../item/item";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 
 const data = modData as unknown as ModData;
 const methods = craftMethods(data);

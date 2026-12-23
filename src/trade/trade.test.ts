@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { readItem } from "../item/item";
-import type { ModData } from "../item/possible-mods";
+import type { ModData } from "../data/game-data";
 import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions } from "./trade";
 
 /** Whatever the install defaults are. What is ticked at first: price-stats.test.ts. */

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem } from "../item/item";
-import { possibleMods, type ModData, type ModFamily } from "../item/possible-mods";
+import { possibleMods, type ModFamily } from "../item/pools";
+import type { ModData } from "../data/game-data";
 import { chaosChances, familyChances, familyKey, formatChance, tierShares } from "./chances";
 
 const fam = (type: string, kind: "prefix" | "suffix", weights: (number | undefined)[]): ModFamily => {
@@ -45,7 +46,7 @@ describe("chances", () => {
 
 describe("item classes poe2db has no weights for", () => {
   it("estimates the chances from the same mods on other items", async () => {
-    const { weightsEstimated } = await import("../item/possible-mods");
+    const { weightsEstimated } = await import("../item/pools");
     const text = (await import("../item/fixtures/magic-sword.txt?raw")).default;
     const data = modData as unknown as ModData;
     const possible = possibleMods(readItem(text)!, data)!;
