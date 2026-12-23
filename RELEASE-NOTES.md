@@ -1,10 +1,12 @@
 **Garimpo 0.7.0**
 
+- Telas novas: opções, bloco de notas, ajuda, item por cima do jogo, verificação de preço, busca completa, simulador de craft e riqueza.
+- Craft: qualidade, encaixes, augments, gemas, Anvil e moedas de corrupção explicados em frases curtas. A escolha de emoções do amuleto mostra o custo de cada uma.
+- Riqueza: leitura nova da aba de moedas, com histórico.
+- Atalhos refeitos: teclado e mouse, sem teclas reservadas.
 - O Garimpo agora tem identidade própria no computador. Suas opções, buscas salvas e o login do site de trocas vêm junto na primeira abertura.
-- Código reorganizado e, parte por parte, reescrito: leitura de itens, idiomas, verificação de mapas, janela principal, atualizações e registro de problemas.
 - Português e inglês. O jogo precisa estar em inglês.
-- Dados do jogo baixados do nosso próprio repositório.
-- Pronto para a Microsoft Store.
+- A maior parte do código foi reescrita. O que ainda vem do projeto original está nos créditos.
 
 **Da versão 0.6.0**
 

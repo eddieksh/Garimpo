@@ -5,7 +5,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { modData } from "../data/mod-data";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import { itemVerdict, type verdict } from "../item/gear-score";
 import type { CopiedItem } from "../item/item";
 import { classLabel } from "../item/stat-text";
@@ -219,7 +219,7 @@ watch(
     </div>
     <div class="ask">
       <button v-if="loading || !answer" type="button" class="primary" :disabled="loading" @click="search">{{ loading ? t("Searching…") : t("Search") }}</button>
-      <span v-else>{{ t("{n} found", { n: answer.total.toLocaleString() }) }}</span>
+      <span v-else>{{ t("{n} found", { n: answer.total.toLocaleString(language) }) }}</span>
       <button type="button" class="plain" :title="t('Search on the trade site (opens your browser)')" @click="openSite">{{ t("Trade site") }} <AppIcon name="external-link" /></button>
     </div>
     <p v-if="error" class="error" role="alert">{{ error }}</p>

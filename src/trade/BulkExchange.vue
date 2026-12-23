@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { computed, nextTick, useTemplateRef, watch } from "vue";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import { exchangeOffers, sortOffers } from "../market/exchange";
 import { prices } from "../market/prices";
 import { numberIn, textIn } from "../ui/field";
@@ -76,7 +76,7 @@ watch(() => [found.value?.shown, found.value?.offers.length].join(), () => emit(
         </div>
         <section v-if="found" ref="results" class="results">
           <h3>{{ t("Offers") }}</h3>
-          <p>{{ t("{n} sellers on the exchange", { n: found.total.toLocaleString() }) }}<span v-if="changed" class="stale"> · {{ t("the search changed: press Search again") }}</span></p>
+          <p>{{ t("{n} sellers on the exchange", { n: found.total.toLocaleString(language) }) }}<span v-if="changed" class="stale"> · {{ t("the search changed: press Search again") }}</span></p>
           <ExchangeOffers v-if="found.offers.length" :offers="found.offers.slice(0, found.shown)" :item-name="exchangeName" @layout="emit('layout')" @error="(text) => (error = text)" />
           <p v-else class="hint">{{ t("No seller matches: ask for less stock, or accept other currencies.") }}</p>
           <button v-if="found.shown < found.offers.length" type="button" class="load-more" @click="found.shown += AT_ONCE">{{ t("Show more ({shown} of {total})", { shown: found.shown, total: found.offers.length }) }}</button>

@@ -2,7 +2,7 @@
 // The site's search of items: every filter of its form, sent on the user's press and never by itself.
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import type { verdict } from "../item/gear-score";
 import type { CopiedItem } from "../item/item";
 import type { ItemRules } from "../item/tier-rules";
@@ -99,7 +99,7 @@ watch(() => [active.value.length, search.value.off.length, found.value?.listings
         <section v-if="found" ref="results" class="results">
           <h3>{{ t("Listings") }}</h3>
           <p>
-            {{ t("{n} results", { n: found.total.toLocaleString() }) }}
+            {{ t("{n} results", { n: found.total.toLocaleString(language) }) }}
             <template v-if="found.leftOut">· {{ t("{n} of your own left out", { n: found.leftOut }) }}</template>
             <span v-if="changed" class="stale"> · {{ t("the search changed: press Search again") }}</span>
           </p>

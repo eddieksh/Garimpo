@@ -15,7 +15,7 @@ import { readEntry, type SavedEntry } from "../saved/entry";
 import { currencyName } from "../trade/listing";
 import { formatPrice, prices } from "../market/prices";
 import { saveSettings, type Settings } from "../options/settings";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import "../ui/tools.css";
 
 const props = defineProps<{ settings: Settings }>();
@@ -94,7 +94,7 @@ async function addSaved(event: Event) {
 }
 
 const limit = (w: HunterWatch) => limitOf(w, h.value.discount, uniques.snapshot);
-const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const time = (at: number) => new Date(at).toLocaleTimeString(language.value, { hour: "2-digit", minute: "2-digit" });
 
 async function test() {
   await invoke("hunter_alert", {

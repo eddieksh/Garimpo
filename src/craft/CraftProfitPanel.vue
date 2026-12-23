@@ -16,7 +16,7 @@ import { toListing } from "../trade/offers";
 import { modData } from "../data/mod-data";
 import { PRICE_UNITS, prices, resolveLeague } from "../market/prices";
 import type { Settings } from "../options/settings";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import "../ui/tools.css";
 
 const UNITS = PRICE_UNITS.filter((u) => u.id !== "chaos");
@@ -177,7 +177,7 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
       </div>
       <p v-if="!trades.length" class="dim">{{ t("To read the sale price from the trade site, save a search in Advanced Trading first.") }}</p>
       <p v-if="p.history.length" class="dim">
-        {{ t("Lowest {low}, typical {typical} (middle of the 5 cheapest), {n} found, {time}", { low: priceText(last(p).low), typical: priceText(last(p).typical), n: last(p).found, time: new Date(last(p).at).toLocaleString() }) }}
+        {{ t("Lowest {low}, typical {typical} (middle of the 5 cheapest), {n} found, {time}", { low: priceText(last(p).low), typical: priceText(last(p).typical), n: last(p).found, time: new Date(last(p).at).toLocaleString(language) }) }}
         <svg v-if="p.history.length > 1" class="spark" viewBox="0 0 60 20" aria-hidden="true"><path :d="sparkline(p.history.map((h) => h.typical))" /></svg>
       </p>
       <p v-if="errors[p.id]" class="bad" role="alert">{{ t(errors[p.id]!) }}</p>

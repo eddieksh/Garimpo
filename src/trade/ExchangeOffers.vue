@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The sellers of the exchange: what one costs, how many they have, and the way to them.
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import type { Offer } from "../market/exchange";
 import { formatPrice } from "../market/prices";
 import { age, currencyIcon, currencyName } from "./listing";
@@ -26,7 +26,7 @@ const whole = ({ pay, currency, get }: Offer) => t("{pay} {currency} for {get}",
           <b>{{ formatPrice(offer.price) }}</b> <img v-if="currencyIcon(offer.currency)" :src="currencyIcon(offer.currency)" alt="" /> {{ currencyName(offer.currency) }}
         </td>
         <td v-if="itemName">{{ itemName(offer.item) }}</td>
-        <td class="dim" :title="t('In stock')">×{{ offer.stock.toLocaleString() }}</td>
+        <td class="dim" :title="t('In stock')">×{{ offer.stock.toLocaleString(language) }}</td>
         <td class="dim">{{ age(offer.indexed) }}</td>
         <td class="seller" :title="offer.seller">{{ offer.seller }}</td>
         <td class="go"><TravelButton :travel="travel" :offer="offer" /></td>

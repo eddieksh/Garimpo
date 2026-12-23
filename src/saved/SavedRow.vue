@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import { textIn } from "../ui/field";
 import type { SavedEntry } from "./entry";
 
@@ -17,7 +17,7 @@ const emit = defineEmits<{ open: []; replace: []; rename: [name: string]; remove
 
 const about = computed(() => {
   const { about: { label, steps }, saved } = props.entry;
-  const when = saved && new Date(saved).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const when = saved && new Date(saved).toLocaleString(language.value, { dateStyle: "medium", timeStyle: "short" });
   return [label, when, steps !== undefined && (steps === 1 ? t("1 step") : t("{n} steps", { n: steps })), props.cost].filter(Boolean).join(" · ");
 });
 

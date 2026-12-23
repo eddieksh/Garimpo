@@ -2,7 +2,7 @@
 // Who sells it on the trade site's exchange. It is asked once for each item, and again when the user says so.
 import { invoke } from "@tauri-apps/api/core";
 import { shallowRef, watch } from "vue";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import type { CopiedItem } from "../item/item";
 import ExchangeOffers from "../trade/ExchangeOffers.vue";
 import { isOwnAccount } from "../trade/offers";
@@ -40,7 +40,7 @@ watch([found, error, loading], () => emit("layout"), { flush: "post" });
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="loading">{{ t("Searching…") }}</p>
     <template v-else-if="found">
-      <p>{{ t("{n} sellers on the exchange", { n: found.total.toLocaleString() }) }} <button type="button" class="again" @click="search">{{ t("Search again") }}</button></p>
+      <p>{{ t("{n} sellers on the exchange", { n: found.total.toLocaleString(language) }) }} <button type="button" class="again" @click="search">{{ t("Search again") }}</button></p>
       <ExchangeOffers v-if="found.offers.length" :offers="found.offers" @layout="emit('layout')" @error="(text) => (error = text)" />
     </template>
     <p v-else-if="error && league"><button type="button" class="again" @click="search">{{ t("Search again") }}</button></p>

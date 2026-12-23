@@ -2,12 +2,16 @@
 
 ## 0.7.0
 
-- The source is reorganised, one folder per feature, and Garimpo's own code replaces, part by part, the code it started from: the item reader, the languages, the map check, instilling, the log, the game data updates. See CREDITOS.md for what remains.
-- Portuguese and English. French and Spanish are gone, in the interface as in the items read: the game has to be in English.
-- Garimpo has its own identity on the computer (io.github.eddieksh.garimpo). Settings, saved searches and the trade site's login come along at the first start; the old folder is left as it was.
+- Garimpo's own code replaces most of the code it started from. See CREDITOS.md for what remains.
+- New pages: options, notepad and screen notes, help, the item over the game, the price check, the full trade search, the craft simulator, Wealth and the market's exchange.
+- Craft: quality, sockets, augments, gems, the anvil and the corruption currencies are explained in short sentences, on the item page and in the simulator. Augments for foci, shields, swords and traps now match their items. Emotions of an amulet show what each costs.
+- Wealth: a new reader of the currency tab, and the archive of the readings.
+- Shortcuts: one listener for keys and mouse buttons; no key is reserved.
+- Saved crafts and trades: a damaged entry says what couldn't be read, and never takes the others with it.
+- Portuguese and English. French and Spanish are gone, in the interface as in the items read: the game has to be in English. Dates and numbers follow the language.
+- Garimpo has its own identity on the computer (io.github.eddieksh.garimpo). Settings, saved searches and the trade site's login come along at the first start; the old folder is left as it was. Settings of LazyPoe2 itself, from before Garimpo, are no longer converted.
 - The game's data is built in this repository, and downloaded from it.
 - Ready for the Microsoft Store: a package of its own (loja/), in which Windows updates Garimpo and starts it with the session.
-- A few texts that were still in English are translated.
 
 ## 0.6.0
 

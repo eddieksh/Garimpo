@@ -9,7 +9,7 @@ import { formatPrice, prices } from "../market/prices";
 import { NAMES_KEY } from "../options/keys";
 import type { Settings } from "../options/settings";
 import type { Place } from "./places";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import "../ui/tools.css";
 
 const props = defineProps<{ settings: Settings }>();
@@ -87,7 +87,7 @@ const keys = computed(() => {
             <li v-for="f in followed" :key="f.item.name + f.item.base">
               <span class="what">{{ f.item.name }} <span v-if="f.item.alert?.told" class="good" :title="t('Reached: {price}', { price: priceText(f.item.alert.exalted) })">{{ t("price reached") }}</span></span>
               <span class="price">{{ f.row ? priceText(f.row.exalted) : "—" }}</span>
-              <span class="change" :class="tone(f.since)" :title="t('Since {date}', { date: new Date(f.item.since).toLocaleDateString() })">{{ f.since === undefined ? "" : percent(f.since) }}</span>
+              <span class="change" :class="tone(f.since)" :title="t('Since {date}', { date: new Date(f.item.since).toLocaleDateString(language) })">{{ f.since === undefined ? "" : percent(f.since) }}</span>
             </li>
           </ul>
           <p v-else class="dim">{{ t("Click the star of an item in the market to follow its price here.") }}</p>

@@ -12,7 +12,7 @@ import { refreshMarket } from "../hunter/service";
 import { priceText } from "./price-text";
 import { prices } from "./prices";
 import { saveSettings, type Settings } from "../options/settings";
-import { t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import "../ui/tools.css";
 
 const props = defineProps<{ settings: Settings }>();
@@ -79,7 +79,7 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
       <button class="small" :disabled="busy" @click="refresh(true)">{{ busy ? t("Loading prices…") : t("Refresh") }}</button>
     </div>
     <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: t(uniques.error || prices.error) }) }}</p>
-    <p class="dim">{{ t("{n} items", { n: found.length }) }}<template v-if="Number.isFinite(at)"> · {{ t("Prices: poe.ninja, {time}", { time: new Date(at).toLocaleString() }) }}</template></p>
+    <p class="dim">{{ t("{n} items", { n: found.length }) }}<template v-if="Number.isFinite(at)"> · {{ t("Prices: poe.ninja, {time}", { time: new Date(at).toLocaleString(language) }) }}</template></p>
     <div class="scroll">
       <table>
         <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Price") }}</th><th>{{ t("7 days") }}</th><th></th><th>{{ t("Activity") }}</th><th></th></tr></thead>
