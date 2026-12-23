@@ -450,7 +450,7 @@ fn watch(app: &AppHandle, me: isize, showing: u64, anchor: Anchor, scale: f64) {
             overlay_in_front: front == me,
             game_in_front: front == game.0 as isize,
             pinned,
-            held: crate::mod_check_repeating() || keep_open.iter().any(is_held),
+            held: crate::item_check::repeating() || keep_open.iter().any(is_held),
         });
         if let Some(why) = why {
             say(format_args!("closes: {why}"));

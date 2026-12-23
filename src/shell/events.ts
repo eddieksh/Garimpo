@@ -1,2 +1,4 @@
-/** Payload of the "item-copy" event emitted by the Rust backend after Alt+V. */
-export type ItemCopyEvent = { status: "copied"; text: string; trade?: "panel" | "site" | "compare" | "craft" | "advanced"; window?: string } | { status: "failed"; error: string; trade?: "craft" | "advanced"; window?: string };
+/** What the shortcut that took the item is for (item_check.rs). */
+export type Show = "item" | "price" | "site" | "compare" | "craft" | "search";
+/** "item-copy". `window`: the overlay that shows it. */
+export type ItemCopyEvent = { show: Show; window: string } & ({ text: string; error?: undefined } | { error: string; text?: undefined });

@@ -192,8 +192,6 @@ const settings = {
     : { enabled: true, active: 0, profiles: [{ name: "Default", danger: [], wanted: [] }] },
   screenRead: true,
   groundOnAlt: true,
-  screenReadFollow: true,
-  screenReadInterval: 2,
   screenReadBest: true,
   screenReadBestColor: "#2fd6a6",
   textColors: { currentMods: "#8888ff", possibleMods: "#c9c2ad", canRoll: "#7bc67b", destructive: "#e05a4f", priceBars: "#4f8f7b" },
@@ -344,6 +342,8 @@ mockIPC(
       case "edit_note":
         ((window as unknown as { noteCalls?: unknown[] }).noteCalls ??= []).push({ cmd, ...(args as object) });
         return null;
+      case "plugin:window|outer_position":
+        return { x: 0, y: 0 };
       case "overlay_max_height":
         return Number(params.get("maxh") ?? 4000);
       case "take_pending_crash":
@@ -386,13 +386,13 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   await wait(400);
   if (params.get("options")) {
-    (document.querySelector(".gear") as HTMLElement | null)?.click();
+    (document.querySelector(".buttons .options") as HTMLElement | null)?.click();
   } else {
     // &item=none: the shortcut pressed with no item under the cursor.
-    if (wanted === "none") await emit("item-copy", { status: "failed", error: "No item", trade: params.get("trade") ?? undefined });
-    else await emit("item-copy", { status: "copied", text: itemText, trade: (params.get("trade") as "panel" | null) ?? undefined });
+    if (wanted === "none") await emit("item-copy", { show: params.get("show") ?? "item", window: "overlay", error: "No item" });
+    else await emit("item-copy", { show: params.get("show") ?? "item", window: "overlay", text: itemText });
     await wait(200);
-    if (view === "overlay") (document.querySelector(".currency-toggle") as HTMLElement | null)?.click();
+    if (view === "overlay") (document.querySelector(".buttons .currencies") as HTMLElement | null)?.click();
   }
   await nextTick();
   await wait(300);

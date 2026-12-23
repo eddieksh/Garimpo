@@ -3,7 +3,6 @@
 //! button on (Options → Chat commands). A press asks once, and the answer is read from the log only.
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -14,6 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
 
 use crate::client_log::{self, Line};
 use crate::tray::MAIN_LABEL;
+use crate::turn::Door;
 use crate::{chat_command, debug, settings, win};
 
 /// Enough of the log for a long evening.
@@ -126,11 +126,11 @@ pub async fn send_played(app: AppHandle) -> Result<(), String> {
 }
 
 fn press(app: &AppHandle) -> Result<(), String> {
-    static ASKING: AtomicBool = AtomicBool::new(false);
+    static ASKING: Door = Door::new();
     if !settings::current(app).played_command {
         return Err("Turn on the /played button in Options, Chat commands.".into());
     }
-    let _asking = crate::Busy::start(&ASKING).ok_or("/played is already being sent.")?;
+    let _asking = ASKING.enter().ok_or("/played is already being sent.")?;
     let result = ask(&RealGame);
     debug::line(format!("[chat] /played button: {}", result.as_ref().err().map_or("answered", String::as_str)));
     result

@@ -25,7 +25,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::names_key::{self, NamesKey};
 use crate::settings::{self, Binding, Settings, Shortcuts};
 use crate::win::{self, is_key_down};
-use crate::{Trade, debug, labels, overlay};
+use crate::item_check::{self, Show};
+use crate::{debug, labels, overlay, screen_read};
 
 /// On the keys Garimpo itself sends (item_copy.rs), which are not the user's. Those of a mouse's own
 /// software are, though Windows says of both that no keyboard made them.
@@ -37,7 +38,7 @@ const FORGOTTEN: Duration = Duration::from_millis(1500);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
     /// Copies the item under the mouse, and shows it; `sticky`: until it is closed.
-    Item { sticky: bool, show: Trade },
+    Item { sticky: bool, show: Show },
     ScreenRead,
     CloseOverlay,
     BuyOffer,
@@ -74,13 +75,13 @@ fn shortcuts(settings: &Settings, scene: Scene) -> Vec<(Binding, Action)> {
         [
             (playing && scene.offer_shown, &keys.buy_offer, Action::BuyOffer),
             (playing && scene.offer_shown, &keys.dismiss_offer, Action::DismissOffer),
-            (playing, &keys.mod_check, item(false, Trade::No)),
-            (playing, &keys.mod_check_sticky, item(true, Trade::No)),
-            (playing, &keys.trade_search, item(true, Trade::Panel)),
-            (playing, &keys.trade_site, item(false, Trade::Site)),
-            (playing, &keys.compare, item(true, Trade::Compare)),
-            (playing, &keys.advanced_crafting, item(true, Trade::Craft)),
-            (playing, &keys.advanced_trading, item(true, Trade::Advanced)),
+            (playing, &keys.mod_check, item(false, Show::Item)),
+            (playing, &keys.mod_check_sticky, item(true, Show::Item)),
+            (playing, &keys.trade_search, item(true, Show::Price)),
+            (playing, &keys.trade_site, item(false, Show::Site)),
+            (playing, &keys.compare, item(true, Show::Compare)),
+            (playing, &keys.advanced_crafting, item(true, Show::Craft)),
+            (playing, &keys.advanced_trading, item(true, Show::Search)),
             (playing && settings.screen_read, &keys.screen_read, Action::ScreenRead),
             // Typed in the game's chat: only when it is the game that would get it.
             (scene.game_in_front && settings.chat_commands, &keys.hideout, Action::Hideout),
@@ -362,14 +363,14 @@ fn names_key() -> MutexGuard<'static, NamesKey> {
 fn names_shown() {
     if let Some(app) = APP.get().filter(|_| names_key().down(Instant::now())) {
         labels::names_key_pressed();
-        std::thread::spawn(|| crate::on_names_shown(app));
+        std::thread::spawn(|| screen_read::on_names_shown(app));
     }
 }
 
 fn run(app: &AppHandle, action: Action) {
     match action {
-        Action::Item { sticky, show } => crate::on_mod_check(app, sticky, show),
-        Action::ScreenRead => crate::on_screen_read(app),
+        Action::Item { sticky, show } => item_check::on_shortcut(app, sticky, show),
+        Action::ScreenRead => screen_read::on_shortcut(app),
         Action::CloseOverlay => overlay::hide(app),
         Action::BuyOffer => crate::hunter::buy(app),
         Action::DismissOffer => crate::hunter::dismiss(app),
@@ -393,7 +394,7 @@ mod tests {
     const V: u32 = 0x56;
     const ESCAPE: u32 = 0x1B;
     const PLAYING: Scene = Scene { game_in_front: true, overlay_in_front: false, overlay_shown: false, offer_shown: false };
-    const ITEM: Action = Action::Item { sticky: false, show: Trade::No };
+    const ITEM: Action = Action::Item { sticky: false, show: Show::Item };
     const ALT: [bool; 3] = [false, true, false];
     const NONE: [bool; 3] = [false; 3];
 

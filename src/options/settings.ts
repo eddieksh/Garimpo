@@ -51,10 +51,6 @@ export interface Settings {
   screenRead: boolean;
   /** Also when the game's own key shows the names on the ground: once for each press. */
   groundOnAlt: boolean;
-  /** Again by itself while its labels are up… */
-  screenReadFollow: boolean;
-  /** …looking every so many seconds. */
-  screenReadInterval: number;
   /** The label worth the most in a colour of its own. */
   screenReadBest: boolean;
   screenReadBestColor: string;

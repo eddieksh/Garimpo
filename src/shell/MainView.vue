@@ -66,8 +66,8 @@ function onClosing() {
 const copied = ref("");
 const copyProblem = ref("");
 function onCopy(event: ItemCopyEvent) {
-  copyProblem.value = event.status === "failed" ? event.error : "";
-  if (event.status === "failed") return;
+  copyProblem.value = event.error ?? "";
+  if (event.error !== undefined) return;
   copied.value = event.text;
   if (place.value === "home") go("item");
   if (settings.value) refreshPrices(settings.value.prices);

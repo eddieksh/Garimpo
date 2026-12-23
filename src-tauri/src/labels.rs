@@ -1,104 +1,100 @@
-//! Price labels drawn over the game, beside the lines a screen read found (the Runeshape
-//! tome's runes…): a transparent window the mouse goes through, hidden as soon as the
-//! player presses a key, clicks or scrolls (the page may have changed), after `SHOWN_FOR`, or when
-//! the game is no longer in front. The values of items on the ground (`keep`) don't go when the player
-//! moves: they become a list at the side of the screen, with the items' names. The screen is never
-//! captured from here: one key press, one capture (lib.rs). Nothing is sent to the game.
+//! What the things on the screen are worth, over the game: a window of its own size that the mouse
+//! goes through. The values stay for a while, or until the player does something: the page under
+//! them may be another by then. Those of the items on the ground (`keep`) stay when the player goes
+//! on, as a list at the side. Nothing here looks at the screen: that takes a press of a key
+//! (screen_read.rs).
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::time::{Duration, Instant};
-static SESSION: AtomicU64 = AtomicU64::new(0);
-pub fn begin_session() -> u64 { SESSION.fetch_add(1, Ordering::SeqCst) + 1 }
-pub fn session_current(session: u64) -> bool { SESSION.load(Ordering::SeqCst) == session }
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewWindow};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SetWindowLongPtrW, SetWindowPos, ShowWindow, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
+    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos,
+    ShowWindow, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
 };
 
-use crate::{ocr, win};
+use crate::{debug, win};
 
 pub const LABELS: &str = "labels";
+/// Long enough to read a list.
+const STAY: Duration = Duration::from_secs(10);
+/// How long the screen may still show a window that was hidden.
+pub const FADES_IN: Duration = Duration::from_millis(60);
+const LOOK: Duration = Duration::from_millis(15);
 
-/// How long the labels stay: time to read a list, without staying long over another page.
-const SHOWN_FOR: Duration = Duration::from_secs(10);
-static SHOWN: AtomicBool = AtomicBool::new(false);
+// ---- What the player does. Set for each key and click, before the game has it: nothing slower than this.
 
-/// The player pressed a key, clicked or scrolled since the last screen read began. Only that: not
-/// which key, nor how many times.
-static INPUT_SEEN: AtomicBool = AtomicBool::new(false);
-/// Nothing else pressed since the key that shows the items' names (names_key.rs): not a shortcut.
+/// A key, a click or the wheel since the last read began; not which, nor how many.
+static TOUCHED: AtomicBool = AtomicBool::new(false);
+/// The names' key (names_key.rs) was pressed, and nothing since: it isn't the start of a shortcut.
 static NAMES_KEY_ALONE: AtomicBool = AtomicBool::new(false);
-/// When labels last left the screen.
-static CLEARED: Mutex<Option<Instant>> = Mutex::new(None);
 
-/// Called by the input hooks: a single atomic write, the hiding is done by the labels' own thread.
 pub fn note_input() {
-    INPUT_SEEN.store(true, Ordering::SeqCst);
-    NAMES_KEY_ALONE.store(false, Ordering::SeqCst);
+    TOUCHED.store(true, SeqCst);
+    NAMES_KEY_ALONE.store(false, SeqCst);
 }
-
-pub fn names_key_pressed() {
-    NAMES_KEY_ALONE.store(true, Ordering::SeqCst);
-}
-
-/// True once for each press of that key alone.
-pub fn take_names_key_press() -> bool {
-    NAMES_KEY_ALONE.swap(false, Ordering::SeqCst)
-}
-
 pub fn input_seen() -> bool {
-    INPUT_SEEN.load(Ordering::SeqCst)
+    TOUCHED.load(SeqCst)
+}
+pub fn names_key_pressed() {
+    NAMES_KEY_ALONE.store(true, SeqCst);
+}
+/// Once for each press.
+pub fn take_names_key_press() -> bool {
+    NAMES_KEY_ALONE.swap(false, SeqCst)
 }
 
-/// A new screen read: the labels of the last one go first, and the input is watched from now on.
+// ---- The reads, one after the other: what an older one finds isn't shown
+
+static SESSION: AtomicU64 = AtomicU64::new(0);
+
+fn next_session() -> u64 {
+    SESSION.fetch_add(1, SeqCst) + 1
+}
+pub fn session_current(session: u64) -> bool {
+    SESSION.load(SeqCst) == session
+}
+/// False: another has begun.
+fn end_session(session: u64) -> bool {
+    SESSION.compare_exchange(session, session + 1, SeqCst, SeqCst).is_ok()
+}
+
+/// The values of the last read go, and what the player does counts from here.
 pub fn start_read(app: &AppHandle) -> u64 {
-    if SHOWN.load(Ordering::SeqCst) {
+    if shown().is_some() {
         hide_labels(app.clone());
     }
-    INPUT_SEEN.store(false, Ordering::SeqCst);
-    begin_session()
+    TOUCHED.store(false, SeqCst);
+    next_session()
 }
 
-/// Labels left the screen so recently that a capture could still hold them.
-pub fn just_cleared() -> bool {
-    CLEARED.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at.elapsed() < Duration::from_millis(60))
-}
+// ---- What is shown
 
-fn must_hide(shown_for: Duration, game_focused: bool, input: bool) -> bool {
-    input || shown_for >= SHOWN_FOR || !game_focused
-}
-
-/// The labels of a read may be shown: no newer read nor cancellation, and the page it read is untouched.
-fn may_show(current: bool, game_focused: bool, input: bool) -> bool {
-    current && !must_hide(Duration::ZERO, game_focused, input)
-}
-
-/// One label: its text at the right of a line read, in screen pixels.
+/// One value, at the right of a line that was read. In the screen's pixels.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Label {
     pub x: i32,
     pub y: i32,
     pub height: i32,
+    /// What the line is of.
+    pub name: String,
+    #[serde(default)]
     pub text: String,
-    /// Greyed: a reward without a price ("no price").
+    /// There is no value for it.
     #[serde(default)]
     pub muted: bool,
-    /// The note of a list read again by itself: a green "OCR ON" dot shows it's running.
-    #[serde(default)]
-    pub live: bool,
-    /// The most expensive line of the list: drawn in the chosen colour.
+    /// Worth the most of them.
     #[serde(default)]
     pub best: bool,
-    /// The value, in one currency or two, drawn after the text.
     #[serde(default)]
     pub prices: Vec<Price>,
 }
 
-/// An amount and its currency: the icon, and `unit` in its place ("div", "ex") when it can't be loaded.
+/// `unit` is written when there is no picture of the currency.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Price {
     pub amount: String,
@@ -107,197 +103,164 @@ pub struct Price {
     pub icon: Option<String>,
 }
 
-/// The screen area to read again, in screen pixels.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
-pub struct Area {
-    pub x: i32,
-    pub y: i32,
-    pub width: i32,
-    pub height: i32,
-}
-
-#[derive(Clone, Serialize)]
+/// For the window: the places are from its corner.
+#[derive(Clone, Default, Serialize)]
 struct LabelsEvent {
-    /// Positions relative to the labels window (the game's client area).
     labels: Vec<Label>,
-    /// The names read, to find them again.
-    names: Vec<String>,
-    /// The page moved: the names and their values as a list at the side, not beside each item.
+    /// The player went on: beside the items no longer, but at the side.
     list: bool,
 }
 
-/// What is on screen, for its watcher.
 struct Shown {
     session: u64,
     since: Instant,
     event: LabelsEvent,
 }
-static ON_SCREEN: Mutex<Option<Shown>> = Mutex::new(None);
 
-fn on_screen() -> std::sync::MutexGuard<'static, Option<Shown>> {
-    ON_SCREEN.lock().unwrap_or_else(|e| e.into_inner())
+/// Never held while a window is asked something: the main thread may want it.
+fn shown() -> MutexGuard<'static, Option<Shown>> {
+    static SHOWN: Mutex<Option<Shown>> = Mutex::new(None);
+    SHOWN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn hwnd(window: &WebviewWindow) -> Option<HWND> {
-    window.hwnd().ok().map(|h| HWND(h.0 as _))
+/// When the window last went.
+fn gone() -> MutexGuard<'static, Option<Instant>> {
+    static GONE: Mutex<Option<Instant>> = Mutex::new(None);
+    GONE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Shows the labels over the game window, the mouse going through them. Shown again (a price found
-/// meanwhile), they stay `SHOWN_FOR` from then.
-#[tauri::command]
-pub fn show_labels(app: AppHandle, labels: Vec<Label>, names: Vec<String>, session: u64, keep: Option<bool>) -> Result<(), String> {
-    let (keep, touched) = (keep.unwrap_or(false), input_seen());
-    if !may_show(session_current(session), win::is_game_focused(), touched && !keep) { return Err("expired screen read".into()); }
-    let window = app.get_webview_window(LABELS).ok_or("labels window missing")?;
-    let game = win::game_client_rect().ok_or("no game window")?;
-    window.set_size(PhysicalSize::new(game.width, game.height)).map_err(|e| e.to_string())?;
-    window.set_position(PhysicalPosition::new(game.left, game.top)).map_err(|e| e.to_string())?;
-    let relative = labels.into_iter().map(|l| Label { x: l.x - game.left, y: l.y - game.top, ..l }).collect();
-    let event = LabelsEvent { labels: relative, names, list: touched };
-    let watched = on_screen().replace(Shown { session, since: Instant::now(), event: event.clone() }).is_some_and(|before| before.session == session);
+/// So lately that a picture of the screen could have it.
+pub fn just_cleared() -> bool {
+    gone().is_some_and(|at| at.elapsed() < FADES_IN)
+}
+
+fn must_go(age: Duration, game_in_front: bool, touched: bool) -> bool {
+    age >= STAY || !game_in_front || touched
+}
+
+fn send(app: &AppHandle, event: &LabelsEvent) {
     let _ = app.emit_to(LABELS, "labels", event);
-    let hwnd = hwnd(&window).ok_or("no labels window handle")?;
-    // SAFETY: a live window handle of this app. Click-through (transparent to the mouse) and
-    // never activated: the game keeps the focus and every click.
-    unsafe {
-        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        let wanted = (WS_EX_NOACTIVATE.0 | WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) as isize;
-        if style & wanted != wanted {
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | wanted);
-        }
-        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+}
+
+fn handle(window: &WebviewWindow) -> Option<HWND> {
+    window.hwnd().ok().map(|handle| HWND(handle.0))
+}
+
+/// Shows what a read found; again, when it knows more. An error: it came too late.
+#[tauri::command]
+pub fn show_labels(app: AppHandle, labels: Vec<Label>, session: u64, keep: Option<bool>) -> Result<(), String> {
+    const LATE: &str = "expired screen read";
+    let (keep, touched) = (keep.unwrap_or(false), input_seen());
+    if !session_current(session) || must_go(Duration::ZERO, win::is_game_focused(), touched && !keep) {
+        return Err(LATE.into());
     }
-    SHOWN.store(true, Ordering::SeqCst);
-    // Cancelled meanwhile: nothing would hide them later.
+    let window = app.get_webview_window(LABELS).ok_or("no labels window")?;
+    let game = win::game_client_rect().ok_or("no game window")?;
+    let placed = window.set_size(PhysicalSize::new(game.width, game.height)).and_then(|()| window.set_position(PhysicalPosition::new(game.left, game.top)));
+    placed.map_err(|error| error.to_string())?;
+
+    let labels = labels.into_iter().map(|label| Label { x: label.x - game.left, y: label.y - game.top, ..label }).collect();
+    let event = LabelsEvent { labels, list: touched };
+    send(&app, &event);
+    let before = shown().replace(Shown { session, since: Instant::now(), event });
+    show_over_the_game(handle(&window).ok_or("no labels window")?);
+    // Ended meanwhile, by what would have hidden it.
     if !session_current(session) {
         hide_labels(app);
-        return Err("expired screen read".into());
+        return Err(LATE.into());
     }
-    if watched {
-        return Ok(());
+    if before.is_none_or(|before| before.session != session) {
+        debug::line("[labels] shown");
+        thread::spawn(move || watch(&app, session, keep));
     }
-    std::thread::spawn(move || {
-        while session_current(session) {
-            let input = input_seen();
-            // Not held while the window is told: showing takes it too.
-            let (age, moved) = match on_screen().as_mut().filter(|shown| shown.session == session) {
-                Some(shown) => {
-                    let moved = keep && input && !shown.event.list;
-                    shown.event.list |= moved;
-                    (shown.since.elapsed(), moved.then(|| shown.event.clone()))
-                }
-                None => return,
-            };
-            if must_hide(age, win::is_game_focused(), input && !keep) {
-                // Unless a new read began just now: it isn't cancelled.
-                if end_session(session) {
-                    clear(&app);
-                }
-                return;
-            }
-            if let Some(event) = moved {
-                let _ = app.emit_to(LABELS, "labels", event);
-            }
-            std::thread::sleep(Duration::from_millis(15));
-        }
-    });
-    crate::debug::line("[labels] shown");
     Ok(())
+}
+
+/// The game keeps the focus, and every click.
+fn show_over_the_game(window: HWND) {
+    let through = (WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED).0 as isize;
+    // SAFETY: the window is Garimpo's own, and stays for as long as Garimpo runs.
+    unsafe {
+        let style = GetWindowLongPtrW(window, GWL_EXSTYLE);
+        if style | through != style {
+            SetWindowLongPtrW(window, GWL_EXSTYLE, style | through);
+        }
+        let _ = ShowWindow(window, SW_SHOWNOACTIVATE);
+        let _ = SetWindowPos(window, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+}
+
+fn watch(app: &AppHandle, session: u64, keep: bool) {
+    while session_current(session) {
+        let touched = input_seen();
+        let (age, now_a_list) = {
+            let mut shown = shown();
+            let Some(shown) = shown.as_mut().filter(|shown| shown.session == session) else { return };
+            let now_a_list = keep && touched && !shown.event.list;
+            shown.event.list |= now_a_list;
+            (shown.since.elapsed(), now_a_list.then(|| shown.event.clone()))
+        };
+        if must_go(age, win::is_game_focused(), touched && !keep) {
+            if end_session(session) {
+                clear(app);
+            }
+            return;
+        }
+        if let Some(event) = now_a_list {
+            send(app, &event);
+        }
+        thread::sleep(LOOK);
+    }
 }
 
 #[tauri::command]
 pub fn hide_labels(app: AppHandle) {
-    begin_session();
+    next_session();
     clear(&app);
 }
 
-/// Ends this session; false when it isn't the current one anymore.
-fn end_session(session: u64) -> bool {
-    SESSION.compare_exchange(session, session + 1, Ordering::SeqCst, Ordering::SeqCst).is_ok()
-}
-
-/// Takes the labels off the screen.
 fn clear(app: &AppHandle) {
-    let was_shown = SHOWN.swap(false, Ordering::SeqCst);
-    on_screen().take();
+    let was_there = shown().take().is_some();
+    // The overlay is still asking for prices, maybe.
     let _ = app.emit("ocr-cancelled", ());
-    if let Some(window) = app.get_webview_window(LABELS) {
-        if let Some(hwnd) = hwnd(&window) {
-            // SAFETY: a live window handle of this app.
-            let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
-        }
-        if was_shown {
-            *CLEARED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
-        }
-        let _ = app.emit_to(LABELS, "labels", LabelsEvent { labels: Vec::new(), names: Vec::new(), list: false });
-        crate::debug::line("[labels] hidden");
+    let Some(window) = app.get_webview_window(LABELS) else { return };
+    if let Some(window) = handle(&window) {
+        // SAFETY: as in `show_over_the_game`.
+        let _ = unsafe { ShowWindow(window, SW_HIDE) };
     }
-}
-
-#[derive(Serialize)]
-pub struct RegionRead {
-    /// The game is in front: when it isn't, nothing is read.
-    focused: bool,
-    lines: Vec<ocr::Line>,
-}
-
-/// Legacy tracking commands cannot capture the screen without a manual key press.
-#[tauri::command]
-pub async fn region_signature(area: Area) -> Result<Vec<u8>, String> {
-    let _ = area;
-    Ok(Vec::new())
-}
-
-#[tauri::command]
-pub async fn read_region(area: Area) -> Result<RegionRead, String> {
-    let _ = area;
-    Ok(RegionRead { focused: false, lines: Vec::new() })
+    send(app, &LabelsEvent::default());
+    if was_there {
+        *gone() = Some(Instant::now());
+        debug::line("[labels] hidden");
+    }
 }
 
 #[cfg(test)]
-mod lifecycle_tests {
+mod tests {
     use super::*;
+
     #[test]
-    fn labels_go_after_the_delay_or_when_the_game_is_left() {
-        assert!(!must_hide(Duration::ZERO, true, false));
-        assert!(!must_hide(SHOWN_FOR - Duration::from_millis(1), true, false));
-        assert!(must_hide(SHOWN_FOR, true, false));
-        assert!(must_hide(Duration::ZERO, false, false));
-        assert!(must_hide(Duration::ZERO, true, true));
+    fn they_go_with_time_or_what_the_player_does() {
+        assert!(!must_go(STAY - Duration::from_millis(1), true, false));
+        assert!(must_go(STAY, true, false));
+        assert!(must_go(Duration::ZERO, false, false));
+        assert!(must_go(Duration::ZERO, true, true));
     }
+
     #[test]
-    fn labels_of_a_page_touched_during_its_read_never_show() {
-        assert!(may_show(true, true, false));
-        assert!(!may_show(true, true, true));
-        assert!(!may_show(false, true, false));
-        assert!(!may_show(true, false, false));
+    fn an_older_read_neither_shows_nor_ends_a_newer_one() {
+        let (old, new) = (next_session(), next_session());
+        assert!(!session_current(old) && !end_session(old) && session_current(new));
+        assert!(end_session(new) && !session_current(new));
     }
-    /// One press of the names key gives one read at most, and none when it began a shortcut.
+
+    /// "Once per manual key press", say the game's rules.
     #[test]
-    fn a_names_key_press_is_used_once_and_only_alone() {
+    fn a_press_of_the_names_key_is_for_one_read() {
         names_key_pressed();
-        assert!(take_names_key_press());
-        assert!(!take_names_key_press());
+        assert!(take_names_key_press() && !take_names_key_press());
         names_key_pressed();
         note_input();
         assert!(!take_names_key_press());
-    }
-    /// GGG's rule, one key press for one action: nothing here may look at the screen again.
-    #[test]
-    fn labels_never_capture_the_screen() {
-        let code = include_str!("labels.rs").split("#[cfg(test)]").next().unwrap();
-        assert!(!code.contains("capture("));
-    }
-    #[test]
-    fn a_closed_session_cannot_publish_late_results() {
-        let old = begin_session();
-        let new = begin_session();
-        assert!(!session_current(old));
-        // The old labels' own thread, late, doesn't cancel the new read.
-        assert!(!end_session(old));
-        assert!(session_current(new));
-        assert!(end_session(new));
-        assert!(!session_current(new));
     }
 }

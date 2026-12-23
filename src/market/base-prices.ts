@@ -4,7 +4,8 @@
  * exceptional (a socket more than usual, or quality over 20%): the lower of the two is kept.
  */
 import { isWhole, splitLabels } from "../ground/ground-prices";
-import { matchNames, type ScreenLine } from "../ground/screen-read";
+import type { ScreenLine } from "../ground/lines";
+import { matchNames } from "../ground/name-match";
 
 type Units = Partial<Record<"exalted" | "divine" | "chaos", number>>;
 const PREFIX = "Exceptional ";

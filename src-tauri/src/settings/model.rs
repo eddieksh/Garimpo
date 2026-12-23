@@ -48,10 +48,6 @@ saved! {
         screen_read: bool = true;
         /// Also when the game's own key shows the names on the ground: once for each press.
         ground_on_alt: bool = true;
-        /// Again by itself while its labels are up and what is under them changes…
-        screen_read_follow: bool = true;
-        /// …looking every so many seconds.
-        screen_read_interval: f64 = 2.0;
         /// The label worth the most in a colour of its own.
         screen_read_best: bool = true;
         screen_read_best_color: String = "#2fd6a6".into();

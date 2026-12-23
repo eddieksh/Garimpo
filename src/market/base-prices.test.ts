@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { baseQueries, createMarketPrices, exceptionalBases, lowestPrice, uniqueQuery } from "./base-prices";
-import type { ScreenLine } from "../ground/screen-read";
+import type { ScreenLine } from "../ground/lines";
 
 const bases = { "Adorned Coat": { itemClass: "Body Armour" }, "Slink Boots": { itemClass: "Boots" }, "Heavy Belt": { itemClass: "Belt" } };
 const line = (text: string, x = 0, y = 0): ScreenLine => ({ text, x, y, width: text.length * 10, height: 20 });

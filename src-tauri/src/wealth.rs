@@ -2,6 +2,8 @@
 //! Our windows stay on screen: Windows leaves them out of the image.
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
+
+use crate::turn::Door;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowDisplayAffinity, IsWindowVisible, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WINDOW_DISPLAY_AFFINITY,
@@ -14,7 +16,7 @@ pub struct Capture {
     data: Vec<u8>,
 }
 
-static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static BUSY: Door = Door::new();
 
 /// Windows of this app left out of screen captures; as before when dropped, errors and panics included.
 struct Excluded(Vec<(isize, u32)>);
@@ -54,7 +56,7 @@ impl Drop for Excluded {
 
 #[tauri::command]
 pub async fn wealth_capture(app: AppHandle) -> Result<Capture, String> {
-    let busy = crate::Busy::start(&BUSY).ok_or("A Refresh is already running.")?;
+    let busy = BUSY.enter().ok_or("A Refresh is already running.")?;
     tauri::async_runtime::spawn_blocking(move || {
         let _busy = busy;
         // The click gave this window the focus: the game only has to be on screen. What is read

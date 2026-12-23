@@ -1,318 +1,249 @@
-//! Price check results from the official trade site's public API (search, then fetch the
-//! cheapest listings). Called from here and not from the webview, which the trade site doesn't
-//! allow (no CORS). Only on the user's request (opening the price check, or its Search button),
-//! two requests a check, within the limits the trade site sends back in its headers.
-//!
-//! With the user's trade-site login (opt-in, trade_session.rs), listings come with their
-//! "Travel to Hideout" ticket, and one click sends it, as the trade site's button does.
+//! What Garimpo asks the official trade site, always for something the user did: a search and its
+//! listings, the sellers of a currency, and the trip to a seller's hideout, which needs the user's
+//! login (trade_session.rs). From here and not from the page, which the site doesn't answer.
 
-use std::collections::VecDeque;
-use std::sync::Mutex;
+mod pace;
+
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use tauri::AppHandle;
-use tauri_plugin_http::reqwest;
+use tauri_plugin_http::reqwest::{self, RequestBuilder, StatusCode};
 
-/// The two addresses of the trade site for Path of Exile 2, each with its own login.
+use crate::{debug, hunter_core, trade_session};
+use pace::{Kind, Pace};
+
+/// Its two addresses, each with a login of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Site {
-    /// www.pathofexile.com/trade2: still answers price checks, without a login too. Its live
-    /// search ended with the game's 1.0.
+    /// Answers visitors too, but has no live search since the game's 1.0.
     Old,
-    /// pathofexile2.com/trade: the site since 1.0, for logged-in users only.
+    /// The game's own site since then: nothing without a login.
     Poe2,
 }
 
 impl Site {
     pub fn home(self) -> &'static str {
         match self {
-            Site::Old => "https://www.pathofexile.com",
-            Site::Poe2 => "https://pathofexile2.com",
+            Self::Old => "https://www.pathofexile.com",
+            Self::Poe2 => "https://pathofexile2.com",
         }
     }
-    fn page(self) -> &'static str {
+    /// The first part of the trade pages' addresses.
+    fn section(self) -> &'static str {
         match self {
-            Site::Old => "/trade2",
-            Site::Poe2 => "/trade",
+            Self::Old => "trade2",
+            Self::Poe2 => "trade",
         }
     }
     pub fn api(self, path: &str) -> String {
-        format!("{}/api{}/{path}", self.home(), self.page())
+        format!("{}/api/{}/{path}", self.home(), self.section())
+    }
+
+    /// Where prices are asked: at the new address only for who has a login there and not at the old one.
+    fn for_prices(app: &AppHandle) -> Self {
+        let logged_in = |site| trade_session::get(app, site).is_some();
+        if logged_in(Self::Poe2) && !logged_in(Self::Old) { Self::Poe2 } else { Self::Old }
     }
 }
 
-/// Where the price check asks: the old address, unless the only login saved is the new one's.
-fn price_site(app: &AppHandle) -> Site {
-    let saved = |site| crate::trade_session::get(app, site).is_some();
-    if saved(Site::Poe2) && !saved(Site::Old) { Site::Poe2 } else { Site::Old }
-}
-
-/// The answer to a travel the site wants confirmed, others being after the same item.
-pub const IN_DEMAND: &str = "This item is in demand: press again to confirm.";
-/// The last such travel: its ticket, and what the site wants back with it.
-static TO_CONFIRM: Mutex<Option<(String, Value)>> = Mutex::new(None);
-
-fn travel_body(token: &str, to_confirm: &Option<(String, Value)>) -> Value {
-    match to_confirm {
-        Some((asked, answer)) if asked == token => json!({ "token": token, "continue": answer }),
-        _ => json!({ "token": token }),
-    }
-}
-/// Listings fetched in one request (the API's maximum).
+/// As many listings as one request may ask for.
 pub const FETCH_MAX: usize = 10;
+/// The site wants a second press, others being after the same item.
+pub const IN_DEMAND: &str = "This item is in demand: press again to confirm.";
 
-/// One limit: at most `max` requests in `period`.
-#[derive(Clone, Copy)]
-struct Rule {
-    max: usize,
-    period: Duration,
-}
+// ---- One request
 
-/// The limits of one kind of request (search or fetch), as the trade site last gave them.
-struct Limiter {
-    rules: Vec<Rule>,
-    sent: VecDeque<Instant>,
-    blocked_until: Option<Instant>,
-}
-
-impl Limiter {
-    fn new(rules: &[(usize, u64)]) -> Self {
-        Self {
-            rules: rules.iter().map(|&(max, secs)| Rule { max, period: Duration::from_secs(secs) }).collect(),
-            sent: VecDeque::new(),
-            blocked_until: None,
-        }
-    }
-
-    /// Seconds to wait before the next request, or None when it can go now.
-    fn wait(&mut self, now: Instant) -> Option<u64> {
-        if let Some(until) = self.blocked_until {
-            if until > now {
-                return Some((until - now).as_secs() + 1);
-            }
-            self.blocked_until = None;
-        }
-        let longest = self.rules.iter().map(|r| r.period).max().unwrap_or_default();
-        while self.sent.front().is_some_and(|&t| now.duration_since(t) > longest) {
-            self.sent.pop_front();
-        }
-        self.rules
-            .iter()
-            .filter_map(|rule| {
-                let recent: Vec<_> = self.sent.iter().filter(|&&t| now.duration_since(t) < rule.period).collect();
-                // One request of margin: other tools of the user (the trade site itself) count too.
-                (recent.len() + 1 >= rule.max.max(2)).then(|| (rule.period - now.duration_since(*recent[0])).as_secs() + 1)
-            })
-            .max()
-    }
-
-    /// Reads the limits from a response: "X-Rate-Limit-Ip: 5:10:60,15:60:300" (max:period:penalty).
-    fn learn(&mut self, headers: &reqwest::header::HeaderMap, now: Instant) {
-        let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok()).map(str::to_string);
-        let Some(policies) = text("x-rate-limit-rules") else { return };
-        let mut rules = Vec::new();
-        for policy in policies.split(',') {
-            let parse = |s: String| -> Vec<Vec<u64>> {
-                s.split(',').map(|r| r.split(':').filter_map(|n| n.parse().ok()).collect()).collect()
-            };
-            let limits = text(&format!("x-rate-limit-{policy}")).map(parse).unwrap_or_default();
-            let states = text(&format!("x-rate-limit-{policy}-state")).map(parse).unwrap_or_default();
-            for (i, limit) in limits.iter().enumerate() {
-                let [max, period, ..] = limit[..] else { continue };
-                rules.push(Rule { max: max as usize, period: Duration::from_secs(period) });
-                // Already restricted (state's third number): wait as long as the site says.
-                if let Some(&[_, _, restricted]) = states.get(i).map(|s| &s[..])
-                    && restricted > 0
-                {
-                    self.blocked_until = Some(now + Duration::from_secs(restricted));
-                }
-            }
-        }
-        if !rules.is_empty() {
-            self.rules = rules;
-        }
-    }
-}
-
-struct Limits {
-    search: Limiter,
-    fetch: Limiter,
-    whisper: Limiter,
-    exchange: Limiter,
-}
-
-/// The kinds of request, each with its own limits on the trade site.
-#[derive(Clone, Copy)]
-enum Kind {
-    Search,
-    Fetch,
-    Whisper,
-    Exchange,
-}
-
-static LIMITS: Mutex<Option<Limits>> = Mutex::new(None);
-
-fn with_limiter<T>(kind: Kind, f: impl FnOnce(&mut Limiter) -> T) -> T {
-    let mut limits = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
-    // Until the site tells its own: about what it allows today, on the safe side.
-    let limits = limits.get_or_insert_with(|| Limits {
-        search: Limiter::new(&[(5, 10), (15, 60), (30, 300)]),
-        fetch: Limiter::new(&[(12, 4), (16, 12)]),
-        whisper: Limiter::new(&[(10, 10)]),
-        exchange: Limiter::new(&[(5, 15), (10, 90), (30, 300)]),
+fn client() -> Result<&'static reqwest::Client, String> {
+    static CLIENT: LazyLock<Result<reqwest::Client, String>> = LazyLock::new(|| {
+        let client = reqwest::Client::builder().user_agent(crate::USER_AGENT).timeout(Duration::from_secs(15));
+        client.build().map_err(|error| error.to_string())
     });
-    f(match kind {
-        Kind::Search => &mut limits.search,
-        Kind::Fetch => &mut limits.fetch,
-        Kind::Whisper => &mut limits.whisper,
-        Kind::Exchange => &mut limits.exchange,
-    })
+    CLIENT.as_ref().map_err(Clone::clone)
 }
 
-fn client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .user_agent(crate::USER_AGENT)
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|e| e.to_string())
-}
-
-/// Sends one request within the limits, or says how long to wait.
-async fn send(kind: Kind, request: reqwest::RequestBuilder) -> Result<Value, String> {
-    if let Some(secs) = with_limiter(kind, |l| l.wait(Instant::now())) {
-        return Err(format!("wait:{secs}"));
-    }
-    with_limiter(kind, |l| l.sent.push_back(Instant::now()));
-    let response = request.send().await.map_err(|e| e.to_string())?;
-    let now = Instant::now();
-    with_limiter(kind, |l| l.learn(response.headers(), now));
-    let status = response.status();
-    if status.as_u16() == 429 {
-        let secs = response.headers().get("retry-after").and_then(|v| v.to_str().ok()?.parse().ok()).unwrap_or(60);
-        with_limiter(kind, |l| l.blocked_until = Some(now + Duration::from_secs(secs)));
-        return Err(format!("wait:{secs}"));
-    }
-    let body = response.bytes().await.map_err(|e| e.to_string())?;
-    let json: Value = serde_json::from_slice(&body).map_err(|_| format!("the trade site answered {status}"))?;
-    if !status.is_success() {
-        let message = json["error"]["message"].as_str().unwrap_or("error");
-        return Err(format!("the trade site answered {status}: {message}"));
-    }
-    Ok(json)
-}
-
-/// Searches the trade site: { id, total, result: [listing ids, cheapest first] }.
-#[tauri::command]
-pub async fn trade_search(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
-    search(&app, price_site(&app), &league, &query).await
-}
-
-pub async fn search(app: &AppHandle, site: Site, league: &str, query: &Value) -> Result<Value, String> {
-    crate::debug::line(format!("[trade] search in {league}"));
-    let mut request = client()?.post(site.api(&format!("search/poe2/{}", urlencode(league)))).header("Content-Type", "application/json").body(query.to_string());
-    if site == Site::Poe2 {
-        request = with_login(app, site, request);
-    }
-    let result = send(Kind::Search, request).await?;
-    crate::debug::line(format!("[trade] {} results", result["total"]));
-    Ok(result)
-}
-
-/// The sellers of a currency-like item on the trade site's exchange (cheapest first, up to 100,
-/// with their offers): { total, result: { id: listing } }. With the user's login, the Instant
-/// Buyout ones may carry a hideout ticket.
-#[tauri::command]
-pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
-    let site = price_site(&app);
-    let url = site.api(&format!("exchange/poe2/{}", urlencode(&league)));
-    crate::debug::line(format!("[trade] exchange in {league}"));
-    let request = client()?.post(url).header("Content-Type", "application/json").body(query.to_string());
-    let result = send(Kind::Exchange, with_login(&app, site, request)).await?;
-    crate::debug::line(format!("[trade] {} exchange offers", result["total"]));
-    Ok(result)
-}
-
-/// The listings (price, seller, item) of up to 10 ids of a search.
-#[tauri::command]
-pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) -> Result<Value, String> {
-    fetch_listings(&app, price_site(&app), &search_id, &ids).await
-}
-
-pub async fn fetch_listings(app: &AppHandle, site: Site, search_id: &str, ids: &[String]) -> Result<Value, String> {
-    if ids.is_empty() || ids.len() > FETCH_MAX || !ids.iter().map(String::as_str).chain([search_id]).all(crate::hunter_core::valid_id) {
-        return Err("bad listing ids".into());
-    }
-    let realm = if site == Site::Poe2 { "&realm=poe2" } else { "" };
-    let url = site.api(&format!("fetch/{}?query={search_id}{realm}", ids.join(",")));
-    Ok(send(Kind::Fetch, with_login(app, site, client()?.get(url))).await?["result"].take())
-}
-
-/// Adds the user's login, if they gave one: the listings then carry their hideout ticket.
-fn with_login(app: &AppHandle, site: Site, request: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
-    match crate::trade_session::get(app, site) {
-        Some(id) => request.header("Cookie", format!("POESESSID={id}")),
+fn with_login(app: &AppHandle, site: Site, request: RequestBuilder) -> RequestBuilder {
+    match trade_session::get(app, site) {
+        Some(session) => request.header("Cookie", format!("POESESSID={session}")),
         None => request,
     }
 }
 
-/// Travel to the seller's hideout: what the trade site's button sends, with the listing's ticket.
+fn with_json(request: RequestBuilder, body: &Value) -> RequestBuilder {
+    request.header("Content-Type", "application/json").body(body.to_string())
+}
+
+fn paces() -> MutexGuard<'static, HashMap<Kind, Pace>> {
+    static PACES: LazyLock<Mutex<HashMap<Kind, Pace>>> = LazyLock::new(Mutex::default);
+    PACES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The pages count it down.
+fn told_to_wait(wait: Duration) -> String {
+    format!("wait:{}", wait.as_secs() + u64::from(wait.subsec_nanos() > 0))
+}
+
+/// The answer, unless it is too soon to ask: the request then doesn't go.
+async fn ask(kind: Kind, request: RequestBuilder) -> Result<Value, String> {
+    {
+        let now = Instant::now();
+        let mut paces = paces();
+        let pace = paces.entry(kind).or_insert_with(|| Pace::new(kind));
+        if let Some(wait) = pace.wait(now) {
+            return Err(told_to_wait(wait));
+        }
+        pace.one_goes(now);
+    }
+    let answer = request.send().await.map_err(|error| error.to_string())?;
+    let status = answer.status();
+    let refused = {
+        let now = Instant::now();
+        let header = |name: &str| answer.headers().get(name)?.to_str().ok();
+        let refused = (status == StatusCode::TOO_MANY_REQUESTS)
+            .then(|| Duration::from_secs(header("retry-after").and_then(|seconds| seconds.parse().ok()).unwrap_or(60)));
+        let mut paces = paces();
+        let pace = paces.entry(kind).or_insert_with(|| Pace::new(kind));
+        pace.learn(header, now);
+        if let Some(wait) = refused {
+            pace.bar(now, wait);
+        }
+        refused
+    };
+    if let Some(wait) = refused {
+        return Err(told_to_wait(wait));
+    }
+    let body = answer.bytes().await.map_err(|error| error.to_string())?;
+    read(status, &body)
+}
+
+fn read(status: StatusCode, body: &[u8]) -> Result<Value, String> {
+    let answer: Option<Value> = serde_json::from_slice(body).ok();
+    match answer {
+        Some(answer) if status.is_success() => Ok(answer),
+        Some(answer) => Err(format!("the trade site answered {status}: {}", answer["error"]["message"].as_str().unwrap_or("error"))),
+        None => Err(format!("the trade site answered {status}")),
+    }
+}
+
+/// For a part of an address.
+pub fn urlencode(text: &str) -> String {
+    let plain = |byte: u8| byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte);
+    text.bytes().map(|byte| if plain(byte) { char::from(byte).to_string() } else { format!("%{byte:02X}") }).collect()
+}
+
+// ---- What can be asked
+
+/// `{ id, total, result }`: the listings' ids, the cheapest first.
+#[tauri::command]
+pub async fn trade_search(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
+    search(&app, Site::for_prices(&app), &league, &query).await
+}
+
+pub async fn search(app: &AppHandle, site: Site, league: &str, query: &Value) -> Result<Value, String> {
+    debug::line(format!("[trade] search in {league}"));
+    let request = with_json(client()?.post(site.api(&format!("search/poe2/{}", urlencode(league)))), query);
+    // The old address needs no login to search: it isn't told whose it is.
+    let request = if site == Site::Poe2 { with_login(app, site, request) } else { request };
+    let found = ask(Kind::Search, request).await?;
+    debug::line(format!("[trade] {} results", found["total"]));
+    Ok(found)
+}
+
+/// The price, the seller and the item of some of a search's results. With a login, the ticket to the seller's hideout too.
+#[tauri::command]
+pub async fn trade_fetch(app: AppHandle, search_id: String, ids: Vec<String>) -> Result<Value, String> {
+    fetch_listings(&app, Site::for_prices(&app), &search_id, &ids).await
+}
+
+pub async fn fetch_listings(app: &AppHandle, site: Site, search_id: &str, ids: &[String]) -> Result<Value, String> {
+    let sound = (1..=FETCH_MAX).contains(&ids.len()) && hunter_core::valid_id(search_id) && ids.iter().all(|id| hunter_core::valid_id(id));
+    if !sound {
+        return Err("bad listing ids".into());
+    }
+    let game = if site == Site::Poe2 { "&realm=poe2" } else { "" };
+    let address = site.api(&format!("fetch/{}?query={search_id}{game}", ids.join(",")));
+    let mut found = ask(Kind::Fetch, with_login(app, site, client()?.get(address))).await?;
+    Ok(found["result"].take())
+}
+
+/// Who sells what is sold by the piece: `{ total, result: { id: listing } }`, the cheapest first.
+#[tauri::command]
+pub async fn trade_exchange(app: AppHandle, league: String, query: Value) -> Result<Value, String> {
+    debug::line(format!("[trade] exchange in {league}"));
+    let site = Site::for_prices(&app);
+    let request = with_json(client()?.post(site.api(&format!("exchange/poe2/{}", urlencode(&league)))), &query);
+    let found = ask(Kind::Exchange, with_login(&app, site, request)).await?;
+    debug::line(format!("[trade] {} exchange offers", found["total"]));
+    Ok(found)
+}
+
+/// Takes the user to the seller's hideout, as the site's own button does. `hunter`: the ticket is of a live search.
 #[tauri::command]
 pub async fn trade_travel(app: AppHandle, token: String, hunter: Option<bool>) -> Result<(), String> {
-    // The site that gave the ticket.
-    travel(&app, if hunter.unwrap_or(false) { Site::Poe2 } else { price_site(&app) }, &token).await
+    let site = if hunter == Some(true) { Site::Poe2 } else { Site::for_prices(&app) };
+    travel(&app, site, &token).await
 }
 
-pub async fn travel(app: &AppHandle, site: Site, token: &str) -> Result<(), String> {
-    if crate::trade_session::get(app, site).is_none() {
+/// A trip the site wants confirmed: its ticket, and what is to be sent back with it.
+type Unconfirmed = Option<(String, Value)>;
+
+pub async fn travel(app: &AppHandle, site: Site, ticket: &str) -> Result<(), String> {
+    static UNCONFIRMED: Mutex<Unconfirmed> = Mutex::new(None);
+    let unconfirmed = || UNCONFIRMED.lock().unwrap_or_else(PoisonError::into_inner);
+
+    if trade_session::get(app, site).is_none() {
         return Err("No trade-site login: add it in Options → Price check.".into());
     }
-    crate::debug::line("[trade] travel to hideout requested");
-    let request = client()?
-        .post(site.api("whisper"))
-        .header("Content-Type", "application/json")
+    debug::line("[trade] travel to hideout requested");
+    let body = trip(ticket, &unconfirmed());
+    // The site only takes it from its own pages.
+    let request = with_json(client()?.post(site.api("whisper")), &body)
         .header("X-Requested-With", "XMLHttpRequest")
         .header("Origin", site.home())
-        .header("Referer", format!("{}{}", site.home(), site.page()))
-        .body(travel_body(token, &TO_CONFIRM.lock().unwrap_or_else(|e| e.into_inner())).to_string());
-    let answer = send(Kind::Whisper, with_login(app, site, request)).await.map_err(|e| {
-        crate::debug::line(format!("[trade] travel failed: {e}"));
-        e
-    })?;
-    let confirm = answer.get("continue").filter(|c| !c.is_null() && **c != json!(false) && answer["success"].as_bool() != Some(true));
-    *TO_CONFIRM.lock().unwrap_or_else(|e| e.into_inner()) = confirm.map(|answer| (token.to_string(), answer.clone()));
-    if confirm.is_some() {
-        crate::debug::line("[trade] travel: in demand, to confirm");
-        return Err(IN_DEMAND.into());
-    }
-    if answer["success"].as_bool() == Some(false) {
-        return Err("the trade site refused (logged out, or the item is gone?)".into());
-    }
-    Ok(())
+        .header("Referer", format!("{}/{}", site.home(), site.section()));
+    let answer = ask(Kind::Travel, with_login(app, site, request)).await;
+    let done = answer.and_then(|answer| {
+        *unconfirmed() = to_confirm(&answer).map(|with| (ticket.to_owned(), with));
+        arrived(&answer)
+    });
+    done.inspect_err(|error| debug::line(format!("[trade] travel failed: {error}")))
 }
 
-/// Whether Path of Exile 2's site takes this session as a logged-in one. None: it didn't say.
-pub async fn check_login(id: &str) -> Option<bool> {
-    // The trade site has nothing for visitors: they get 401.
-    let request = client().ok()?.get(Site::Poe2.api("data/leagues")).header("Cookie", format!("POESESSID={id}"));
-    let status = request.send().await.ok()?.status().as_u16();
-    crate::debug::line(format!("[trade] login checked: the site answered {status}"));
+fn trip(ticket: &str, unconfirmed: &Unconfirmed) -> Value {
+    match unconfirmed {
+        Some((asked, with)) if asked == ticket => json!({ "token": ticket, "continue": with }),
+        _ => json!({ "token": ticket }),
+    }
+}
+
+fn to_confirm(answer: &Value) -> Option<Value> {
+    let with = answer.get("continue").filter(|with| !matches!(with, Value::Null | Value::Bool(false)))?;
+    (answer["success"] != true).then(|| with.clone())
+}
+
+fn arrived(answer: &Value) -> Result<(), String> {
+    if to_confirm(answer).is_some() {
+        Err(IN_DEMAND.into())
+    } else if answer["success"] == false {
+        Err("the trade site refused (logged out, or the item is gone?)".into())
+    } else {
+        Ok(())
+    }
+}
+
+/// Whether the new address knows this login. None: it didn't say.
+pub async fn check_login(session: &str) -> Option<bool> {
+    // Visitors get nothing there, not even this.
+    let request = client().ok()?.get(Site::Poe2.api("data/leagues")).header("Cookie", format!("POESESSID={session}"));
+    let status = request.send().await.ok()?.status();
+    debug::line(format!("[trade] login checked: the site answered {}", status.as_u16()));
     match status {
-        200 => Some(true),
-        401 => Some(false),
+        StatusCode::OK => Some(true),
+        StatusCode::UNAUTHORIZED => Some(false),
         _ => None,
     }
-}
-
-pub fn urlencode(text: &str) -> String {
-    let mut out = String::new();
-    for b in text.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -320,34 +251,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn waits_before_the_limit() {
-        let now = Instant::now();
-        let mut limiter = Limiter::new(&[(3, 10)]);
-        assert_eq!(limiter.wait(now), None);
-        limiter.sent.push_back(now);
-        assert_eq!(limiter.wait(now), None);
-        limiter.sent.push_back(now);
-        // 2 sent of 3: the margin keeps the third for the user's own use of the site.
-        assert_eq!(limiter.wait(now + Duration::from_secs(1)), Some(10));
-        assert_eq!(limiter.wait(now + Duration::from_secs(11)), None);
-    }
-
-    #[test]
-    fn asks_each_address_in_its_own_way() {
+    fn each_address_has_its_own_pages() {
         assert_eq!(Site::Old.api("whisper"), "https://www.pathofexile.com/api/trade2/whisper");
         assert_eq!(Site::Poe2.api("search/poe2/Standard"), "https://pathofexile2.com/api/trade/search/poe2/Standard");
+        assert_eq!(urlencode("Conquerors of Wraeclast/é"), "Conquerors%20of%20Wraeclast%2F%C3%A9");
     }
 
     #[test]
-    fn confirms_only_the_travel_the_site_asked_about() {
-        let asked = Some(("ticket".to_string(), json!("again")));
-        assert_eq!(travel_body("ticket", &asked), json!({ "token": "ticket", "continue": "again" }));
-        assert_eq!(travel_body("other", &asked), json!({ "token": "other" }));
-        assert_eq!(travel_body("ticket", &None), json!({ "token": "ticket" }));
+    fn a_trip_is_confirmed_with_what_the_site_sent() {
+        let answer = json!({ "success": false, "continue": "again" });
+        assert_eq!((to_confirm(&answer), arrived(&answer)), (Some(json!("again")), Err(IN_DEMAND.into())));
+        let unconfirmed = Some(("a.b.c".to_owned(), json!("again")));
+        assert_eq!(trip("a.b.c", &unconfirmed), json!({ "token": "a.b.c", "continue": "again" }));
+        // Another one starts anew.
+        assert_eq!(trip("other", &unconfirmed), json!({ "token": "other" }));
+        assert_eq!(trip("a.b.c", &None), json!({ "token": "a.b.c" }));
     }
 
     #[test]
-    fn encodes_the_league() {
-        assert_eq!(urlencode("Conquerors of Wraeclast"), "Conquerors%20of%20Wraeclast");
+    fn an_answer_says_whether_the_trip_was_made() {
+        for made in [json!({ "success": true }), json!({}), json!({ "success": true, "continue": "x" }), json!({ "continue": false }), json!({ "continue": null })] {
+            assert_eq!((to_confirm(&made), arrived(&made)), (None, Ok(())), "{made}");
+        }
+        assert!(arrived(&json!({ "success": false })).is_err_and(|error| error != IN_DEMAND));
+    }
+
+    #[test]
+    fn an_error_says_what_the_site_said() {
+        assert_eq!(read(StatusCode::OK, b"{\"total\":3}"), Ok(json!({ "total": 3 })));
+        let error = |status, body: &str| read(status, body.as_bytes()).unwrap_err();
+        assert_eq!(error(StatusCode::BAD_REQUEST, r#"{"error":{"message":"Invalid query"}}"#), "the trade site answered 400 Bad Request: Invalid query");
+        assert_eq!(error(StatusCode::BAD_REQUEST, "{}"), "the trade site answered 400 Bad Request: error");
+        assert_eq!(error(StatusCode::BAD_GATEWAY, "<html>"), "the trade site answered 502 Bad Gateway");
+        assert_eq!(error(StatusCode::OK, "<html>"), "the trade site answered 200 OK");
+    }
+
+    #[test]
+    fn a_wait_is_in_whole_seconds() {
+        assert_eq!(told_to_wait(Duration::from_millis(1200)), "wait:2");
+        assert_eq!(told_to_wait(Duration::from_secs(60)), "wait:60");
     }
 }

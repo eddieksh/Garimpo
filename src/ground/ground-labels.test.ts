@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { showGroundLabels, type GroundContext, type GroundLabel } from "./ground-labels";
-import type { ScreenLine } from "./screen-read";
+import { showGroundLabels, type GroundContext } from "./ground-labels";
+import type { Label } from "./labels";
+import type { ScreenLine } from "./lines";
 
 vi.mock("../trade/listing", () => ({ currencyIcon: (id: string) => `https://web.poecdn.com/${id}.png` }));
 
@@ -11,9 +12,9 @@ const context = (more: Partial<GroundContext> = {}): GroundContext => ({
   lowest: async () => 450, best: true, ...more,
 });
 /** As read on screen. */
-const say = (l: GroundLabel) => [l.text, ...l.prices.map((p) => `${p.amount} ${p.unit}`)].filter(Boolean).join(" ");
+const say = (l: Label) => [l.text, ...l.prices.map((p) => `${p.amount} ${p.unit}`)].filter(Boolean).join(" ");
 const run = async (lines: ScreenLine[], more: Partial<GroundContext> = {}) => {
-  const shown: GroundLabel[][] = [];
+  const shown: Label[][] = [];
   const done = await showGroundLabels(lines, context(more), async (labels) => void shown.push(labels));
   return { done, shown };
 };
@@ -22,7 +23,7 @@ describe("showGroundLabels", () => {
   it("puts the currencies' icons and the value beside the item", async () => {
     const { done, shown } = await run([line("Orb of Annulment", 100, 50)]);
     expect(done).toBe(true);
-    expect(shown).toEqual([[{ x: 260, y: 50, height: 20, text: "", prices: [{ amount: "60", unit: "ex", icon: "https://web.poecdn.com/exalted.png" }, { amount: "6", unit: "chaos", icon: "https://web.poecdn.com/chaos.png" }], muted: false, best: false }]]);
+    expect(shown).toEqual([[{ x: 260, y: 50, height: 20, name: "Orb of Annulment", text: "", prices: [{ amount: "60", unit: "ex", icon: "https://web.poecdn.com/exalted.png" }, { amount: "6", unit: "chaos", icon: "https://web.poecdn.com/chaos.png" }], muted: false, best: false }]]);
   });
   it("shows an exceptional base at once, then its price when the trade site answers", async () => {
     const { shown } = await run([line("EXCEPTIONAL ADORNED COAT", 0, 0), line("Orb of Annulment", 400, 90)]);

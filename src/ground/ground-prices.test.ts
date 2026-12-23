@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exactPrices, groundPrices, isRewardList, splitLabels } from "./ground-prices";
-import type { ScreenLine } from "./screen-read";
+import type { ScreenLine } from "./lines";
 import type { UniqueSnapshot } from "../market/unique-prices";
 
 const H = 20;

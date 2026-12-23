@@ -3,26 +3,13 @@
  * Uniques and exceptional bases are then searched on the trade site: their label shows at once,
  * with poe.ninja's estimate for a unique, and gets the lowest price asked when the site answers.
  */
-import { t } from "../i18n/i18n";
 import type { UniqueSnapshot } from "../market/unique-prices";
 import { baseQueries, exceptionalBases, uniqueQuery } from "../market/base-prices";
-import { exactPrices, groundPrices } from "./ground-prices";
-import { currencyIcon } from "../trade/listing";
-import type { ScreenLine } from "./screen-read";
+import { t } from "../i18n/i18n";
+import { groundPrices } from "./ground-prices";
+import { labelsFor, worth, type Label, type Tag, type Units } from "./labels";
+import { boxOf, inReadingOrder, samePlace, type Box, type ScreenLine } from "./lines";
 
-type Units = Partial<Record<"exalted" | "divine" | "chaos", number>>;
-/** As labels.rs reads it, in screen pixels. */
-export interface GroundLabel {
-  x: number;
-  y: number;
-  height: number;
-  /** Before the value ("min.", "≈"…), or in its place. */
-  text: string;
-  /** `unit`: shown if the icon can't be loaded. */
-  prices: { amount: string; unit: string; icon?: string }[];
-  muted: boolean;
-  best: boolean;
-}
 export interface GroundContext {
   values: Record<string, number>;
   uniques: UniqueSnapshot | null;
@@ -33,33 +20,23 @@ export interface GroundContext {
   /** The dearest item stands out, when there are several. */
   best: boolean;
 }
-
-const SHORT = { divine: "div", exalted: "ex", chaos: "chaos" };
-/** A value with its currencies' icons. `before`: "≈", "up to"… */
-export function priceTag(value: number, units: Units, before = ""): Pick<GroundLabel, "text" | "prices"> | undefined {
-  const prices = exactPrices(value, units).map(({ currency, amount }) => ({ amount, unit: SHORT[currency], icon: currencyIcon(currency) }));
-  return prices.length ? { text: before, prices } : undefined;
-}
+interface Found extends Box { name: string; value?: number; before?: string; text?: string; queries?: object[] }
 
 /** Labels the items read on the ground; false when there's none. `show` fails once they left the screen. */
-export async function showGroundLabels(lines: ScreenLine[], context: GroundContext, show: (labels: GroundLabel[], names: string[]) => Promise<unknown>): Promise<boolean> {
-  type Tag = { x: number; y: number; width: number; height: number; name: string; value?: number; before?: string; text?: string; queries?: object[] };
-  const exceptional = exceptionalBases(lines, context.bases).map((b): Tag => ({ ...b, name: b.base, text: "…", queries: baseQueries(b.base, context.bases[b.base].itemClass) }));
-  const at = new Set(exceptional.map((e) => `${e.x},${e.y}`));
+export async function showGroundLabels(lines: ScreenLine[], context: GroundContext, show: (labels: Label[]) => Promise<unknown>): Promise<boolean> {
+  const exceptional = exceptionalBases(lines, context.bases).map((b): Found => ({ ...b, name: b.base, text: "…", queries: baseQueries(b.base, context.bases[b.base].itemClass) }));
   const priced = groundPrices(lines, context.values, context.uniques, context.units)
-    .filter((p) => !at.has(`${p.x},${p.y}`))
-    .map((p): Tag => ({ ...p, before: p.upTo ? t("up to") : p.base ? "≈" : "", queries: p.base ? [uniqueQuery(p.name, p.base)] : undefined }));
-  const tags = [...exceptional, ...priced].sort((a, b) => a.y - b.y || a.x - b.x);
+    .filter((p) => !exceptional.some((e) => samePlace(e, p)))
+    .map((p): Found => ({ ...p, before: p.upTo ? t("up to") : p.base ? "≈" : "", queries: p.base ? [uniqueQuery(p.name, p.base)] : undefined }));
+  const tags = inReadingOrder([...exceptional, ...priced]);
   if (!tags.length) return false;
 
   const put = () => {
-    const known = tags.flatMap((tag) => tag.value ?? []);
-    const highest = context.best && known.length > 1 ? Math.max(...known) : undefined;
-    const labels = tags.map((tag): GroundLabel => {
-      const price = tag.value === undefined ? undefined : priceTag(tag.value, context.units, tag.before);
-      return { x: tag.x + tag.width, y: tag.y, height: tag.height, ...(price ?? { text: tag.text ?? t("no price"), prices: [] }), muted: !price, best: tag.value !== undefined && tag.value === highest };
-    });
-    return show(labels, tags.map((tag) => tag.name)).then(() => true, () => false);
+    const labels = labelsFor(tags.map((tag): Tag => {
+      const price = tag.value === undefined ? undefined : worth(tag.value, context.units, tag.before);
+      return { of: boxOf(tag), name: tag.name, rank: tag.value, muted: !price, ...(price ?? { text: tag.text ?? t("no price") }) };
+    }), context.best);
+    return show(labels).then(() => true, () => false);
   };
   if (!(await put())) return true;
 
