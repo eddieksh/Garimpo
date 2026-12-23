@@ -19,11 +19,12 @@ Enquanto isso não é feito, o arquivo tem uma identidade de teste: o pacote fun
 ## A cada versão
 
 1. *Actions > Pacote da Store > Run workflow*. Ele compila, empacota, instala e abre o Garimpo em um Windows de teste, e passa o Microsoft Defender. O `.msix` fica em *Artifacts*.
-2. No Partner Center, *Start submission*, enviar o `.msix` e preencher com os [textos](textos.md).
+2. No Partner Center, *Start submission*, enviar o `.msix` e preencher com os [textos](textos.md) e as imagens de `capturas/` (os preços nelas são de exemplo).
 3. A Microsoft responde em alguns dias úteis.
 
 ## Arquivos
 
 - `AppxManifest.xml`: o que o Windows precisa saber do programa.
 - `empacotar.ps1`: monta o pacote. `testar.ps1`: instala, abre e confere (só em uma máquina de teste).
+- `capturas/`: as telas para a página da Store, 2732 × 1536.
 - `Assets/`: os ícones, feitos a partir de `src-tauri/icons/icon.png`.
