@@ -1,7 +1,7 @@
 {
-  "name": "lazy-poe2",
+  "name": "garimpo",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,6 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",

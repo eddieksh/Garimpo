@@ -33,7 +33,7 @@ try {
 }
 
 /** Choices of this panel, kept on this PC: the line's colour, the tab last read in each league, the tables' order. */
-const VIEW_KEY = "lazypoe2-wealth-view";
+const VIEW_KEY = "garimpo.wealthView";
 const view = ref<{ color?: string; sort?: Sort; tabs: Record<string, string> }>({ tabs: {} });
 try {
   const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? "null");
@@ -194,7 +194,7 @@ function exportArchive() {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "lazypoe2-wealth.json";
+  link.download = "garimpo-patrimonio.json";
   link.click();
   URL.revokeObjectURL(url);
 }

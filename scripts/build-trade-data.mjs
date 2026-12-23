@@ -9,7 +9,7 @@ const folder = process.argv[2];
 
 async function read(name) {
   if (folder) return JSON.parse(await readFile(`${folder}/${name}.json`, "utf8")).result;
-  const res = await fetch(API + name, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
+  const res = await fetch(API + name, { headers: { "User-Agent": "Garimpo data build" } });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return (await res.json()).result;
 }

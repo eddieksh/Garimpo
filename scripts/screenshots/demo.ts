@@ -1,6 +1,6 @@
 // Renders a Garimpo view for a screenshot, with a fake Tauri backend.
-// URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|fr|es&pick=exalted,chaos&options=1
-// Captured by scripts/screenshots.ps1.
+// URL: /scripts/screenshots/index.html?view=overlay|main&item=<fixture>&lang=en|pt&pick=exalted,chaos&options=1
+// Captured with Playwright, from a page server (npx vite --port 1420).
 
 import { createApp, nextTick } from "vue";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -354,9 +354,9 @@ mockIPC(
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "plugin:app|version":
-        return params.get("version") ?? "0.6.0";
-      case "plugin:autostart|is_enabled":
-        return true;
+        return params.get("version") ?? "0.7.0";
+      case "startup_get":
+        return { on: true, locked: false };
       default:
         return null;
     }
@@ -365,7 +365,7 @@ mockIPC(
 );
 
 // &wealth=1: sample Wealth data (never over existing data), and its panel opened. &played=1: with its button.
-if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
+if (params.get("wealth") && !localStorage.getItem("garimpo.wealth2")) {
   const league = "Conquerors of Wraeclast", day = 86_400_000, start = Date.now() - 3 * day;
   const values = { "Orb of Transmutation": 0.0018, "Chaos Orb": 0.0383, "Exalted Orb": 0.00667, "Divine Orb": 1, "Regal Orb": 0.0021 };
   const exact = (value: number) => ({ kind: "exact", value });
@@ -381,7 +381,7 @@ if (params.get("wealth") && !localStorage.getItem("lazypoe2-wealth-v2")) {
     played: i ? { at: start + i * day - 5000, seconds: 40_000 + i * 5400 } : null,
   }));
   const tabs = ["C", "Gremio"].map((name, i) => ({ id: `t${i + 1}`, name, league }));
-  localStorage.setItem("lazypoe2-wealth-v2", JSON.stringify({ version: 2, tabs, points }));
+  localStorage.setItem("garimpo.wealth2", JSON.stringify({ version: 2, tabs, points }));
 }
 
 document.documentElement.classList.add("screenshot", view);

@@ -152,7 +152,7 @@ mod tests {
     /// The write fails (injected: a folder where its temporary file goes): the saved login is untouched.
     #[test]
     fn a_failed_write_leaves_the_saved_login_as_it_was() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-login-write-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("garimpo-trade-login-write-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("trade-login.bin");
         std::fs::write(&file, b"synthetic old").unwrap();
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn remove_file_treats_not_found_as_ok_and_propagates_other_errors() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-trade-session-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("garimpo-trade-session-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("trade-login.bin");
 

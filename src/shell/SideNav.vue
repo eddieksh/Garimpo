@@ -4,6 +4,7 @@ import { onMounted, onUnmounted, ref } from "vue";
 import AppIcon from "../ui/AppIcon.vue";
 import UpdateButton from "./UpdateButton.vue";
 import { t } from "../i18n/i18n";
+import { updateState } from "./updates";
 import { BOTTOM_PLACES, TOP_PLACES, type Place } from "./places";
 
 defineProps<{ place: Place; hunting: boolean }>();
@@ -20,7 +21,8 @@ onUnmounted(() => query?.removeEventListener("change", resized));
 <template>
   <nav class="side" :aria-label="t('Views')">
     <template v-for="(group, i) in [TOP_PLACES, BOTTOM_PLACES]" :key="i">
-      <UpdateButton v-if="i" />
+      <UpdateButton v-if="i && !updateState.fromStore" />
+      <span v-else-if="i" class="gap" />
       <button v-for="p in group" :key="p.id" :class="{ on: place === p.id }" :aria-current="place === p.id ? 'page' : undefined" :aria-label="t(p.name)" :title="narrow ? t(p.name) : undefined" @click="$emit('go', p.id)">
         <AppIcon :name="p.icon" />
         <span class="name">{{ t(p.name) }}</span>
@@ -48,4 +50,5 @@ svg { flex: none; width: 1.15rem; height: 1.15rem; }
   button { position: relative; justify-content: center; padding: 0.6rem; }
   .dot { position: absolute; top: 0.35rem; right: 0.35rem; }
 }
+.gap { margin-top: auto; }
 </style>

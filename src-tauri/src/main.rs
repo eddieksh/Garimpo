@@ -1,7 +1,6 @@
-// No console window, in release and development builds alike. Run from `tauri dev`, the app
-// still writes its logs to that terminal (it inherits its output).
+// A windowed program: Windows opens no console for it.
 #![windows_subsystem = "windows"]
 
 fn main() {
-    lazy_poe2_lib::run()
+    garimpo_lib::run();
 }

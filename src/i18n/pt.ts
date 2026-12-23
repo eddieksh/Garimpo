@@ -2,6 +2,13 @@
 // currencies and modifiers stay in English: the game data has no Portuguese here.
 
 export const PT: Record<string, string> = {
+  "It didn't work: {error}": "Não deu certo: {error}",
+  "It only reads the clipboard, the screen when you ask, Client.txt and public services.": "Ele só lê a área de transferência, a tela quando você pede, o Client.txt e serviços públicos.",
+  "Installed from the Microsoft Store, which keeps it up to date.": "Instalado pela Microsoft Store, que cuida das atualizações.",
+  "Privacy": "Privacidade",
+  "Decided in Windows: Settings → Apps → Startup.": "Definido no Windows: Configurações → Aplicativos → Inicialização.",
+  "There is no report yet.": "Ainda não há relatório.",
+  "Something goes wrong? Start a recording, do it again, stop, and send the report. It notes what Garimpo does (shortcuts, the game window, the items you check, what the overlay shows), never what you type.": "Algo deu errado? Comece a gravar, repita o que fez, pare e envie o relatório. Ele anota o que o Garimpo faz (atalhos, a janela do jogo, os itens que você confere, o que o overlay mostra), nunca o que você digita.",
   "Not saved.": "Não foi salvo.",
   "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.": "Copia o item sob o mouse e abre todos os filtros do site de trocas, preenchidos com ele; sem item sob o mouse, uma busca vazia. Nada é buscado até você apertar Buscar. Sem tecla por padrão: o botão na checagem de preço faz o mesmo.",
   "No file to import.": "Nenhum arquivo para importar.",

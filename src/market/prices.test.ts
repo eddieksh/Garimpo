@@ -43,11 +43,11 @@ describe("economy snapshot refresh", () => {
     respond("Ritual");
     const { prices, refreshPrices, priceLabel } = await import("./prices");
     prices.snapshot = old("Old");
-    localStorage.setItem("lazypoe2-prices", JSON.stringify(old("Old")));
+    localStorage.setItem("garimpo.prices", JSON.stringify(old("Old")));
     await refreshPrices({ enabled: true, league: "New" } as never, true);
     expect(prices.snapshot).toBeNull();
     expect(priceLabel("Old quote", ["exalted"])).toBe("");
-    expect(localStorage.getItem("lazypoe2-prices")).toBeNull();
+    expect(localStorage.getItem("garimpo.prices")).toBeNull();
   });
 
   it("publishes only a complete snapshot with positive finite quotes", async () => {
@@ -92,7 +92,7 @@ describe("economy snapshot refresh", () => {
     await first;
     expect(prices.snapshot?.league).toBe("New");
     expect(prices.error).toBe("");
-    expect(JSON.parse(localStorage.getItem("lazypoe2-prices")!).league).toBe("New");
+    expect(JSON.parse(localStorage.getItem("garimpo.prices")!).league).toBe("New");
   });
 
 });

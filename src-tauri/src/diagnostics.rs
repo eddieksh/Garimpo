@@ -1,150 +1,94 @@
-//! "Copy diagnostic info": a report to paste into a bug report. Version, Windows, the game
-//! window, settings and the end of the log; no donor name or code, nothing personal.
+//! What someone helping with a problem needs to know: versions, the game's window, the settings that
+//! change what Garimpo does, and the end of the log. Nothing that says who the user is.
 
 use tauri::AppHandle;
+use tauri_plugin_opener::OpenerExt;
 use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
 use windows::core::{HSTRING, w};
 
-use crate::{log, settings, win};
+use crate::settings::{self, Binding, Shortcuts};
+use crate::trade::Site;
+use crate::{install, log, trade_session, win};
 
-/// A string value under HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion.
-fn windows_value(name: &str) -> Option<String> {
-    let mut buffer = [0u16; 128];
-    let mut size = (buffer.len() * 2) as u32;
-    // SAFETY: the buffer and its size in bytes are passed together.
-    let result = unsafe {
+/// A text of the registry about this Windows.
+fn about_windows(name: &str) -> String {
+    let mut text = [0u16; 128];
+    let mut bytes = size_of_val(&text) as u32;
+    // SAFETY: `bytes` is the size of `text`, which outlives the call.
+    let read = unsafe {
         RegGetValueW(
             HKEY_LOCAL_MACHINE,
             w!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"),
             &HSTRING::from(name),
             RRF_RT_REG_SZ,
             None,
-            Some(buffer.as_mut_ptr().cast()),
-            Some(&mut size),
+            Some(text.as_mut_ptr().cast()),
+            Some(&mut bytes),
         )
     };
-    if result.is_err() {
-        return None;
+    match read.is_ok() {
+        true => String::from_utf16_lossy(&text[..bytes as usize / 2]).trim_end_matches('\0').into(),
+        false => "?".into(),
     }
-    let len = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
-    Some(String::from_utf16_lossy(&buffer[..len]))
 }
 
-fn windows_version() -> String {
-    let product = windows_value("ProductName").unwrap_or_else(|| "Windows".into());
-    let display = windows_value("DisplayVersion").unwrap_or_default();
-    let build = windows_value("CurrentBuildNumber").unwrap_or_default();
-    // Windows 11 still reports "Windows 10" as its product name; the build number tells them apart.
-    let product = if build.parse::<u32>().is_ok_and(|b| b >= 22000) {
-        product.replace("Windows 10", "Windows 11")
-    } else {
-        product
-    };
-    format!("{product} {display} (build {build})")
+fn windows_name() -> String {
+    let build = about_windows("CurrentBuildNumber");
+    // Windows 11 calls itself 10 there.
+    let name = if build.parse().is_ok_and(|n: u32| n >= 22_000) { "Windows 11" } else { "Windows 10" };
+    format!("{name} {} (build {build})", about_windows("DisplayVersion"))
 }
 
-/// Version, system, game window and settings: the head of both reports.
+/// "mod check Alt + V (KeyV, 86)", for the keys that are set.
+fn keys(shortcuts: &Shortcuts) -> String {
+    let all: [(&str, &Binding); 13] = [
+        ("mod check", &shortcuts.mod_check),
+        ("stays open", &shortcuts.mod_check_sticky),
+        ("screen read", &shortcuts.screen_read),
+        ("price check", &shortcuts.trade_search),
+        ("trade site", &shortcuts.trade_site),
+        ("compare", &shortcuts.compare),
+        ("keep open", &shortcuts.keep_open),
+        ("close", &shortcuts.close_overlay),
+        ("show window", &shortcuts.show_window),
+        ("notepad", &shortcuts.notepad),
+        ("advanced crafting", &shortcuts.advanced_crafting),
+        ("advanced trading", &shortcuts.advanced_trading),
+        ("hideout", &shortcuts.hideout),
+    ];
+    let set: Vec<_> = all.iter().filter(|(_, key)| key.is_set()).map(|(name, key)| format!("{name} {} ({}, {})", key.label, key.code, key.vk)).collect();
+    if set.is_empty() { "none".into() } else { set.join("; ") }
+}
+
 pub fn summary(app: &AppHandle) -> String {
     let s = settings::current(app);
-    let shortcuts = &s.shortcuts;
-    let game = match win::game_client_rect() {
-        Some(r) => format!("found, client area {}x{}", r.width, r.height),
-        None => "not running".into(),
-    };
-    [
-        format!("Garimpo {}", app.package_info().version),
-        format!("System: {}", windows_version()),
-        format!("Game window: {game}"),
-        format!(
-            "Shortcuts: mod check = {}, stays open = {}, screen read = {}, price check = {}, trade site = {}, compare = {}, keep open = {}, close = {}",
-            shortcuts.mod_check.label,
-            shortcuts.mod_check_sticky.label,
-            shortcuts.screen_read.label,
-            shortcuts.trade_search.label,
-            shortcuts.trade_site.label,
-            shortcuts.compare.label,
-            shortcuts.keep_open.label,
-            shortcuts.close_overlay.label
-        ),
-        format!("Notepad shortcut: {}", shortcut_code(&shortcuts.notepad)),
-        format!("Advanced Crafting shortcut: {}", shortcut_code(&shortcuts.advanced_crafting)),
-        format!("Advanced Trading shortcut: {}", shortcut_code(&shortcuts.advanced_trading)),
-        format!(
-            "Overlay: scale {:.2}, position {}",
-            s.overlay.scale,
-            if s.overlay.position.is_some() { "saved" } else { "default" }
-        ),
-        format!("Default currencies: {}", s.default_currencies.join(", ")),
-        format!("Update check: {}", if s.check_updates { "daily" } else { "off" }),
-        format!(
-            "Shortcuts (codes): mod check = {}, stays open = {}, price check = {}, trade site = {}, keep open = {}, close = {}, show window = {}",
-            shortcut_code(&shortcuts.mod_check),
-            shortcut_code(&shortcuts.mod_check_sticky),
-            shortcut_code(&shortcuts.trade_search),
-            shortcut_code(&shortcuts.trade_site),
-            shortcut_code(&shortcuts.keep_open),
-            shortcut_code(&shortcuts.close_overlay),
-            shortcut_code(&shortcuts.show_window)
-        ),
-        {
-            let alt = &s.alt_shortcuts;
-            let set: Vec<String> = [
-                ("mod check", &alt.mod_check),
-                ("stays open", &alt.mod_check_sticky),
-                ("screen read", &alt.screen_read),
-                ("price check", &alt.trade_search),
-                ("trade site", &alt.trade_site),
-                ("compare", &alt.compare),
-                ("keep open", &alt.keep_open),
-                ("close", &alt.close_overlay),
-                ("show window", &alt.show_window),
-                ("notepad", &alt.notepad),
-                ("advanced crafting", &alt.advanced_crafting),
-                ("advanced trading", &alt.advanced_trading),
-                ("hideout", &alt.hideout),
-            ]
-            .iter()
-            .filter(|(_, b)| b.is_set())
-            .map(|(name, b)| format!("{name} = {}", shortcut_code(b)))
-            .collect();
-            format!("Alternate shortcuts: {}", if set.is_empty() { "none".into() } else { set.join(", ") })
-        },
-        format!(
-            "Trade-site login (values never shown): pathofexile2.com {}, www.pathofexile.com {}",
-            if crate::trade_session::get(app, crate::trade::Site::Poe2).is_some() { "saved" } else { "none" },
-            if crate::trade_session::get(app, crate::trade::Site::Old).is_some() { "saved" } else { "none" }
-        ),
-        format!(
-            "Chat commands (against GGG's rules, opt-in): {}{}",
-            if s.chat_commands { "ON" } else { "off" },
-            if s.chat_commands { format!(", /hideout = {}", shortcut_code(&shortcuts.hideout)) } else { String::new() }
-        ),
-        format!("Send /played button (against GGG's rules, opt-in): {}", if s.played_command { "ON" } else { "off" }),
-        format!("Language: {}", s.language),
-    ]
-    .join("\n")
-}
-
-fn shortcut_code(binding: &settings::Binding) -> String {
-    if binding.is_set() {
-        format!("{} ({}, vk {})", binding.label, binding.code, binding.vk)
-    } else {
-        "none".into()
-    }
+    let on = |on: bool| if on { "on" } else { "off" };
+    let login = |site| if trade_session::get(app, site).is_some() { "saved" } else { "none" };
+    let game = win::game_client_rect().map_or("not running".into(), |r| format!("{}x{}", r.width, r.height));
+    let lines = [
+        ("Garimpo", format!("{} ({:?})", app.package_info().version, install::source())),
+        ("Windows", windows_name()),
+        ("Game window", game),
+        ("Language", s.language.clone()),
+        ("Keys", keys(&s.shortcuts)),
+        ("Second keys", keys(&s.alt_shortcuts)),
+        ("Overlay", format!("scale {:.2}, {}", s.overlay.scale, if s.overlay.position.is_some() { "moved" } else { "where it was" })),
+        ("Currencies shown first", s.default_currencies.join(", ")),
+        ("Daily update check", on(s.check_updates).into()),
+        ("Trade site login", format!("pathofexile2.com {}, www.pathofexile.com {}", login(Site::Poe2), login(Site::Old))),
+        ("Chat commands", format!("shortcuts {}, /played {}", on(s.chat_commands), on(s.played_command))),
+    ];
+    lines.map(|(name, value)| format!("{name}: {value}")).join("\n")
 }
 
 #[tauri::command]
 pub fn diagnostic_info(app: AppHandle) -> String {
-    [summary(&app), String::new(), "--- End of the log ---".into(), log::tail(60)].join("\n")
+    format!("{}\n\n--- End of the log ---\n{}", summary(&app), log::tail(60))
 }
 
-/// Opens the log file in the default text editor.
 #[tauri::command]
 pub fn open_log(app: AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    let path = log::path().ok_or("no log file")?;
-    if !path.exists() {
-        log::line("Log opened from the settings.");
-    }
-    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    log::line("Log opened.");
+    let file = log::path().ok_or("There is no log.")?;
+    app.opener().open_path(install::path_for_others(file), None::<&str>).map_err(|e| e.to_string())
 }

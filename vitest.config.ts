@@ -1,15 +1,8 @@
-import { configDefaults, defineConfig, mergeConfig } from "vitest/config";
-// @ts-expect-error type error without @types/node package
 import { fileURLToPath } from "node:url";
-import viteConfig from "./vite.config.ts";
+import { defineConfig, mergeConfig } from "vitest/config";
+import vite from "./vite.config.ts";
 
-// Cezar worktrees live below .ai in this checkout. Only test this checkout's sources,
-// not sibling branches reached through the local junction.
-export default defineConfig(async (env) => mergeConfig(await viteConfig(env), {
-  // "@vitest-environment view": a component's test (see the file).
+export default mergeConfig(vite, defineConfig({
+  // A test that shows a component starts with "@vitest-environment view".
   resolve: { alias: { "vitest-environment-view": fileURLToPath(new URL("./src/testing/view-environment.ts", import.meta.url)) } },
-  test: {
-    include: ["**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"],
-    exclude: [...configDefaults.exclude, "**/.ai/**", "**/private/**"],
-  },
 }));

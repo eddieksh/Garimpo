@@ -23,9 +23,9 @@ export interface Point {
 export interface Archive { version: 2; tabs: Tab[]; points: Point[] }
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const STORAGE_KEY = "lazypoe2-wealth-v2";
+export const STORAGE_KEY = "garimpo.wealth2";
 /** The first format: left untouched after the migration, as the copy of the old data. */
-export const OLD_KEY = "lazypoe2-wealth-v1";
+export const OLD_KEY = "garimpo.wealth1";
 /** Points kept in each league: the oldest ones of that league go first. */
 export const RETENTION = 200;
 

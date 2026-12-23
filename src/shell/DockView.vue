@@ -129,7 +129,7 @@ button {
 button:hover { color: #fff; background: #20363b; }
 .brand { height: 38px; padding: 0 6px; touch-action: none; color: #eaf0ea; font-weight: 600; }
 .brand img { width: 24px; height: 24px; pointer-events: none; }
-button .lucide-icon { width: 18px; height: 18px; }
+button .icon-shape { width: 18px; height: 18px; }
 .name { white-space: nowrap; padding-right: 8px; }
 .fold { color: #84989a; font-size: 12px; }
 .dot { position: absolute; top: 6px; left: 26px; width: 7px; height: 7px; border-radius: 50%; background: #6fd08c; }

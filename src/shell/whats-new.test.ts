@@ -1,26 +1,29 @@
 import { describe, expect, it } from "vitest";
-import packageJson from "../../package.json";
+import { version } from "../../package.json";
 import { RELEASE_NOTES, recentNotes, unseenNotes, type ReleaseNotes } from "./whats-new";
 
-const note = (version: string): ReleaseNotes => ({ version, kind: "fixes", title: { en: version, fr: version }, sections: [] });
-const notes = [note("0.4.0"), note("0.3.7"), note("0.3.6")];
-const versions = (list: ReleaseNotes[]) => list.map((n) => n.version);
+const [three, two, one] = ["0.10.0", "0.9.2", "0.9.1"].map((v): ReleaseNotes => ({ version: v, kind: "fixes", title: { en: v, pt: v }, sections: [] }));
+const notes = [three!, two!, one!];
 
-describe("unseenNotes", () => {
-  it("shows the releases after the one seen, up to the running one", () => {
-    expect(versions(unseenNotes("0.3.6", "0.4.0", notes))).toEqual(["0.4.0", "0.3.7"]);
-    expect(versions(unseenNotes("0.3.7", "0.3.7", notes))).toEqual([]);
+describe("the notes to show", () => {
+  it("after an update: those of every version since the last one seen", () => {
+    expect(unseenNotes("0.9.1", "0.10.0", notes)).toEqual([three, two]);
+    expect(unseenNotes("0.9.1", "0.9.2", notes)).toEqual([two]);
+    expect(unseenNotes("0.10.0", "0.10.0", notes)).toEqual([]);
   });
-  it("counts a beta as its version, and settings from before it as an update", () => {
-    expect(versions(unseenNotes("0.3.5", "0.3.6-beta.1", notes))).toEqual(["0.3.6"]);
-    expect(versions(unseenNotes("", "0.3.6", notes))).toEqual(["0.3.6"]);
-    expect(versions(unseenNotes("0.3.6-beta.1", "0.3.6", notes))).toEqual([]);
+  it("nothing seen yet: those of the version running", () => expect(unseenNotes("", "0.9.2", notes)).toEqual([two]));
+  it("a beta is its version", () => {
+    expect(unseenNotes("0.9.1", "0.9.2-beta.3", notes)).toEqual([two]);
+    expect(unseenNotes("0.9.2-beta.3", "0.9.2", notes)).toEqual([]);
   });
-  it("lists the last releases up to the running one", () => {
-    expect(versions(recentNotes("0.3.7", 10, notes))).toEqual(["0.3.7", "0.3.6"]);
-    expect(versions(recentNotes("0.4.0", 2, notes))).toEqual(["0.4.0", "0.3.7"]);
+  it("on demand: the last ones, never one to come", () => {
+    expect(recentNotes("0.9.2", 10, notes)).toEqual([two, one]);
+    expect(recentNotes("0.10.0", 1, notes)).toEqual([three]);
   });
-  it("has notes for every release, newest first", () => {
-    expect(RELEASE_NOTES[0].version).toBe(packageJson.version);
-  });
+});
+
+it("this version has its notes, first, and every text in both languages", () => {
+  expect(RELEASE_NOTES[0]!.version).toBe(version);
+  for (const { title, intro, sections } of RELEASE_NOTES)
+    for (const text of [title, intro, ...sections.flatMap((s) => [s.heading, ...s.items])]) if (text) expect(text.pt && text.en, JSON.stringify(text)).toBeTruthy();
 });

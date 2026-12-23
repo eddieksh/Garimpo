@@ -2,9 +2,8 @@
 // Liquid Emotions of each, in order. Sources, both GGG's own:
 // - https://github.com/grindinggear/poe2-skilltree-export (data.json, pinned to a commit): name,
 //   effect and `recipe` of each passive;
-// - the trade site's stat lists (www, fr, es): every "Allocates …" enchantment, checked one by one
-//   against the recipes, and the French and Spanish names.
-//   node scripts/build-instilling.mjs [folder holding data.json, stats_www.json, stats_fr.json, stats_es.json]
+// - the trade site's stat list: every "Allocates …" enchantment, checked one by one against the recipes.
+//   node scripts/build-instilling.mjs [folder holding data.json and stats.json]
 import { readFile, writeFile } from "node:fs/promises";
 
 const REPO = "grindinggear/poe2-skilltree-export";
@@ -17,20 +16,14 @@ const folder = process.argv[2];
 
 async function read(name, url) {
   if (folder) return JSON.parse(await readFile(`${folder}/${name}.json`, "utf8"));
-  const res = await fetch(url, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
+  const res = await fetch(url, { headers: { "User-Agent": "Garimpo data build" } });
   if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
   return res.json();
 }
 const tree = await read("data", `https://raw.githubusercontent.com/${REPO}/${COMMIT}/data.json`);
-/** Skill → "Allocates …" of a language, without its verb. */
-async function names(site) {
-  const { result } = await read(`stats_${site}`, `https://${site}.pathofexile.com/api/trade2/data/stats`);
-  const entries = result.flatMap((g) => g.entries).filter((e) => e.id.startsWith(ALLOCATES));
-  return new Map(entries.map((e) => [Number(e.id.slice(ALLOCATES.length)), e.text.replace(/^(Allocates|Attribue|Asigna) /, "")]));
-}
-const english = await names("www");
-const french = await names("fr");
-const spanish = await names("es");
+const { result } = await read("stats", "https://www.pathofexile.com/api/trade2/data/stats");
+/** Skill → its name on the trade site. */
+const listed = new Map(result.flatMap((g) => g.entries).filter((e) => e.id.startsWith(ALLOCATES)).map((e) => [Number(e.id.slice(ALLOCATES.length)), e.text.replace("Allocates ", "")]));
 
 const catalogue = JSON.parse(await readFile(new URL("../src/data/crafting-catalogue.json", import.meta.url), "utf8"));
 const emotionNames = catalogue.entries.map((e) => e.name).filter((n) => /\bLiquid\b/.test(n));
@@ -48,12 +41,11 @@ const index = (id) => emotions.findIndex((name) => name.replaceAll(" ", "") === 
 const problems = [
   ...emotions.filter((name) => !name.includes(" ")).map((id) => `unknown emotion ${id}`),
   ...nodes.filter((n) => n.recipe.length !== 3).map((n) => `${n.name}: ${n.recipe.length} emotions`),
-  ...nodes.filter((n) => english.get(n.skill) !== n.name).map((n) => `${n.name}: ${english.get(n.skill)} on the trade site`),
-  ...[...english].filter(([skill]) => !nodes.some((n) => n.skill === skill)).map(([, name]) => `${name}: no recipe`),
+  ...nodes.filter((n) => listed.get(n.skill) !== n.name).map((n) => `${n.name}: ${listed.get(n.skill)} on the trade site`),
+  ...[...listed].filter(([skill]) => !nodes.some((n) => n.skill === skill)).map(([, name]) => `${name}: no recipe`),
 ];
 if (problems.length) throw new Error(problems.join("\n"));
 
-const local = (map, n) => { const name = map.get(n.skill); return name && name !== n.name ? name : 0; };
 const data = {
   source: `https://github.com/${REPO}`,
   version: VERSION,
@@ -62,8 +54,8 @@ const data = {
   names: "https://www.pathofexile.com/api/trade2/data/stats",
   fetchedAt: new Date().toISOString().slice(0, 10),
   emotions,
-  // [skill, name, effect, the three emotions, French name, Spanish name, 1: not on the tree]
-  passives: nodes.map((n) => [n.skill, n.name, n.stats.map(plain).join("\n"), n.recipe.map(index), local(french, n), local(spanish, n), n.isBlighted ? 1 : 0]),
+  // [skill, name, effect, the three emotions, 1: not on the tree]
+  passives: nodes.map((n) => [n.skill, n.name, n.stats.map(plain).join("\n"), n.recipe.map(index), n.isBlighted ? 1 : 0]),
 };
 // One passive a line: readable changes.
 const json = JSON.stringify(data, null, 1).replace(/"passives": \[[\s\S]*\]/, () => `"passives": [\n${data.passives.map((p) => JSON.stringify(p)).join(",\n")}\n]`);

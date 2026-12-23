@@ -293,7 +293,7 @@ mod tests {
 
     #[test]
     fn only_an_answer_written_after_the_click_counts() {
-        let path = std::env::temp_dir().join(format!("lazypoe2-played-new-{}.txt", std::process::id()));
+        let path = std::env::temp_dir().join(format!("garimpo-played-new-{}.txt", std::process::id()));
         std::fs::write(&path, format!("{LINE}\r\n")).unwrap();
         let end = std::fs::metadata(&path).unwrap().len();
         assert!(answers_since(&path, end).unwrap().is_empty());
@@ -322,7 +322,7 @@ mod tests {
 
     #[test]
     fn reads_the_end_of_a_log_cut_anywhere() {
-        let path = std::env::temp_dir().join(format!("lazypoe2-played-{}.txt", std::process::id()));
+        let path = std::env::temp_dir().join(format!("garimpo-played-{}.txt", std::process::id()));
         // Longer than what is read, with text that isn't UTF-8 at the cut.
         let mut log = vec![0xE9u8; TAIL as usize];
         log.extend_from_slice(format!("\r\n{LINE}\r\nother\r\n{LINE}\r\n").as_bytes());

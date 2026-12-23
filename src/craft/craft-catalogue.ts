@@ -101,7 +101,7 @@ export const RUNEFORGING = "Verisium Runeforging";
 export const INSTILLING = say("Instilling");
 const NOT_ITEM = say("This isn't used on an item: shown for completeness, with nothing to simulate.");
 const NO_RULES = say("Garimpo has no verified rule for this method: only the game's own text is shown.");
-/** GGG deleted this omen in 0.5.0 (docs/crafting-audit-2026-12-19.md); the others: LEGACY_OMENS. */
+/** GGG deleted this omen in 0.5.0; the others: LEGACY_OMENS. */
 const REMOVED = new Set([...LEGACY_OMENS, "Omen of Recombination"]);
 const REMOVED_WHY = say("No longer obtainable: GGG removed it. An old copy may still exist, but it isn't offered as a current method.");
 

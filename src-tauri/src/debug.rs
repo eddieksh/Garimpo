@@ -1,66 +1,60 @@
-//! "Record a problem": a detailed log of what Garimpo does (keys it reserves, shortcuts it
-//! receives, the game window, item copies, the overlay, the craft shown…), written to its own
-//! file while the user reproduces a problem, then copied as one report.
-//!
-//! Off by default and never kept on: it stops by itself after `MAX_DURATION` and at each start
-//! (the state lives in memory only). It records Garimpo's own activity, never the keys typed.
+//! "Record a problem": while the user makes something go wrong again, Garimpo notes what it does in
+//! a file of its own (shortcuts received, the game's window, items read, what was shown), to be sent
+//! as one report. Never the keys typed. It ends by itself, and Garimpo never starts recording.
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
+use tauri_plugin_opener::OpenerExt;
 
-use crate::log;
+use crate::{diagnostics, hotkeys, install, log};
 
-/// A recording stops by itself after this long.
-const MAX_DURATION: Duration = Duration::from_secs(15 * 60);
-/// Past this size, the recording stops (a stuck loop must not fill the disk).
-const MAX_SIZE: u64 = 4 * 1024 * 1024;
+const LONGEST: Duration = Duration::from_secs(15 * 60);
+/// Something that repeats without end must not fill the disk.
+const FULL: u64 = 4 * 1024 * 1024;
 
-static ON: AtomicBool = AtomicBool::new(false);
-/// Bumped at each start, so an old auto-stop timer doesn't stop a newer recording.
-static GENERATION: AtomicU64 = AtomicU64::new(0);
-static STARTED: Mutex<Option<Instant>> = Mutex::new(None);
-static WRITE: Mutex<()> = Mutex::new(());
+struct Recording {
+    since: Instant,
+    file: fs::File,
+    written: u64,
+}
+static NOW: Mutex<Option<Recording>> = Mutex::new(None);
 
-/// True while a recording is on: callers skip building costly messages otherwise.
+fn now() -> std::sync::MutexGuard<'static, Option<Recording>> {
+    NOW.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// To know before putting together a line that costs something.
 pub fn on() -> bool {
-    ON.load(Ordering::Relaxed)
+    now().is_some()
 }
 
-fn path() -> Option<PathBuf> {
-    log::path().and_then(|p| p.parent()).map(|dir| dir.join("debug-report.txt"))
+fn report_file() -> Option<PathBuf> {
+    Some(log::path()?.with_file_name("debug-report.txt"))
 }
 
-/// Replaces the user's profile folder in paths, so the report doesn't carry their Windows name.
-fn anonymize(text: &str) -> String {
+/// The folder of the user has their name.
+fn without_name(text: &str) -> String {
     match std::env::var("USERPROFILE") {
-        Ok(profile) if !profile.is_empty() => text.replace(&profile, "%USERPROFILE%"),
-        _ => text.to_string(),
+        Ok(home) if home.len() > 3 => text.replace(&home, "%USERPROFILE%"),
+        _ => text.into(),
     }
 }
 
-/// Appends a line to the recording, when one is on.
-pub fn line(message: impl AsRef<str>) {
-    if !on() {
-        return;
-    }
-    let Some(path) = path() else { return };
-    let elapsed = STARTED.lock().unwrap_or_else(|e| e.into_inner()).map(|s| s.elapsed()).unwrap_or_default();
-    let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
-    if fs::metadata(&path).is_ok_and(|m| m.len() > MAX_SIZE) {
-        ON.store(false, Ordering::Relaxed);
-        log::line("Problem recording stopped: the report is full.");
-        return;
-    }
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&path) {
-        let ms = elapsed.as_millis();
-        let _ = writeln!(file, "[{:>4}.{:03}] {}", ms / 1000, ms % 1000, anonymize(message.as_ref()));
+/// The line, when recording.
+pub fn line(text: impl AsRef<str>) {
+    let mut recording = now();
+    let Some(r) = recording.as_mut() else { return };
+    let line = format!("[{:>8.3}] {}\n", r.since.elapsed().as_secs_f32(), without_name(text.as_ref()));
+    r.written += line.len() as u64;
+    if r.file.write_all(line.as_bytes()).is_err() || r.written > FULL {
+        *recording = None;
+        log::line("Recording of a problem: full, stopped.");
     }
 }
 
@@ -68,98 +62,78 @@ pub fn line(message: impl AsRef<str>) {
 #[serde(rename_all = "camelCase")]
 pub struct DebugStatus {
     recording: bool,
-    /// Seconds left before it stops by itself.
     seconds_left: u64,
-    /// Lines in the report file (0 when there is none).
     lines: usize,
-}
-
-fn status() -> DebugStatus {
-    let left = STARTED
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .filter(|_| on())
-        .map(|s| MAX_DURATION.saturating_sub(s.elapsed()).as_secs())
-        .unwrap_or(0);
-    let lines = path().and_then(|p| fs::read_to_string(p).ok()).map(|t| t.lines().count()).unwrap_or(0);
-    DebugStatus { recording: on(), seconds_left: left, lines }
-}
-
-fn set(app: &AppHandle, recording: bool, reason: &str) {
-    if recording {
-        let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-        if let Some(path) = path() {
-            let _ = fs::write(&path, ""); // A new recording starts from an empty report.
-        }
-        *STARTED.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
-        ON.store(true, Ordering::Relaxed);
-        line(format!("Recording started ({reason})."));
-        line(crate::diagnostics::summary(app));
-        crate::hotkeys::log_registered(app);
-        log::line("Problem recording started.");
-        let app = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(MAX_DURATION);
-            if GENERATION.load(Ordering::SeqCst) == generation && on() {
-                set(&app, false, "15 minutes passed");
-            }
-        });
-    } else if on() {
-        line(format!("Recording stopped ({reason})."));
-        ON.store(false, Ordering::Relaxed);
-        log::line("Problem recording stopped.");
-    }
-    let _ = app.emit("debug-changed", status());
 }
 
 #[tauri::command]
 pub fn debug_status() -> DebugStatus {
-    status()
+    let left = now().as_ref().map(|r| LONGEST.saturating_sub(r.since.elapsed()));
+    let lines = report_file().and_then(|file| fs::File::open(file).ok()).map_or(0, |file| BufReader::new(file).lines().count());
+    DebugStatus { recording: left.is_some(), seconds_left: left.unwrap_or_default().as_secs(), lines }
+}
+
+fn start(app: &AppHandle) {
+    let Some(file) = report_file().and_then(|path| fs::File::create(path).ok()) else {
+        log::line("Recording of a problem: the report can't be written.");
+        return;
+    };
+    let since = Instant::now();
+    *now() = Some(Recording { since, file, written: 0 });
+    log::line("Recording of a problem: started.");
+    line(diagnostics::summary(app));
+    hotkeys::log_registered(app);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LONGEST);
+        // Not one started since.
+        if now().as_ref().is_some_and(|r| r.since == since) {
+            stop(&app);
+        }
+    });
+}
+
+fn stop(app: &AppHandle) {
+    if now().take().is_some() {
+        log::line("Recording of a problem: stopped.");
+    }
+    let _ = app.emit("debug-changed", debug_status());
 }
 
 #[tauri::command]
 pub fn debug_record(app: AppHandle, recording: bool) -> DebugStatus {
-    set(&app, recording, if recording { "started by the user" } else { "stopped by the user" });
-    status()
+    match recording {
+        true => start(&app),
+        false => stop(&app),
+    }
+    let status = debug_status();
+    let _ = app.emit("debug-changed", status.clone());
+    status
 }
 
-/// Lines from the frontend (what the overlay understood and showed).
+/// What a window understood and showed.
 #[tauri::command]
 pub fn debug_line(message: String) {
     line(format!("[ui] {}", message.chars().take(20_000).collect::<String>()));
 }
 
-/// The whole report, to paste in a bug report: system summary, then the recording.
 #[tauri::command]
 pub fn debug_report(app: AppHandle) -> String {
-    let recording = path().and_then(|p| fs::read_to_string(p).ok()).unwrap_or_default();
-    let recording = if recording.trim().is_empty() { "(nothing recorded)".to_string() } else { recording };
-    anonymize(&format!(
-        "{}\n\n--- Problem recording ---\n{}",
-        crate::diagnostics::summary(&app),
-        recording.trim_end()
-    ))
+    let recorded = report_file().and_then(|file| fs::read_to_string(file).ok()).unwrap_or_default();
+    format!("{}\n\n--- Recording ---\n{}", without_name(&diagnostics::summary(&app)), recorded.trim_end())
 }
 
-/// Opens the report file in the default text editor.
 #[tauri::command]
 pub fn open_debug_report(app: AppHandle) -> Result<(), String> {
-    use tauri_plugin_opener::OpenerExt;
-    let path = path().ok_or("no log folder")?;
-    if !path.exists() {
-        let _ = fs::write(&path, "");
-    }
-    app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    let file = report_file().filter(|file| file.exists()).ok_or("There is no report yet.")?;
+    app.opener().open_path(install::path_for_others(&file), None::<&str>).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
-    fn anonymize_replaces_the_profile_folder() {
-        let Ok(profile) = std::env::var("USERPROFILE") else { return };
-        let text = format!(r"{profile}\AppData\Roaming\com.lazypoe2.app\settings.json");
-        assert_eq!(anonymize(&text), r"%USERPROFILE%\AppData\Roaming\com.lazypoe2.app\settings.json");
+    fn a_report_does_not_carry_the_user_s_name() {
+        let Ok(home) = std::env::var("USERPROFILE") else { return };
+        assert_eq!(super::without_name(&format!(r"{home}\AppData\a.json is missing")), r"%USERPROFILE%\AppData\a.json is missing");
     }
 }

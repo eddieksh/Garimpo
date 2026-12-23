@@ -1,89 +1,84 @@
-// In-app updates from the GitHub releases (Tauri updater: signed installers only).
+// New versions. A Garimpo from the installer looks for them on GitHub (the updater only takes a file
+// signed with Garimpo's key); one from the Microsoft Store leaves all this to Windows.
 
-import { markRaw, reactive } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { markRaw, reactive } from "vue";
 import { getSettings, saveSettings } from "../options/settings";
 import { debugLog } from "./debug";
+import { logMessage } from "./log";
 
-const DAY = 24 * 60 * 60;
+const HOUR = 3_600_000;
 
 export const updateState = reactive({
-  /** A newer version, once found. */
+  fromStore: false,
+  /** Found, not installed yet. */
   available: null as Update | null,
   checking: false,
-  /** Download progress, 0-100, while installing. */
+  /** Percent downloaded; null when nothing is being installed. */
   progress: null as number | null,
-  /** Result of the last check, shown in the settings. */
+  /** What to say of the last check or install. */
   message: "",
-  /** The installation failed: its message shows in the banner too. */
   failed: false,
 });
 
-export const logMessage = (message: string) => invoke("log_message", { message }).catch(() => {});
-
-export async function checkForUpdate(manual: boolean): Promise<void> {
-  if (updateState.checking) return;
-  updateState.checking = true;
-  updateState.message = "";
+/** `asked`: by the user, who then hears of a failure too. */
+export async function checkForUpdate(asked: boolean): Promise<void> {
+  if (updateState.checking || updateState.fromStore) return;
+  Object.assign(updateState, { checking: true, message: "" });
   try {
-    const update = await check();
-    // markRaw: the Update object uses private class fields, which fail through Vue's proxy
-    // ("Cannot read private member…": the 0.1.0 and 0.2.0 updates failed so).
-    updateState.available = update ? markRaw(update) : null;
-    updateState.message = update ? `Version ${update.version} is available.` : "Garimpo is up to date.";
-    debugLog(`updates: ${manual ? "checked by the user" : "daily check"}: ${update ? `${update.version} available` : "up to date"}`);
+    const found = await check();
+    // Raw: its methods read private fields, which a proxy of Vue's doesn't have.
+    updateState.available = found && markRaw(found);
+    updateState.message = found ? `Version ${found.version} is available.` : "Garimpo is up to date.";
+    debugLog(`updates: ${found?.version ?? "none"}`);
     await saveSettings({ lastUpdateCheck: Math.floor(Date.now() / 1000) });
-  } catch (e) {
-    // The page answers, without a version on it: nothing is wrong with the user's connection.
-    updateState.message = /valid release JSON/i.test(String(e)) ? "No published version was found yet." : "Couldn't check for updates.";
-    logMessage(`Update check failed: ${e}`);
-    debugLog(`updates: check failed: ${e}`);
-    if (!manual) updateState.message = "";
+  } catch (error) {
+    logMessage(`Updates: not checked (${error}).`);
+    // GitHub answered, with no version to offer: the connection is fine.
+    const nothingThere = String(error).includes("valid release JSON");
+    if (asked) updateState.message = nothingThere ? "No published version was found yet." : "Couldn't check for updates.";
   } finally {
     updateState.checking = false;
   }
 }
 
-/** Checks once a day, unless turned off in the settings. */
-export async function dailyUpdateCheck(): Promise<void> {
-  const settings = await getSettings();
-  if (!settings.checkUpdates) return;
-  if (Date.now() / 1000 - settings.lastUpdateCheck < DAY) return;
-  await checkForUpdate(false);
-}
-
-/** At startup, then every hour: Garimpo stays in the tray for days, and a day may pass meanwhile. */
+/** Looks once a day, for Garimpo may stay open for days. Returns what stops it. */
 export function watchUpdates(): () => void {
-  const check = () => void dailyUpdateCheck().catch((e) => logMessage(`Update check failed: ${e}`));
-  check();
-  const timer = setInterval(check, 60 * 60 * 1000);
-  return () => clearInterval(timer);
+  async function daily() {
+    const { checkUpdates, lastUpdateCheck } = await getSettings();
+    if (checkUpdates && Date.now() - lastUpdateCheck * 1000 >= 24 * HOUR) await checkForUpdate(false);
+  }
+  const look = () => void daily().catch((error) => logMessage(`Updates: ${error}`));
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let stopped = false;
+  invoke<string>("install_source").catch(() => "installer").then((source) => {
+    updateState.fromStore = source === "store";
+    if (stopped || updateState.fromStore) return;
+    look();
+    timer = setInterval(look, HOUR);
+  });
+  return () => { stopped = true; clearInterval(timer); };
 }
 
-/** Downloads, installs (the signature is checked by the updater) and restarts. Settings are kept. */
+/** Installs what was found, then Garimpo opens again. */
 export async function installUpdate(): Promise<void> {
   const update = updateState.available;
-  if (!update) return;
-  let total = 0;
-  let received = 0;
-  updateState.progress = 0;
-  updateState.failed = false;
+  if (!update || updateState.progress !== null) return;
+  Object.assign(updateState, { progress: 0, failed: false });
+  let size = 0;
+  let got = 0;
   try {
-    await update.downloadAndInstall((event) => {
-      if (event.event === "Started") total = event.data.contentLength ?? 0;
-      if (event.event === "Progress") {
-        received += event.data.chunkLength;
-        updateState.progress = total ? Math.round((received / total) * 100) : null;
-      }
+    await update.downloadAndInstall(({ event, data }: { event: string; data?: { contentLength?: number; chunkLength?: number } }) => {
+      size = data?.contentLength ?? size;
+      got += data?.chunkLength ?? 0;
+      if (event === "Progress" && size) updateState.progress = Math.min(100, Math.round((100 * got) / size));
     });
-    logMessage(`Updated to ${update.version}, restarting.`);
+    logMessage(`Updates: ${update.version} installed.`);
     await relaunch();
-  } catch (e) {
-    updateState.failed = true;
-    updateState.progress = null;
-    updateState.message = "The update failed. Download it from the GitHub page instead.";
-    logMessage(`Update install failed: ${e}`);
+  } catch (error) {
+    logMessage(`Updates: not installed (${error}).`);
+    Object.assign(updateState, { progress: null, failed: true, message: "The update failed. Download it from the GitHub page instead." });
   }
 }

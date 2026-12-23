@@ -30,9 +30,6 @@ const API: Record<string, string[]> = {
   openUrl: ["opener:allow-open-url"],
   check: ["updater:allow-check"],
   relaunch: ["process:allow-restart"],
-  enable: ["autostart:allow-enable"],
-  disable: ["autostart:allow-disable"],
-  isEnabled: ["autostart:allow-is-enabled"],
 };
 const kebab = (name: string) => name.replace(/_/g, "-").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -103,14 +100,14 @@ const names = (code: string) => code.split(",").map((c) => c.trim().replace(/^.*
 describe("window permissions", () => {
   // main.ts and the tooltips run in every window; App.vue follows the theme as each window may.
   const every = ["../main.ts", "../ui/AppTooltip.vue"];
-  const settingsTheme = "../ui/theme-sync.ts#followSettingsTheme";
+  const settingsTheme = "../ui/theme.ts#followSettingsTheme";
   it.each([
     ["main", ["./MainView.vue", settingsTheme], mainCap],
     ["overlay", ["../overlay/OverlayView.vue", settingsTheme], overlayCap],
     ["labels", ["../ground/LabelsView.vue", settingsTheme], labelsCap],
     ["offer", ["../hunter/OfferView.vue", settingsTheme], offerCap],
     ["dock", ["./DockView.vue", settingsTheme], dockCap],
-    ["notes", ["../notes/NoteView.vue", "../ui/theme-sync.ts#followStoredTheme"], notesCap],
+    ["notes", ["../notes/NoteView.vue", "../ui/theme.ts#followStoredTheme"], notesCap],
   ])("%s: exactly what its code calls", (_, view, cap) => {
     expect(allowed(cap)).toEqual(needed([...every, ...view]));
   });
@@ -119,8 +116,8 @@ describe("window permissions", () => {
   // windows allowed to read the settings may follow them (a note got "event.listen not allowed").
   it("the shared root sends screen notes to the theme sync that needs no permission", () => {
     expect(appVue).not.toMatch(/@tauri-apps|\binvoke\(|\blisten\(/);
-    expect(appVue).toMatch(/if \(view === "note"\) \{ releaseTheme = followStoredTheme\(\); return; \}\s*releaseTheme = await followSettingsTheme\(/);
-    expect(needed(["../ui/theme-sync.ts#followStoredTheme"])).toEqual([]);
+    expect(appVue).toContain('view === "note" ? followStoredTheme() : followSettingsTheme()');
+    expect(needed(["../ui/theme.ts#followStoredTheme"])).toEqual([]);
     expect(needed([settingsTheme])).toEqual(["allow-get-settings", "core:event:allow-listen", "core:event:allow-unlisten"]);
   });
 
@@ -129,7 +126,7 @@ describe("window permissions", () => {
   });
 
   it("only the main window has the sensitive ones", () => {
-    const sensitive = /export|import|trade-login-(?:set|clear)|unlock|updater|process|autostart/;
+    const sensitive = /export|import|trade-login-(?:set|clear)|updater|process|startup/;
     expect([...allowed(overlayCap), ...allowed(labelsCap), ...allowed(offerCap), ...allowed(dockCap), ...allowed(notesCap)].filter((p) => sensitive.test(p))).toEqual([]);
   });
 

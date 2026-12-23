@@ -31,7 +31,7 @@ const CATEGORY_PAGES: Record<string, string> = {
   Breach: "breach-catalyst", Verisium: "verisium",
 };
 const MAX_AGE = 60 * 60 * 1000;
-const STORAGE_KEY = "lazypoe2-prices";
+const STORAGE_KEY = "garimpo.prices";
 
 interface Overview {
   items?: { id: string; name: string; detailsId?: string }[];

@@ -13,7 +13,7 @@ const LISTS: Record<string, string> = {
   UniqueFlasks: "unique-flasks", UniqueCharms: "unique-charms", UniqueTablets: "unique-tablets", UniqueSanctumRelics: "unique-sanctum-relics",
 };
 const MAX_AGE = 60 * 60 * 1000;
-const STORAGE_KEY = "lazypoe2-uniques";
+const STORAGE_KEY = "garimpo.uniques";
 function load(): UniqueSnapshot | null {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");

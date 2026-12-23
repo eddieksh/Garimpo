@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const names = Object.values(JSON.parse(readFileSync("src/wealth/currency-layout.json", "utf8")).slots);
-const res = await fetch("https://www.pathofexile.com/api/trade2/data/static", { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
+const res = await fetch("https://www.pathofexile.com/api/trade2/data/static", { headers: { "User-Agent": "Garimpo data build" } });
 if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
 const entries = (await res.json()).result.flatMap((group) => group.entries);
 const icons = {};

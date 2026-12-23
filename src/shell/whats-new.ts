@@ -1,25 +1,33 @@
-// "What's new": shown once in the main window, the first time an updated version starts.
-// Garimpo's own versions; those of LazyPoe2 before it are in CHANGELOG.md.
-// Add an entry for each release (newest first); a release without one shows nothing.
+// What each version brings, told once when it first starts and again from About. Newest first.
+// A version with nothing to tell has no entry.
 
-export interface Text {
-  en: string;
-  pt?: string;
-  fr?: string;
-  es?: string;
-}
-
+export interface Text { en: string; pt: string }
 export interface ReleaseNotes {
-  /** "0.3.6": betas of that version show it too. */
   version: string;
-  /** New features, or only bug fixes. */
   kind: "features" | "fixes";
   title: Text;
   intro?: Text;
   sections: { heading?: Text; items: Text[] }[];
 }
 
+export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
+
 export const RELEASE_NOTES: ReleaseNotes[] = [
+  {
+    version: "0.7.0",
+    kind: "features",
+    title: { en: "Garimpo, on its own feet", pt: "O Garimpo com as próprias pernas" },
+    sections: [
+      {
+        items: [
+          { en: "A large part of Garimpo is written anew: the reading of items, the map check, instilling, the languages and the updates of the game's data.", pt: "Boa parte do Garimpo foi reescrita: a leitura dos itens, a verificação de mapas, o instilling, os idiomas e a atualização dos dados do jogo." },
+          { en: "Your settings, saved searches and login came along. There is nothing to set again.", pt: "Suas configurações, buscas salvas e o login vieram junto. Não precisa configurar nada de novo." },
+          { en: "The game's data now comes from Garimpo's own page, rebuilt every day.", pt: "Os dados do jogo agora vêm da página do próprio Garimpo, refeitos todo dia." },
+          { en: "Portuguese and English only. The game has to be in English.", pt: "Só em português e inglês. O jogo precisa estar em inglês." },
+        ],
+      },
+    ],
+  },
   {
     version: "0.6.0",
     kind: "features",
@@ -141,30 +149,15 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
   },
 ];
 
-/** "0.3.6-beta.1" → [0, 3, 6]. */
-function numbers(version: string): number[] {
-  return version.split("-")[0].split(".").map((n) => Number(n) || 0);
+/** "0.5.3-beta.1" → 5003: a beta counts as its version. */
+function rank(version: string): number {
+  const [major = 0, minor = 0, patch = 0] = version.split("-")[0]!.split(".").map(Number);
+  return (major * 1000 + minor) * 1000 + patch || 0;
 }
 
-function compare(a: string, b: string): number {
-  const x = numbers(a);
-  const y = numbers(b);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const d = (x[i] ?? 0) - (y[i] ?? 0);
-    if (d) return d;
-  }
-  return 0;
-}
+/** The last ones, up to the version running. */
+export const recentNotes = (running: string, count = 10, notes = RELEASE_NOTES) => notes.filter((n) => rank(n.version) <= rank(running)).slice(0, count);
 
-/** Every release's notes on GitHub, for the older ones. */
-export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
-
-/** The last `count` releases up to the running one, newest first. */
-export function recentNotes(current: string, count = 10, notes = RELEASE_NOTES): ReleaseNotes[] {
-  return notes.filter((n) => compare(n.version, current) <= 0).slice(0, count);
-}
-
-/** The notes of the releases after `lastSeen`, up to `current`, newest first. */
-export function unseenNotes(lastSeen: string, current: string, notes = RELEASE_NOTES): ReleaseNotes[] {
-  return notes.filter((n) => compare(n.version, current) <= 0 && (!lastSeen || compare(n.version, lastSeen) > 0));
-}
+/** Those of the versions installed since the one last seen; none seen yet, only the running one's. */
+export const unseenNotes = (seen: string, running: string, notes = RELEASE_NOTES) =>
+  notes.filter((n) => rank(n.version) <= rank(running) && (seen ? rank(n.version) > rank(seen) : rank(n.version) === rank(running)));

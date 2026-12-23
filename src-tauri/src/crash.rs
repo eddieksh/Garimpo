@@ -1,88 +1,89 @@
-//! Unexpected errors (a Rust panic, or an error in the interface): written to the log, then
-//! shown in the main window with "Report the bug" and "Copy diagnostic info", like LazyScreen.
-//! Nothing is sent anywhere: the user decides to report it.
-//!
-//! The error is also kept in crash.txt until it is shown, so one that closed the app is
-//! shown at the next start, and one that happens in game waits until the window is opened
-//! (popping a window over the game would take its focus).
+//! An error nobody expected, in Rust or in a window: logged, then told in the main window, where the
+//! user may report it. It is kept in a file until then, for it may have closed Garimpo, or come
+//! during a fight, when no window should open.
 
 use std::fs;
+use std::panic;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::log;
 
-/// Same error again within this time: logged, but not shown again.
-const REPEAT_DELAY: Duration = Duration::from_secs(30);
-static LAST: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+/// An error that comes again and again is told once in this time.
+const QUIET: Duration = Duration::from_secs(30);
 
-fn pending_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_log_dir().ok().map(|dir| dir.join("crash.txt"))
+struct Told {
+    error: String,
+    at: Instant,
+}
+static LAST: Mutex<Option<Told>> = Mutex::new(None);
+
+/// Whether to tell this one, and remembers it if so.
+fn is_news(last: &mut Option<Told>, error: &str, now: Instant) -> bool {
+    let repeated = last.as_ref().is_some_and(|told| told.error == error && now.duration_since(told.at) < QUIET);
+    if !repeated {
+        *last = Some(Told { error: error.into(), at: now });
+    }
+    !repeated
 }
 
-/// Logs the error and tells the main window (shown now if it is open, else when it opens).
-pub fn report(app: &AppHandle, message: &str, details: &str) {
-    log::line(format!("[crash] {message}"));
-    if !details.is_empty() {
-        log::line(format!("[crash] {details}"));
+fn waiting(app: &AppHandle) -> Option<PathBuf> {
+    Some(app.path().app_log_dir().ok()?.join("crash.txt"))
+}
+
+fn tell(app: &AppHandle, error: &str, details: &str) {
+    log::line(format!("[crash] {error}"));
+    for line in details.lines() {
+        log::line(format!("[crash]   {line}"));
     }
-    {
-        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((text, at)) = last.as_ref()
-            && text == message
-            && at.elapsed() < REPEAT_DELAY
-        {
-            return;
+    if is_news(&mut LAST.lock().unwrap_or_else(PoisonError::into_inner), error, Instant::now()) {
+        if let Some(file) = waiting(app) {
+            let _ = fs::write(file, error);
         }
-        *last = Some((message.to_string(), Instant::now()));
+        let _ = app.emit_to(crate::tray::MAIN_LABEL, "app-crash", ());
     }
-    if let Some(path) = pending_path(app) {
-        let _ = fs::write(path, message);
-    }
-    let _ = app.emit_to("main", "app-crash", ());
 }
 
-/// Catches Rust panics (any thread): they are logged and reported instead of lost.
+/// From now on, a panic of any thread is told.
 pub fn install(app: &AppHandle) {
-    let app = app.clone();
-    let default = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
-        let message = info
-            .payload()
-            .downcast_ref::<&str>()
-            .map(|s| s.to_string())
-            .or_else(|| info.payload().downcast_ref::<String>().cloned())
-            .unwrap_or_else(|| "unknown error".into());
-        let place = info.location().map(|l| format!(" ({}:{})", l.file(), l.line())).unwrap_or_default();
-        let thread = std::thread::current().name().unwrap_or("unnamed").to_string();
-        report(&app, &format!("{message}{place}"), &format!("in thread {thread}"));
-        default(info);
+    let (app, before) = (app.clone(), panic::take_hook());
+    panic::set_hook(Box::new(move |info| {
+        let said = info.payload_as_str().unwrap_or("error without a message");
+        let place = info.location().map_or(String::new(), |at| format!(" ({}:{})", at.file(), at.line()));
+        tell(&app, &format!("{said}{place}"), &format!("thread: {}", std::thread::current().name().unwrap_or("unnamed")));
+        before(info);
     }));
 }
 
-/// An error caught by the interface (a window's script).
+/// From the script of a window.
 #[tauri::command]
 pub fn report_crash(app: AppHandle, message: String, details: String) {
-    let cut = |s: &str, n: usize| s.chars().take(n).collect::<String>();
-    report(&app, &format!("[ui] {}", cut(&message, 300)), &cut(&details, 1500));
+    let first = |text: &str, n: usize| text.chars().take(n).collect::<String>();
+    tell(&app, &format!("[ui] {}", first(&message, 300)), &first(&details, 1500));
 }
 
-/// The error waiting to be shown, if any; it is then forgotten.
+/// The error to tell, once.
 #[tauri::command]
 pub fn take_pending_crash(app: AppHandle) -> Option<String> {
-    let path = pending_path(&app)?;
-    let text = fs::read_to_string(&path).ok()?;
-    let _ = fs::remove_file(&path);
-    Some(text)
+    let file = waiting(&app)?;
+    let error = fs::read_to_string(&file).ok()?;
+    let _ = fs::remove_file(file);
+    Some(error)
 }
 
-/// Development only: a panic on demand, to see the dialog.
-#[tauri::command]
-pub fn test_crash() {
-    if cfg!(debug_assertions) {
-        std::thread::spawn(|| panic!("Test crash (development build)"));
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_same_error_again_and_again_is_told_once() {
+        let (mut last, start) = (None, Instant::now());
+        assert!(is_news(&mut last, "a", start));
+        assert!(!is_news(&mut last, "a", start + QUIET / 2));
+        assert!(is_news(&mut last, "b", start + QUIET / 2));
+        assert!(is_news(&mut last, "b", start + QUIET * 2));
     }
 }

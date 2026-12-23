@@ -637,7 +637,7 @@ pub struct Settings {
     pub overlay: OverlaySettings,
     pub hot_corner: HotCorner,
     pub dock: DockSettings,
-    /// Interface language: "auto" (Windows language: English, French or Portuguese), "en", "fr", "es" or "pt".
+    /// "en", "pt", or "auto": the language of Windows. Anything else counts as "auto".
     pub language: String,
     /// Experimental: chance of each possible mod, from poe2db's weights. On by default.
     pub show_chances: bool,
@@ -873,14 +873,6 @@ fn settings_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join("settings.json"))
 }
 
-/// Settings file of the app's former name (OverlayPoe2), copied over on first run.
-fn legacy_settings_path(app: &AppHandle) -> Option<PathBuf> {
-    let dir = app.path().app_config_dir().ok()?;
-    Some(dir.parent()?.join("com.overlaypoe2.app").join("settings.json"))
-}
-
-/// Reads and parses a settings file. A read that fails (file briefly locked, by an antivirus or
-/// the installer) is tried again a few times.
 /// The weapon set slots ("Weapon 1", "Offhand 1", "Weapon 2", "Offhand 2") an item type can take.
 /// Same lists as src/item/gear-slots.ts.
 fn weapon_slots(class: &str) -> Option<&'static [&'static str]> {
@@ -899,6 +891,17 @@ fn weapon_slots(class: &str) -> Option<&'static [&'static str]> {
 }
 
 impl Settings {
+    /// The language Garimpo speaks; src/i18n/i18n.ts decides the same way for the windows.
+    pub fn in_portuguese(&self) -> bool {
+        const PORTUGUESE: u16 = 0x16;
+        match self.language.as_str() {
+            "pt" => true,
+            "en" => false,
+            // SAFETY: takes nothing. The low ten bits are the language, the others the country.
+            _ => PORTUGUESE == 0x3ff & unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() },
+        }
+    }
+
     /// See `migrate_shortcuts`; also run on imported settings.
     pub fn migrate_keys(&mut self) -> bool {
         migrate_shortcuts(&mut self.shortcuts, &mut self.alt_shortcuts, layout_char)
@@ -972,13 +975,6 @@ fn read_settings(path: &Path) -> Result<Settings, String> {
 pub fn load(app: &AppHandle) -> Settings {
     // Can run before the app's setup (a window asked first): the log must be ready.
     log::init(app);
-    if let (Some(path), Some(legacy)) = (settings_path(app), legacy_settings_path(app))
-        && !path.exists()
-        && legacy.exists()
-    {
-        let _ = path.parent().map(fs::create_dir_all);
-        let _ = fs::copy(&legacy, &path);
-    }
     let Some(path) = settings_path(app) else {
         log::line("Settings: no config folder, defaults used.");
         return Settings::default();
@@ -1095,7 +1091,7 @@ mod tests {
 
     #[test]
     fn notepad_survives_disk_restart_without_changing_text() {
-        let path = std::env::temp_dir().join(format!("lazypoe2-notepad-{}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("garimpo-notepad-{}.json", std::process::id()));
         let texts = vec!["  /hideout  ".to_string(), r#""toto titi tata "ex" \d+\s"#.to_string(), "é漢字🙂\tend ".to_string()];
         let mut saved = Settings::default();
         apply_changes(&mut saved, serde_json::json!({"notepad": texts})).unwrap();
@@ -1217,7 +1213,7 @@ mod tests {
 
     #[test]
     fn read_settings_cases() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-settings-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("garimpo-settings-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join("settings.json");
         assert_eq!(read_settings(&file).unwrap_err(), "missing");
@@ -1244,7 +1240,7 @@ mod update_tests {
     use serde_json::json;
 
     fn folder(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-update-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("garimpo-update-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }
@@ -1433,7 +1429,7 @@ mod shortcut_tests {
 
     #[test]
     fn advanced_views_start_without_a_key_and_old_settings_load_unchanged() {
-        let path = std::env::temp_dir().join(format!("lazypoe2-craft-{}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("garimpo-craft-{}.json", std::process::id()));
         // A file saved before this shortcut existed.
         let mut old = serde_json::to_value(Settings { language: "fr".into(), notepad: vec!["Keep".into()], ..Default::default() }).unwrap();
         for set in ["shortcuts", "altShortcuts"] {
@@ -1562,7 +1558,7 @@ mod shortcut_tests {
 
     #[test]
     fn migrated_shortcuts_are_saved_at_the_first_read() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-keys-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("garimpo-keys-{}", std::process::id()));
         let path = dir.join("settings.json");
         let mut saved = Settings { language: "fr".into(), ..Default::default() };
         saved.shortcuts.mod_check = bind("KeyQ", 0x41, &["Alt"], "Alt + Q");

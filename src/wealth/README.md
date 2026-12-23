@@ -14,11 +14,11 @@ One click on Refresh = one screen read, with no timer and no retry (`refresh.ts`
 Our windows are not hidden for the read: `wealth.rs` leaves the visible ones out of screen captures (`SetWindowDisplayAffinity`, `WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004 or later) for about 0.1 s, then restores them, errors included. A screen recorder misses them during that time too. The game must be running and not minimized; it doesn't need the focus. `cargo test wealth -- --ignored` checks this with real windows.
 
 ## History (`history.ts`)
-Local WebView storage, key `lazypoe2-wealth-v2`, last 200 points. A point holds the tab just read, the latest reading of the league's other tabs, and the prices of that moment: totals are in divines at each point's archived rates and are never recomputed. Unreadable counters and missing prices are left out of the total and counted next to it. Abbreviated counters ("21.6K") count for their lower bound. Tabs are read at different times: something moved between two tabs can be counted twice until both are read again.
+Local WebView storage, key `garimpo.wealth2`, last 200 points. A point holds the tab just read, the latest reading of the league's other tabs, and the prices of that moment: totals are in divines at each point's archived rates and are never recomputed. Unreadable counters and missing prices are left out of the total and counted next to it. Abbreviated counters ("21.6K") count for their lower bound. Tabs are read at different times: something moved between two tabs can be counted twice until both are read again.
 
 Removing a tab deletes its readings from every point, and the points that held nothing else.
 
-The first format (`lazypoe2-wealth-v1`: profiles, modes, surveys) is converted once (`migrate.ts`). Its entry is never written to: it stays as the copy of the old data, until "Delete all". A tab removed afterwards is therefore still in that old copy. All profiles of a league come together; an unfinished survey becomes a point like the others.
+The first format (`garimpo.wealth1`: profiles, modes, surveys) is converted once (`migrate.ts`). Its entry is never written to: it stays as the copy of the old data, until "Delete all". A tab removed afterwards is therefore still in that old copy. All profiles of a league come together; an unfinished survey becomes a point like the others.
 
 ## Divines per hour (`played.ts`)
 Gain between the last reading and the same tab's previous one, divided by the time played between them. With one tab, that is the previous Refresh; with several, only the tab just read is compared, as the others didn't change. Only counters readable and priced in both readings are compared. Prices are each point's own, so a price change is part of the gain.

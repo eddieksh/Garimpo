@@ -1,80 +1,70 @@
-//! Log file (lazypoe2.log in the app's log folder): startup, errors and notable events,
-//! so a bug report can include what happened. Nothing personal is written to it.
+//! garimpo.log: what happened, one dated line each, for whoever has to find out why something went
+//! wrong. Never what an item, a chat or a login says. Two files at most, of half a megabyte.
 
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use tauri::{AppHandle, Manager};
 use windows::Win32::System::SystemInformation::GetLocalTime;
 
-/// Past this size, the log is renamed to lazypoe2.old.log and a new one starts.
-const MAX_SIZE: u64 = 512 * 1024;
+const FULL: u64 = 512 * 1024;
+/// A line of the interface can't fill the log by itself.
+const LONGEST: usize = 500;
 
-static PATH: OnceLock<PathBuf> = OnceLock::new();
-static WRITE: Mutex<()> = Mutex::new(());
-
-fn rotate_if_needed(path: &Path, incoming_bytes: u64, max_size: u64) {
-    if fs::metadata(path).is_ok_and(|m| m.len() > 0 && m.len().saturating_add(incoming_bytes) > max_size) {
-        let old = path.with_file_name("lazypoe2.old.log");
-        let _ = fs::rename(path, &old);
-    }
-}
-
-fn append_line(path: &Path, entry: &str, max_size: u64) {
-    rotate_if_needed(path, entry.len() as u64 + 1, max_size);
-    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
-        let _ = writeln!(file, "{entry}");
-    }
-}
+static FILE: OnceLock<PathBuf> = OnceLock::new();
+static WRITING: Mutex<()> = Mutex::new(());
 
 pub fn init(app: &AppHandle) {
-    if PATH.get().is_some() {
-        return;
+    if let Ok(folder) = app.path().app_log_dir() {
+        let _ = fs::create_dir_all(&folder);
+        let _ = FILE.set(folder.join("garimpo.log"));
     }
-    let Ok(dir) = app.path().app_log_dir() else { return };
-    let _ = fs::create_dir_all(&dir);
-    let path = dir.join("lazypoe2.log");
-    {
-        let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
-        rotate_if_needed(&path, 0, MAX_SIZE);
-    }
-    let _ = PATH.set(path);
 }
 
 pub fn path() -> Option<&'static PathBuf> {
-    PATH.get()
+    FILE.get()
 }
 
-fn timestamp() -> String {
-    // SAFETY: plain Win32 call, no arguments.
-    let t = unsafe { GetLocalTime() };
-    format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
+/// Adds the line. When it doesn't fit, the file becomes the old one and another starts.
+fn add(file: &Path, line: &str, full: u64) -> io::Result<()> {
+    let size = fs::metadata(file).map_or(0, |data| data.len());
+    if size > 0 && size + line.len() as u64 + 1 > full {
+        fs::rename(file, file.with_extension("old.log"))?;
+    }
+    writeln!(fs::OpenOptions::new().create(true).append(true).open(file)?, "{line}")
 }
 
-/// Appends a line to the log (and to the console in development), rotating under lock past MAX_SIZE.
-pub fn line(message: impl AsRef<str>) {
-    let message = message.as_ref();
-    #[cfg(debug_assertions)]
-    eprintln!("{message}");
-    let Some(path) = PATH.get() else { return };
-    let entry = format!("{} {message}", timestamp());
-    let _guard = WRITE.lock().unwrap_or_else(|e| e.into_inner());
-    append_line(path, &entry, MAX_SIZE);
+fn now() -> String {
+    // SAFETY: takes nothing, returns the time by value.
+    let time = unsafe { GetLocalTime() };
+    let [year, month, day, hour, minute, second] = [time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond];
+    format!("{year}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}")
 }
 
-/// The last `count` lines of the log.
-pub fn tail(count: usize) -> String {
-    let text = PATH.get().and_then(|p| fs::read_to_string(p).ok()).unwrap_or_default();
-    let lines: Vec<&str> = text.lines().collect();
-    lines[lines.len().saturating_sub(count)..].join("\n")
+pub fn line(text: impl AsRef<str>) {
+    let line = format!("{} {}", now(), text.as_ref());
+    if cfg!(debug_assertions) {
+        eprintln!("{line}");
+    }
+    if let Some(file) = FILE.get() {
+        let _one_at_a_time = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = add(file, &line, FULL);
+    }
 }
 
-/// Lets the frontend log its own errors (an item it couldn't read, an update that failed…).
+/// The end of the log, for a report.
+pub fn tail(lines: usize) -> String {
+    let text = FILE.get().and_then(|file| fs::read_to_string(file).ok()).unwrap_or_default();
+    let skipped = text.lines().count().saturating_sub(lines);
+    text.lines().skip(skipped).collect::<Vec<_>>().join("\n")
+}
+
 #[tauri::command]
 pub fn log_message(message: String) {
-    line(format!("[ui] {}", message.chars().take(500).collect::<String>()));
+    let end = message.char_indices().nth(LONGEST).map_or(message.len(), |(at, _)| at);
+    line(format!("[ui] {}", &message[..end]));
 }
 
 #[cfg(test)]
@@ -82,34 +72,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn runtime_log_rotates_and_stays_bounded() {
-        let dir = std::env::temp_dir().join(format!("lazypoe2-log-test-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("lazypoe2.log");
-        let old = dir.join("lazypoe2.old.log");
-        let max_size = 64;
-
-        append_line(&path, "2026-01-01 00:00:01 first line", max_size);
-        append_line(&path, "2026-01-01 00:00:02 second line", max_size);
-        assert!(!old.exists());
-        assert!(fs::metadata(&path).unwrap().len() <= max_size);
-
-        // Next line would exceed max_size -> rotates current log to lazypoe2.old.log.
-        append_line(&path, "2026-01-01 00:00:03 third line triggers rotation", max_size);
-        assert!(old.exists());
-        assert!(fs::read_to_string(&old).unwrap().contains("first line"));
-        let active = fs::read_to_string(&path).unwrap();
-        assert!(active.contains("third line"));
-        assert!(!active.contains("first line"));
-        assert!(fs::metadata(&path).unwrap().len() <= max_size);
-
-        // Subsequent rotation replaces lazypoe2.old.log and keeps active log bounded.
-        append_line(&path, "2026-01-01 00:00:04 fourth line rotates again", max_size);
-        assert!(fs::read_to_string(&old).unwrap().contains("third line"));
-        assert!(fs::read_to_string(&path).unwrap().contains("fourth line"));
-        assert!(fs::metadata(&path).unwrap().len() <= max_size);
-
-        let _ = fs::remove_dir_all(&dir);
+    fn keeps_the_last_two_files_and_no_more() {
+        let folder = std::env::temp_dir().join(format!("garimpo-log-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let (file, old) = (folder.join("garimpo.log"), folder.join("garimpo.old.log"));
+        let read = |path: &Path| fs::read_to_string(path).unwrap();
+        for n in 1..=4 {
+            add(&file, &format!("line {n}"), 15).unwrap(); // two lines of 7 bytes
+        }
+        assert_eq!((read(&old), read(&file)), ("line 1\nline 2\n".into(), "line 3\nline 4\n".into()));
+        add(&file, "line 5", 15).unwrap();
+        assert_eq!((read(&old), read(&file)), ("line 3\nline 4\n".into(), "line 5\n".into()));
+        // Longer than a whole file: written anyway, alone.
+        add(&file, &"x".repeat(40), 15).unwrap();
+        assert_eq!(read(&file).len(), 41);
     }
 }

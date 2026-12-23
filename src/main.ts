@@ -1,3 +1,4 @@
+import "./shell/old-keys";
 import { createApp } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import App from "./shell/App.vue";

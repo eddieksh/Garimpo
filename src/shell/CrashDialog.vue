@@ -1,118 +1,58 @@
 <script setup lang="ts">
-// Shown in the main window after an unexpected error (see src-tauri/src/crash.rs): the user
-// can report it, with the diagnostic info already copied. Nothing is sent by itself.
+// Tells of an unexpected error (src-tauri/src/crash.rs), and helps to report it. Nothing is sent.
 import { onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { REPO_URL } from "./links";
 import { t } from "../i18n/i18n";
+import { REPO_URL } from "./links";
 
-const error = ref<string | null>(null);
-const note = ref("");
+const error = ref("");
+const copied = ref<boolean>();
 
-async function takePending() {
-  const pending = await invoke<string | null>("take_pending_crash").catch(() => null);
-  if (pending) {
-    error.value = pending;
-    note.value = "";
-  }
+async function look() {
+  const waiting = await invoke<string | null>("take_pending_crash").catch(() => null);
+  if (!waiting) return;
+  error.value = waiting;
+  copied.value = undefined;
 }
-
-async function copyDiagnostic(): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(await invoke<string>("diagnostic_info"));
-    return true;
-  } catch {
-    return false;
-  }
+async function copyInfo() {
+  copied.value = await invoke<string>("diagnostic_info").then((text) => navigator.clipboard.writeText(text)).then(() => true, () => false);
 }
-
 async function report() {
-  const copied = await copyDiagnostic();
-  await openUrl(`${REPO_URL}/issues/new?template=bug_report.yml`);
-  note.value = copied
-    ? t("The diagnostic info is copied: paste it (Ctrl + V) in the report.")
-    : t("Couldn't copy the diagnostic info.");
+  await copyInfo();
+  await openUrl(`${REPO_URL}/issues/new`);
 }
 
-async function copy() {
-  note.value = (await copyDiagnostic())
-    ? t(
-        "Diagnostic info copied. Paste it (Ctrl + V) in your bug report on GitHub. It has your settings and the end of the log, nothing personal: read it before posting.",
-      )
-    : t("Couldn't copy the diagnostic info.");
-}
-
-let unlisten: UnlistenFn | undefined;
-onMounted(async () => {
-  unlisten = await listen("app-crash", takePending);
-  await takePending(); // An error from the last session (one that closed the app).
-});
-onUnmounted(() => unlisten?.());
+const listening = listen("app-crash", look);
+onMounted(look);
+onUnmounted(() => listening.then((stop) => stop(), () => {}));
 </script>
 
 <template>
-  <div v-if="error" class="backdrop" @click.self="error = null">
-    <div class="dialog" role="alertdialog">
-      <h2><span class="glyph">⚠</span> {{ t("Something went wrong") }}</h2>
+  <div v-if="error" class="veil">
+    <section role="alertdialog" aria-modal="true" :aria-label="t('Something went wrong')">
+      <h2>{{ t("Something went wrong") }}</h2>
       <p>{{ t("Garimpo hit an unexpected error. The details were saved in the log. Reporting it helps fix it for everyone.") }}</p>
       <pre>{{ error }}</pre>
-      <p v-if="note" class="note">{{ note }}</p>
-      <div class="buttons">
-        <button class="accent" @click="report">{{ t("Report the bug") }}</button>
-        <button @click="copy">{{ t("Copy diagnostic info") }}</button>
-        <button @click="error = null">OK</button>
-      </div>
-    </div>
+      <p v-if="copied !== undefined" role="status">{{ t(copied ? "The diagnostic info is copied: paste it (Ctrl + V) in the report." : "Couldn't copy the diagnostic info.") }}</p>
+      <footer>
+        <button type="button" @click="error = ''">{{ t("Close") }}</button>
+        <button type="button" @click="copyInfo">{{ t("Copy diagnostic info") }}</button>
+        <button type="button" class="main" @click="report">{{ t("Report the bug") }}</button>
+      </footer>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  background: rgba(0, 0, 0, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.dialog {
-  width: min(34em, calc(100vw - 2em));
-  background: #142124;
-  border: 1px solid #e05a4f;
-  border-radius: 6px;
-  padding: 1em 1.2em;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
-}
-h2 { margin: 0 0 0.5em; font-size: 1.15em; color: #e05a4f; }
-.glyph { margin-right: 0.2em; }
-p { margin: 0.4em 0; color: #c0cdca; }
-pre {
-  margin: 0.6em 0;
-  padding: 0.5em 0.6em;
-  background: #0c1719;
-  border: 1px solid #2b3d42;
-  border-radius: 4px;
-  color: #eaf0ea;
-  font-size: 0.85em;
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 10em;
-  overflow: auto;
-}
-.note { color: #7bc67b; font-size: 0.9em; }
-.buttons { display: flex; gap: 0.5em; justify-content: flex-end; margin-top: 0.8em; }
-button {
-  background: #203236;
-  color: #eaf0ea;
-  border: 1px solid #365057;
-  border-radius: 4px;
-  padding: 0.35em 0.9em;
-  font: inherit;
-  cursor: pointer;
-}
-button:hover { border-color: #46626a; }
-button.accent { background: #15352a; border-color: #6fd08c; color: #6fd08c; }
+.veil { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: rgba(6, 12, 13, 0.72); }
+section { box-sizing: border-box; width: min(42rem, 94vw); padding: 1.2rem 1.5rem; background: #142124; border-top: 3px solid #e05a4f; }
+h2 { margin: 0; font-size: 1.2rem; color: #ff8a7a; }
+p { margin: 0.6rem 0; color: #c0cdca; }
+pre { max-height: 12rem; overflow: auto; margin: 0; padding: 0.7rem; font-size: 0.85em; white-space: pre-wrap; overflow-wrap: anywhere; background: #0c1719; }
+footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+button { font: inherit; padding: 0.35rem 1rem; color: #eaf0ea; background: #2b3d42; border: 0; cursor: pointer; }
+.main { color: #0a1416; background: #f2b84b; font-weight: 600; }
+button:focus-visible { outline: 2px solid #eaf0ea; outline-offset: 2px; }
 </style>

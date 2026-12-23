@@ -19,7 +19,7 @@ import "../ui/tools.css";
 
 const UNITS = PRICE_UNITS.filter((u) => u.id !== "chaos");
 const props = defineProps<{ settings: Settings }>();
-const STORAGE_KEY = "lazypoe2-craft-profit";
+const STORAGE_KEY = "garimpo.craftProfit";
 const projects = ref<CraftProject[]>(readProjects(localStorage.getItem(STORAGE_KEY)));
 watch(projects, (all) => localStorage.setItem(STORAGE_KEY, JSON.stringify(all)), { deep: true });
 const crafts = ref<SavedEntry[]>([]);

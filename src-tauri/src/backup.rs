@@ -16,7 +16,7 @@ use crate::settings::{self, MapProfile, Settings};
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Backup {
-    /// "LazyPoe2", to recognise the file.
+    /// `APP`, to recognise the file.
     pub app: String,
     pub version: String,
     /// "all" (every setting) or "profiles" (the build profiles only).
@@ -35,6 +35,10 @@ pub struct Backup {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub poesessid2: Option<String>,
 }
+
+const APP: &str = "Garimpo";
+/// In the files exported up to 0.6: still imported.
+const APP_BEFORE: &str = "LazyPoe2";
 
 const SITES: [Site; 2] = [Site::Old, Site::Poe2];
 
@@ -57,7 +61,7 @@ static PENDING: Mutex<Option<Backup>> = Mutex::new(None);
 /// Builds the backup of the settings as they are now.
 pub fn build(app: &AppHandle, current: &Settings, profiles_only: bool, personal: bool) -> Result<Backup, String> {
     let mut backup = Backup {
-        app: "LazyPoe2".into(),
+        app: APP.into(),
         version: app.package_info().version.to_string(),
         kind: if profiles_only { "profiles" } else { "all" }.into(),
         ..Default::default()
@@ -124,7 +128,7 @@ pub fn merged(current: &Settings, backup: &Backup) -> Result<Settings, String> {
 /// Reads a backup file's text.
 pub fn parse(text: &str) -> Result<Backup, String> {
     let mut backup: Backup = serde_json::from_str(text).map_err(|_| "This isn't a Garimpo settings file.".to_string())?;
-    if backup.app != "LazyPoe2" || (backup.kind != "all" && backup.kind != "profiles") {
+    if !(backup.app == APP || backup.app == APP_BEFORE) || (backup.kind != "all" && backup.kind != "profiles") {
         return Err("This isn't a Garimpo settings file.".into());
     }
     if backup.kind == "profiles" {
@@ -278,7 +282,7 @@ mod tests {
     fn profiles_are_added_with_new_names() {
         let mut current = Settings::default();
         current.map_check.profiles = vec![profile("Ranger")];
-        let backup = Backup { app: "LazyPoe2".into(), kind: "profiles".into(), profiles: Some(vec![profile("Ranger"), profile("Witch")]), ..Default::default() };
+        let backup = Backup { app: APP.into(), kind: "profiles".into(), profiles: Some(vec![profile("Ranger"), profile("Witch")]), ..Default::default() };
         let names: Vec<_> = merged(&current, &backup).unwrap().map_check.profiles.into_iter().map(|p| p.name).collect();
         assert_eq!(names, ["Ranger", "Ranger (2)", "Witch"]);
     }
@@ -287,7 +291,7 @@ mod tests {
     fn personal_data_left_out_is_kept_from_this_computer() {
         let mut file = Settings::default();
         file.language = "fr".into();
-        let backup = Backup { app: "LazyPoe2".into(), kind: "all".into(), settings: Some(serde_json::to_value(&file).unwrap()), ..Default::default() };
+        let backup = Backup { app: APP.into(), kind: "all".into(), settings: Some(serde_json::to_value(&file).unwrap()), ..Default::default() };
         let mut current = Settings::default();
         current.trade.account = "Me#1234".into();
         current.last_seen_version = "0.3.12".into();
@@ -361,7 +365,7 @@ mod tests {
 
         // Even if constructed directly without parse(), profiles backup never applies a login or account.
         let direct = Backup {
-            app: "LazyPoe2".into(),
+            app: APP.into(),
             kind: "profiles".into(),
             profiles: Some(vec![profile("Monk")]),
             settings: Some(serde_json::json!({"trade": {"account": "Other#9999"}})),
@@ -378,7 +382,7 @@ mod tests {
     fn full_backup_summary_matches_applicable_login() {
         let current = Settings::default();
         let valid = Backup {
-            app: "LazyPoe2".into(),
+            app: APP.into(),
             kind: "all".into(),
             settings: Some(serde_json::to_value(&current).unwrap()),
             poesessid: Some("0123456789abcdef0123456789abcdef".into()),

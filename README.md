@@ -55,6 +55,4 @@ Para publicar uma versão, veja [RELEASE.md](RELEASE.md).
 
 ## Licença e créditos
 
-[GPL-3.0](LICENSE). O Garimpo é baseado no [LazyPoe2](https://github.com/andyanthoine/LazyPoe2), de Andy Anthoine e colaboradores; o histórico das versões dele está no [CHANGELOG](CHANGELOG.md).
-
-Dados dos modificadores: [RePoE PoE2](https://repoe-fork.github.io/poe2/) e [poe2db](https://poe2db.tw/). Textos em francês, a ideia do overlay de preços e as ideias dos filtros da verificação de preço: [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) ([licença](docs/EE2-LICENSE.txt)). Preços: [poe.ninja](https://poe.ninja/). A leitura da aba de moedas vem do [Exiled-Exchange-2-stashvalue](https://github.com/greesyB/Exiled-Exchange-2-stashvalue) ([detalhes](src/wealth/README.md)). Ícones [Lucide](https://lucide.dev) (ISC, com partes do Feather em MIT, ver [licença](public/lucide-LICENSE.txt)). Fonte dos títulos: Bricolage Grotesque ([OFL](public/bricolage-OFL.txt)).
+Software livre, sob a [GPL-3.0](LICENSE). De quem é cada parte, e de onde vêm os dados, está em [CREDITOS.md](CREDITOS.md).

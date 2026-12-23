@@ -9,9 +9,11 @@ mod hot_corner;
 mod hotkeys;
 mod hunter;
 mod hunter_core;
+mod install;
 mod item_copy;
 mod labels;
 mod log;
+mod moved_in;
 mod ocr;
 mod overlay;
 mod names_key;
@@ -31,8 +33,8 @@ mod wealth;
 
 use serde::Serialize;
 
-/// Said to the sites asked: this version, and the project it comes from.
-pub const USER_AGENT: &str = concat!("Garimpo/", env!("CARGO_PKG_VERSION"), " (fork of github.com/andyanthoine/LazyPoe2)");
+/// Said to the sites asked.
+pub const USER_AGENT: &str = concat!("Garimpo/", env!("CARGO_PKG_VERSION"));
 
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_global_shortcut::ShortcutState;
@@ -310,6 +312,7 @@ fn screen_read(app: &AppHandle, auto: bool) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let moved_in = moved_in::run();
     tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running copy's window.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
@@ -389,7 +392,9 @@ pub fn run() {
             log::log_message,
             crash::report_crash,
             crash::take_pending_crash,
-            crash::test_crash,
+            install::install_source,
+            install::startup_get,
+            install::startup_set,
             diagnostics::diagnostic_info,
             diagnostics::open_log,
             debug::debug_status,
@@ -398,13 +403,16 @@ pub fn run() {
             debug::debug_report,
             debug::open_debug_report,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
             log::init(&handle);
             // The live searches' TLS (hunter.rs).
             #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
             log::line(format!("Garimpo {} started.", handle.package_info().version));
+            if let Some(done) = &moved_in {
+                log::line(done);
+            }
             crash::install(&handle);
             tray::create(app)?;
             // Loaded here unless a window already asked for them (see SettingsState).

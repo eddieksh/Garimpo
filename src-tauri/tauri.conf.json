@@ -2,8 +2,8 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Garimpo",
   "mainBinaryName": "garimpo",
-  "version": "0.6.0",
-  "identifier": "com.lazypoe2.cacador",
+  "version": "0.7.0",
+  "identifier": "io.github.eddieksh.garimpo",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -127,7 +127,7 @@
       "icons/icon.ico"
     ],
     "createUpdaterArtifacts": false,
-    "publisher": "Garimpo (fork of LazyPoe2)",
+    "publisher": "Garimpo",
     "shortDescription": "Path of Exile 2 market and crafting overlay",
     "windows": {
       "nsis": {

@@ -26,18 +26,9 @@
     "updater:allow-check",
     "updater:allow-download-and-install",
     "process:allow-restart",
-    "autostart:allow-enable",
-    "autostart:allow-disable",
-    "autostart:allow-is-enabled",
     {
       "identifier": "opener:allow-open-url",
       "allow": [
-        {
-          "url": "https://github.com/andyanthoine/LazyPoe2"
-        },
-        {
-          "url": "https://github.com/andyanthoine/LazyPoe2/*"
-        },
         {
           "url": "https://github.com/eddieksh/Garimpo"
         },
@@ -59,6 +50,9 @@
       ]
     },
     "allow-report-crash",
+    "allow-install-source",
+    "allow-startup-get",
+    "allow-startup-set",
     "allow-log-message",
     "allow-get-settings",
     "allow-save-settings",
