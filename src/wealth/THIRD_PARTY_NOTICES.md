@@ -1,32 +1,19 @@
-# Third-party notices: stash reader
+# Third-party notices: the reader of the Currency tab
 
-The stash reader in this folder began as a port of **poe2-stash-tracker** by Payton
-([turlockmike](https://github.com/turlockmike)):
-https://github.com/turlockmike/poe2-stash-tracker
+The code of this folder is Garimpo's. These files, and how to go about it, come from two projects under the MIT license:
 
-## What came from poe2-stash-tracker
+- **poe2-stash-tracker** by Payton ([turlockmike](https://github.com/turlockmike)): https://github.com/turlockmike/poe2-stash-tracker
+- **Exiled-Exchange-2-stashvalue** by greesyB, whose reader began as a port of it: https://github.com/greesyB/Exiled-Exchange-2-stashvalue,
+  as it was at `6c88b48e6702f85fee52ff73da7b3e070540cd45`. Its license is in `UPSTREAM-LICENSE`.
 
-- **The approach**: finding stash cells by template-matching the ornamental frame ring with
-  the cell interior masked out, recognising the open tab from the arrangement of cell frames,
-  and reading stack counts by matching the white digit glyphs in each cell's top-left corner.
-- **`assets/frames.json`**: the frame templates, converted from its frame images.
-- **`assets/layouts.json`**: the tab layouts were first converted from its layout files and
-  slot-name overrides. Several have since been rebuilt or corrected from new screenshots
-  (Runes, Kalguuran, Expedition, Fragments, Ritual, Soulcores, Augments, and names elsewhere),
-  and screen origins and per-cell frame sizes were added.
-- **`glyphs.ts`**: digit segmentation follows its method (8-connected white components,
-  normalised and matched by correlation), with added filters for icon highlights and the
-  digits' dark outline.
+What comes from them:
 
-## What is not from poe2-stash-tracker
+- the idea: to find the tab by the frames of its cells, with what is inside left out, and to compare white shapes with those of the digits;
+- `frames.json` (from poe2-stash-tracker's pictures of the frames) and `currency-layout.json` (the places of the cells);
+- the "1080" part of `stack-digits.json`, learned by Exiled-Exchange-2-stashvalue from its own pictures;
+- the public pictures that the "1440" part, `empty-templates.json` and the tests are made from. The pictures themselves aren't here.
 
-- `assets/digits.json` was learned from this project's own screenshots; the original's digit
-  file was not used.
-- The fixed-position reading, the exact fast form of the masked frame score, the half-panel
-  search band, covered and unreadable slot handling, approximate (thousands) counts and the Exiled
-  Exchange 2 integration were written for this project.
-
-## License
+## License of poe2-stash-tracker
 
 ```
 MIT License

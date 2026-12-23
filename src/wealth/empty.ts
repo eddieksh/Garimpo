@@ -1,27 +1,36 @@
-// Public reference images at the pinned upstream revision; MIT notices accompany this data.
-// Match the whole grey placeholder, including the counter area. Darkness alone is insufficient.
+// Whether a cell is empty: only when it looks just like the same cell of a reference picture, which had nothing in it.
+// A cell where no count is seen isn't enough: something could cover it.
+
 import references from "./empty-templates.json";
-import type { ImageData } from "./glyphs";
-const templates = references.map(t => ({ ...t, pixels: Uint8Array.from(atob(t.data), c => c.charCodeAt(0)) }));
-export function recognizedEmpty(image: ImageData, slot: string, x: number, y: number): boolean {
-  const scale = image.height / 1440;
-  for (const ref of templates) {
-    if (ref.slot !== slot || ref.height !== image.height) continue;
-    for (let oy=-16; oy<=16; oy++) for (let ox=-16; ox<=16; ox++) {
-      let index=0, difference=0, failed=false;
-      for (let yy=8; yy<84 && !failed; yy+=4) for (let xx=8; xx<84; xx+=4) {
-        const px=x+ox+Math.round(xx*scale), py=y+oy+Math.round(yy*scale);
-        if (px<0 || py<0 || px>=image.width || py>=image.height) { failed=true; break; }
-        const i=(py*image.width+px)*4;
-        for (let c=0;c<3;c++) {
-          const delta=Math.abs(image.data[i+c]! - ref.pixels[index++]!);
-          difference+=delta;
-          if (delta>12 || difference>3*index) { failed=true; break; }
-        }
-        if (failed) break;
+import { fromBase64, REFERENCE_HEIGHT, type Screen } from "./screen";
+
+const known = references.map(({ slot, height, data }) => ({ slot, height, pixels: fromBase64(data) }));
+const INSIDE = { from: 8, to: 84, step: 4 };
+const REACH = 16;
+/** Of a colour of one pixel, and of all of them on average. */
+const MOST = 12, MEAN = 3;
+
+export function isEmptyCell({ width, height, data }: Screen, slot: string, left: number, top: number): boolean {
+  const scale = height / REFERENCE_HEIGHT;
+  const steps: number[] = [];
+  for (let at = INSIDE.from; at < INSIDE.to; at += INSIDE.step) steps.push(Math.round(at * scale));
+
+  function isLike(pixels: Uint8Array, x0: number, y0: number): boolean {
+    let place = 0, sum = 0;
+    for (const dy of steps) for (const dx of steps) {
+      const [x, y] = [x0 + dx, y0 + dy];
+      if (x < 0 || y < 0 || x >= width || y >= height) return false;
+      for (let colour = 0; colour < 3; colour++) {
+        const difference = Math.abs(data[4 * (y * width + x) + colour]! - pixels[place++]!);
+        sum += difference;
+        if (difference > MOST || sum > MEAN * place) return false;
       }
-      if (!failed && index===ref.pixels.length) return true;
     }
+    return place === pixels.length;
   }
-  return false;
+  return known.some((reference) => {
+    if (reference.slot !== slot || reference.height !== height) return false;
+    for (let dy = -REACH; dy <= REACH; dy++) for (let dx = -REACH; dx <= REACH; dx++) if (isLike(reference.pixels, left + dx, top + dy)) return true;
+    return false;
+  });
 }

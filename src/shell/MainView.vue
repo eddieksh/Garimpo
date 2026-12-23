@@ -16,7 +16,7 @@ import { refreshPrices } from "../market/prices";
 import NotepadPanel from "../notes/NotepadPanel.vue";
 import OptionsPanel from "../options/OptionsPanel.vue";
 import { applyStrikeRemoved, applyTextColors, getSettings, type Settings } from "../options/settings";
-import { createPlayedReturn } from "../wealth/played-return";
+import { createWindowReturn } from "../wealth/window-return";
 import WealthPanel from "../wealth/WealthPanel.vue";
 import CrashDialog from "./CrashDialog.vue";
 import { debugState, watchDebugState } from "./debug";
@@ -53,7 +53,7 @@ function goToOption(text: string) {
 // Wealth can ask the game for /played: the game comes in front, then this window returns.
 const pinned = ref(false);
 const playedPending = ref(false);
-const played = createPlayedReturn((pending) => { playedPending.value = pending; }, () => invoke("played_window", { back: true }));
+const played = createWindowReturn((pending) => { playedPending.value = pending; }, () => invoke("played_window", { back: true }));
 watch(place, () => played.cancel(), { flush: "sync" });
 
 function onClosing() {

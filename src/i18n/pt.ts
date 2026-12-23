@@ -841,7 +841,7 @@ export const PT: Record<string, string> = {
   "in Divine Orbs": "em Divine Orbs",
   "no divine rate": "sem cotação da divine",
   "per hour": "por hora",
-  "{n} unreadable": "{n} ilegíveis",
+  "{n} unreadable": "ilegíveis: {n}",
   "{n} without a price": "{n} sem preço",
   "not counted: {list}": "não contado: {list}",
   "{gain} divine, {n} counters compared": "{gain} divine, {n} contadores comparados",

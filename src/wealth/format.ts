@@ -1,49 +1,30 @@
-// How Wealth writes numbers and times: never more than two decimals.
+// How the amounts and the times of Wealth are written.
+
 import { language } from "../i18n/i18n";
 
-const two = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-
-export function num(n: number): string {
-  if (n > 0 && n < 0.005) return "<0.01";
-  return two.format(Math.abs(n) < 0.005 ? 0 : n);
+const SMALLEST = 0.005;
+const decimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+/** With two decimals at most. A little isn't nothing: "<0.01". */
+export function amount(value: number): string {
+  if (Math.abs(value) >= SMALLEST) return decimals.format(value);
+  return value > 0 ? "<0.01" : "0";
 }
-export const signed = (n: number) => (n >= 0.005 ? `+${num(n)}` : num(n));
+export const gained = (value: number) => (value >= SMALLEST ? "+" : "") + amount(value);
 
-/** "1 h 02 min", "12 min", "45 s". */
-export function duration(seconds: number): string {
+const twoDigits = (value: number) => `${value}`.padStart(2, "0");
+/** "45 s", "12 min", "1 h 02 min". */
+export function lasting(seconds: number): string {
   if (seconds < 60) return `${Math.round(seconds)} s`;
-  const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+  const all = Math.round(seconds / 60);
+  const [hours, minutes] = [Math.floor(all / 60), all % 60];
+  return hours ? `${hours} h ${twoDigits(minutes)} min` : `${minutes} min`;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const MONTHS = {
-  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-  pt: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
-};
-const day = (d: Date) => `${d.getDate()} ${MONTHS[language.value][d.getMonth()]}`;
-/** "20 Dec 17:25" (with the year when it isn't this one). */
-export function when(at: number, now = Date.now()): string {
-  const d = new Date(at);
-  return `${day(d)}${d.getFullYear() === new Date(now).getFullYear() ? "" : ` ${d.getFullYear()}`} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export interface Label { x: number; text: string; anchor: "start" | "middle" | "end" }
-/** The dates written under the curve: as many points' as fit, the first and last ones first. */
-export function dateLabels(points: { x: number; at: number }[], left: number, right: number): Label[] {
-  const first = points[0], last = points[points.length - 1];
-  if (!first || !last) return [];
-  const char = 6.2, gap = 12;
-  const placed: { from: number; to: number; label: Label }[] = [];
-  const place = (p: { x: number; at: number }) => {
-    const text = when(p.at, last.at), width = text.length * char;
-    const anchor = p.x - width / 2 < left ? "start" : p.x + width / 2 > right ? "end" : "middle";
-    const from = anchor === "start" ? p.x : anchor === "end" ? p.x - width : p.x - width / 2;
-    if (placed.some((o) => from < o.to + gap && from + width + gap > o.from)) return;
-    placed.push({ from, to: from + width, label: { x: p.x, text, anchor } });
-  };
-  place(last);
-  place(first);
-  points.slice(1, -1).forEach(place);
-  return placed.sort((a, b) => a.from - b.from).map((p) => p.label);
+const MONTHS = { en: "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), pt: "jan fev mar abr mai jun jul ago set out nov dez".split(" ") };
+/** "20 Dec 17:25", and the year too where it isn't that of `today`. */
+export function moment(at: number, today = Date.now()): string {
+  const date = new Date(at);
+  const year = date.getFullYear();
+  const day = [date.getDate(), MONTHS[language.value][date.getMonth()], ...(year === new Date(today).getFullYear() ? [] : [year])];
+  return `${day.join(" ")} ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }

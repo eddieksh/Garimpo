@@ -8,7 +8,7 @@ import { activeProfile, mapModTexts, markCount } from "./map-check";
 import { SEARCH_LIMIT, stashSearch, TOP_TIER } from "./stash-search";
 import { remembered } from "../shell/remembered";
 import { clock, readSession, type LogEvent } from "./session";
-import { parseLogTime } from "../wealth/played";
+import { logTime } from "../data/log-time";
 import { saveSettings, type Settings } from "../options/settings";
 import { t } from "../i18n/i18n";
 import "../ui/tools.css";
@@ -27,8 +27,8 @@ async function load() {
   try {
     const list = await invoke<{ at: string; kind: LogEvent["kind"]; area: string; level: number; seed: string }[]>("session_events");
     events.value = list.flatMap((e) => {
-      const at = parseLogTime(e.at);
-      return at === null ? [] : [{ ...e, at }];
+      const at = logTime(e.at);
+      return at === undefined ? [] : [{ ...e, at }];
     });
     error.value = "";
   } catch (e) {
