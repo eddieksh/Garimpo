@@ -1,17 +1,16 @@
 //! The areas entered and the deaths, from the end of the game's log (Client.txt): read-only.
 //! Only the area's own id, level and seed, and that someone died, leave this file: no name, no chat.
 
-use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
-
 use serde::Serialize;
 
-/// How much of the end of the log is read: hours of play.
-const TAIL: u64 = 4 * 1024 * 1024;
+use crate::client_log::{self, Line};
+
+/// Hours of play.
+const END: u64 = 4 << 20;
 
 #[derive(Debug, PartialEq, Serialize)]
 pub struct Event {
-    /// "2026/12/13 20:50:08", the log's local time.
+    /// The computer's own time: "2026/12/13 20:50:08".
     at: String,
     /// "area" or "death".
     kind: &'static str,
@@ -20,47 +19,24 @@ pub struct Event {
     seed: String,
 }
 
-/// "<date> <time> <ms> <id> [DEBUG Client <pid>] Generating level 79 area "MapMesa" with seed 123",
-/// the same in every language of the game, and "… [INFO Client <pid>] : <name> has been slain."
-/// Chat has its sender before the colon, or a sign ("#", "@"…): nobody can write such lines.
-fn event(line: &str) -> Option<Event> {
-    let (head, rest) = line.split_once(" Client ")?;
-    let (pid, message) = rest.split_once("] ")?;
-    let (stamp, level) = head.rsplit_once(" [")?;
-    let mut words = stamp.split(' ');
-    let at = format!("{} {}", words.next()?, words.next()?);
-    if words.count() != 2 || !matches!(level, "DEBUG" | "INFO") || pid.is_empty() || !pid.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
+/// `Generating level 79 area "MapMesa" with seed 123`, whatever the language, or `: Name has been slain.`
+fn event(line: Line) -> Option<Event> {
+    let at = line.at.to_owned();
+    if let Some(entered) = line.message.strip_prefix("Generating level ") {
+        let [level, area, seed] = entered.split('"').collect::<Vec<_>>()[..] else { return None };
+        let level = level.strip_suffix(" area ")?.parse().ok()?;
+        return Some(Event { at, kind: "area", area: area.into(), level, seed: seed.strip_prefix(" with seed ").unwrap_or_default().into() });
     }
-    if let Some(rest) = message.strip_prefix("Generating level ") {
-        let (level, rest) = rest.split_once(" area \"")?;
-        let (area, rest) = rest.split_once('"')?;
-        let seed = rest.strip_prefix(" with seed ").unwrap_or_default().trim_end();
-        return Some(Event { at, kind: "area", area: area.into(), level: level.parse().ok()?, seed: seed.into() });
-    }
-    // A name has no space or colon: "Ana: Bob has been slain." is something Ana wrote.
-    let name = message.strip_prefix(": ")?.trim_end().strip_suffix(" has been slain.")?;
+    // Someone's name, and nothing else: ": Ana: Bob has been slain." is Ana's.
+    let name = line.message.strip_prefix(": ")?.strip_suffix(" has been slain.")?;
     (!name.is_empty() && !name.contains([' ', ':'])).then(|| Event { at, kind: "death", area: String::new(), level: 0, seed: String::new() })
 }
 
-fn events(path: &Path) -> std::io::Result<Vec<Event>> {
-    let mut file = std::fs::File::open(path)?;
-    let start = file.metadata()?.len().saturating_sub(TAIL);
-    file.seek(SeekFrom::Start(start))?;
-    let mut bytes = Vec::new();
-    file.take(TAIL).read_to_end(&mut bytes)?;
-    Ok(String::from_utf8_lossy(&bytes).lines().filter_map(event).collect())
-}
-
-/// Oldest first; empty when the game's log isn't found.
-#[tauri::command]
-pub async fn session_events() -> Result<Vec<Event>, String> {
-    tauri::async_runtime::spawn_blocking(|| match crate::played::client_log() {
-        Some(path) => events(&path).map_err(|e| format!("The game's log can't be read: {e}")),
-        None => Ok(Vec::new()),
-    })
-    .await
-    .map_err(|e| e.to_string())?
+/// Oldest first. None when the log isn't found.
+#[tauri::command(async)]
+pub fn session_events() -> Result<Vec<Event>, String> {
+    let Some(log) = client_log::find() else { return Ok(Vec::new()) };
+    client_log::read(&log, 0, END, event).map_err(|error| format!("The game's log can't be read: {error}"))
 }
 
 #[cfg(test)]
@@ -69,11 +45,15 @@ mod tests {
 
     const HEAD: &str = "2026/12/22 18:00:05 123456 2caa1bbd";
 
+    fn read(line: &str) -> Option<Event> {
+        event(Line::read(line)?)
+    }
+
     #[test]
     fn reads_the_areas_and_the_deaths() {
-        let area = event(&format!("{HEAD} [DEBUG Client 4242] Generating level 79 area \"MapMesa\" with seed 2718281")).unwrap();
+        let area = read(&format!("{HEAD} [DEBUG Client 4242] Generating level 79 area \"MapMesa\" with seed 2718281")).unwrap();
         assert_eq!(area, Event { at: "2026/12/22 18:00:05".into(), kind: "area", area: "MapMesa".into(), level: 79, seed: "2718281".into() });
-        let death = event(&format!("{HEAD} [INFO Client 4242] : Someone has been slain.")).unwrap();
+        let death = read(&format!("{HEAD} [INFO Client 4242] : Someone has been slain.")).unwrap();
         assert_eq!((death.kind, death.area.as_str()), ("death", ""));
     }
 
@@ -86,9 +66,9 @@ mod tests {
             ": You have entered Mesa.",
             "Connecting to instance server at 1.2.3.4:6112",
         ] {
-            assert_eq!(event(&format!("{HEAD} [INFO Client 4242] {message}")), None, "{message}");
+            assert_eq!(read(&format!("{HEAD} [INFO Client 4242] {message}")), None, "{message}");
         }
-        assert_eq!(event("[INFO Client 4242] : Someone has been slain."), None);
-        assert_eq!(event(""), None);
+        assert_eq!(read("[INFO Client 4242] : Someone has been slain."), None);
+        assert_eq!(read(""), None);
     }
 }

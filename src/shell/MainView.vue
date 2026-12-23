@@ -53,7 +53,7 @@ function goToOption(text: string) {
 // Wealth can ask the game for /played: the game comes in front, then this window returns.
 const pinned = ref(false);
 const playedPending = ref(false);
-const played = createPlayedReturn((pending) => { playedPending.value = pending; }, () => invoke("send_played", { windowAction: "return" }));
+const played = createPlayedReturn((pending) => { playedPending.value = pending; }, () => invoke("played_window", { back: true }));
 watch(place, () => played.cancel(), { flush: "sync" });
 
 function onClosing() {

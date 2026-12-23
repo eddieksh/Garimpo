@@ -1,5 +1,5 @@
 // Crafts and trades saved by the user: what goes in the file, and how it is read back. The app keeps
-// them in saved.json (src-tauri/src/saved.rs). Reading never trusts the file: it may be damaged, or
+// them in saved.json (src-tauri/src/library.rs). Reading never trusts the file: it may be damaged, or
 // from a version of Garimpo, the game or the trade site that had other methods and filters. What
 // can still be used opens, and each thing left out or changed is said.
 

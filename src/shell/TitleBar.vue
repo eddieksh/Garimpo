@@ -42,7 +42,7 @@ async function close() {
 function onLeft() {
   // Told late, with the focus back already.
   if (document.hasFocus()) return;
-  if (props.playedPending) invoke("send_played", { windowAction: "hide" }).catch(() => {});
+  if (props.playedPending) invoke("played_window", { back: false }).catch(() => {});
   else if (!pinned.value) close().catch(() => {});
 }
 

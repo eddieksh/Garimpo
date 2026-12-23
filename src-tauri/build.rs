@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "wealth_capture",
     "played_answers",
     "send_played",
+    "played_window",
     "session_events",
     "copy_price_note",
     "show_overlay",

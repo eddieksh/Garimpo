@@ -10,6 +10,7 @@
     "allow-played-answers",
     "allow-session-events",
     "allow-send-played",
+    "allow-played-window",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:event:allow-emit",

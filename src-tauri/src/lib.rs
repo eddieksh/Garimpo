@@ -1,5 +1,5 @@
-mod backup;
 mod chat_command;
+mod client_log;
 mod crash;
 mod game_exit;
 mod debug;
@@ -12,6 +12,7 @@ mod hunter_core;
 mod install;
 mod item_copy;
 mod labels;
+mod library;
 mod log;
 mod moved_in;
 mod ocr;
@@ -21,12 +22,12 @@ mod note_overlay;
 mod played;
 mod pulse;
 mod prices;
-mod saved;
 mod session;
 mod settings;
 mod trade;
 mod trade_login_window;
 mod trade_session;
+mod transfer;
 mod tray;
 mod unique_colour;
 mod win;
@@ -336,6 +337,7 @@ pub fn run() {
             wealth::wealth_capture,
             played::played_answers,
             played::send_played,
+            played::played_window,
             session::session_events,
             item_copy::copy_price_note,
             overlay::show_overlay,
@@ -372,14 +374,14 @@ pub fn run() {
             tray::back_to_overlay,
             screen_reread,
             overlay::overlay_keyboard,
-            backup::export_settings,
-            backup::import_pick,
-            backup::import_apply,
-            saved::saved_list,
-            saved::saved_get,
-            saved::saved_put,
-            saved::saved_rename,
-            saved::saved_delete,
+            transfer::export_settings,
+            transfer::import_pick,
+            transfer::import_apply,
+            library::saved_list,
+            library::saved_get,
+            library::saved_put,
+            library::saved_rename,
+            library::saved_delete,
             settings::get_settings,
             settings::save_settings,
             log::log_message,

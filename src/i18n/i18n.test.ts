@@ -101,7 +101,7 @@ describe("Portuguese", () => {
     expect(untranslated(texts)).toEqual([]);
   });
   it("has the errors the backend can show", () => {
-    const shown = ["wealth", "played", "chat_command", "saved", "backup", "trade", "hunter"].map((name) => RUST[`../../src-tauri/src/${name}.rs`]!.split("#[cfg(test)]")[0]!);
+    const shown = ["wealth", "played", "chat_command", "library", "transfer", "trade", "hunter"].map((name) => RUST[`../../src-tauri/src/${name}.rs`]!.split("#[cfg(test)]")[0]!);
     const errors = shown.flatMap((code) => Array.from(code.matchAll(/(?:Err\(|ok_or\(|map_err\(\|_\| )"([A-Z](?:\\.|[^"\\])+\.)"/g), (m) => m[1]!));
     expect(errors.length).toBeGreaterThan(10);
     expect(untranslated(errors)).toEqual([]);
