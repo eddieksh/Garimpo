@@ -1,0 +1,36 @@
+/* What the parts of the full search form have in common. Each is in a ".trade-form". */
+.trade-form { color: #c0cdca; }
+.trade-form h3 { margin: 0.6rem 0 0.25rem; color: #ffcf70; font-size: 0.95em; }
+.trade-form ul { margin: 0; padding: 0; list-style: none; }
+.trade-form .hint { margin: 0.2rem 0; color: #9db0b0; font-size: 0.8em; line-height: 1.35; }
+.trade-form .stale { color: #f2b84b; }
+
+.trade-form button,
+.trade-form select,
+.trade-form input:is([type="text"], [type="search"], [type="number"]) {
+  min-width: 0; padding: 0.18rem 0.45rem; border: 1px solid #2b3d42; border-radius: 3px; font: inherit; font-size: 0.85em;
+}
+.trade-form label > select { font-size: 1em; }
+.trade-form button { background: #17262a; color: #c0cdca; cursor: pointer; }
+.trade-form button:hover:not(:disabled) { border-color: #f2b84b; }
+.trade-form button:disabled { opacity: 0.6; cursor: default; }
+.trade-form :is(select, input) { background: #0f1b1e; color: #eaf0ea; }
+.trade-form :is(button, input, select):focus-visible { outline: 2px solid #f2b84b; outline-offset: 1px; }
+.trade-form input::placeholder { color: #84989a; }
+.trade-form .kind { color: #f2b84b; font-size: 0.85em; }
+
+/* Beside each other where there is room: what is asked, and what is found. */
+.trade-form .columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1em; }
+@container (min-width: 46em) {
+  .trade-form .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trade-form .columns > :first-child { padding-right: 1em; border-right: 1px solid #2b3d42; }
+}
+
+.trade-form .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5em, 1fr)); align-items: center; gap: 0.25rem 0.8rem; }
+.trade-form .field { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; min-width: 0; font-size: 0.95em; }
+.trade-form .field > .name { min-width: 0; font-size: 0.86em; overflow-wrap: anywhere; }
+.trade-form .field.wide { grid-column: 1 / -1; }
+.trade-form .field.wide > :is(select, input) { flex: 0 1 65%; }
+.trade-form .field > select { min-width: 6em; }
+.trade-form .check { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82em; cursor: pointer; }
+.trade-form .results { margin-top: 0.6rem; border-top: 1px solid #2b3d42; }
