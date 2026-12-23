@@ -26,23 +26,8 @@ import {
   type ModFamily,
   type ModTier,
 } from "./possible-mods";
-import {
-  applyCurrency,
-  combineOutcomes,
-  AVAILABLE_CURRENCIES,
-  currencyById,
-  defaultGrade,
-  gradesFor,
-  omensFor,
-  reforgeIcon,
-  type CombinedFamily,
-  type CurrencyContext,
-  type GradeDef,
-  BASIC_CURRENCIES,
-  type CurrencyId,
-  type CurrencyOutcome,
-  type Grade,
-} from "../market/currency";
+import { AVAILABLE_CURRENCIES, currencyById, defaultGrade, gradesFor, omensFor, reforgeIcon, type GradeDef, BASIC_CURRENCIES, type CurrencyId, type Grade } from "../craft/currencies";
+import { applyCurrency, combineOutcomes, type CombinedFamily, type CurrencyContext, type CurrencyOutcome } from "../craft/currency-rules";
 import { priceLabel, prices, valueLabel } from "../market/prices";
 import { defaultScope, gradeColourOf, hasScores, itemGrades, itemScore, modTypes, rangeLabel, ruleFor, verdict, withRule, type ItemRules, type RuleMode, type RuleRanges } from "./item-rules";
 import TierMarks from "./TierMarks.vue";

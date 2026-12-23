@@ -503,6 +503,7 @@ export const PT: Record<string, string> = {
   "No free affix: a Magic item has 1 prefix and 1 suffix at most.": "Nenhum afixo livre: um item mágico tem no máximo 1 prefixo e 1 sufixo.",
   "Omen: adds a modifier of the same type as an existing one.": "Omen: adiciona um modificador do mesmo tipo de um que já existe.",
   "No free affix on the side the omens allow.": "Nenhum afixo livre no lado que os omens permitem.",
+  "What two opposite omens do together isn't known: choose one of them.": "Não se sabe o que dois omens opostos fazem juntos: escolha um deles.",
   "No free affix: {n} prefixes and {n2} suffixes at most.": "Nenhum afixo livre: no máximo {n} prefixos e {n2} sufixos.",
   "Omen: adds two modifiers, but only one affix is free here: the second one may not fit.": "Omen: adiciona dois modificadores, mas só um afixo está livre aqui: o segundo pode não caber.",
   "Omen: adds two modifiers.": "Omen: adiciona dois modificadores.",

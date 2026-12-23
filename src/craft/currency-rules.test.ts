@@ -3,7 +3,8 @@ import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem, type CopiedItem } from "../item/item";
 import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "../item/possible-mods";
-import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor, omensFor } from "./currency";
+import { CURRENCIES, gradesFor, omensFor } from "./currencies";
+import { applyCurrency, combineOutcomes } from "./currency-rules";
 
 const data = modData as unknown as ModData;
 const gloves = readItem(rareGloves)!;
@@ -388,4 +389,16 @@ describe("reforging (Forgemarks, Bloodvials)", () => {
     expect(blood.removable!.every((i) => gloves.mods[i].kind === "suffix")).toBe(true);
     expect(reforge({ ...gloves, itemLevel: 60 }, "bloodmark").error).toMatch(/level 65/);
   });
+});
+
+it("doesn't guess what two opposite omens do together", () => {
+  const item = readItem("Item Class: Amulets\nRarity: Rare\nDoom Locket\nCrimson Amulet\n--------\nItem Level: 80")!;
+  const none = { baseName: "Crimson Amulet", prefixes: [], suffixes: [] } as unknown as Parameters<typeof applyCurrency>[1];
+  for (const [id, name] of [["exalted", "Exaltation"], ["chaos", "Erasure"], ["annul", "Annulment"]] as const)
+    expect(applyCurrency(item, none, id, "normal", { omens: [`Omen of Sinistral ${name}`, `Omen of Dextral ${name}`] }).error).toMatch(/opposite omens/);
+});
+
+it("has a picture for each currency, not a stand-in", () => {
+  const pictures = CURRENCIES.map(({ icon }) => icon);
+  expect(new Set(pictures).size).toBe(CURRENCIES.length);
 });

@@ -38,7 +38,7 @@ beforeEach(() => {
 const { default: AdvancedTrading } = await import("./AdvancedTrading.vue");
 const { default: CraftingView } = await import("../craft/CraftingView.vue");
 const { readItem } = await import("../item/item");
-const { CRAFT_FAMILIES } = await import("../craft/craft-catalogue");
+const { CRAFT_FAMILIES } = await import("../craft/methods");
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0)); };
 async function mount(component: unknown, props: object) {
   const root = new ViewNode("root");

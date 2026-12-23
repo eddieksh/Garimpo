@@ -3,7 +3,8 @@
 // from a version of Garimpo, the game or the trade site that had other methods and filters. What
 // can still be used opens, and each thing left out or changed is said.
 
-import { craftContext, craftMethods, type CraftMethod } from "../craft/craft-catalogue";
+import { craftContext } from "../craft/craft-item";
+import { craftMethods, type CraftMethod } from "../craft/methods";
 import type { CraftLog, CraftSession, CraftState, CraftStep } from "../craft/craft-simulation";
 import type { CopiedItem, ItemMod } from "../item/item";
 import type { ModData } from "../item/possible-mods";

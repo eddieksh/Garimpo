@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import { click, createViewApp, ViewNode } from "../testing/view-nodes";
-import { craftMethods, CRAFT_FAMILIES } from "./craft-catalogue";
+import { craftMethods, CRAFT_FAMILIES } from "./methods";
 import { readItem } from "../item/item";
 import { modData } from "../data/mod-data";
 import currency from "../item/fixtures/currency-divine.txt?raw";

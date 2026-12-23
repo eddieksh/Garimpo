@@ -1,7 +1,7 @@
 // User settings, stored by the Rust backend (settings.rs) in the app config folder.
 
 import { invoke } from "@tauri-apps/api/core";
-import type { CurrencyId } from "../market/currency";
+import type { CurrencyId } from "../craft/currencies";
 import type { HunterSettings } from "../hunter/hunter";
 import type { FollowedItem } from "../market/rows";
 import type { ItemRules } from "../item/item-rules";

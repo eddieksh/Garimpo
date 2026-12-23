@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ts from "typescript";
-import { CRAFT_FAMILIES } from "../craft/craft-catalogue";
+import { CRAFT_FAMILIES } from "../craft/methods";
 import { utilityData } from "../craft/utility-crafting";
 import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem } from "../item/item";
 import { desecratedMods, possibleMods, type ModData } from "../item/possible-mods";
-import { applyCurrency, CURRENCIES, omensFor, type Grade } from "../market/currency";
+import { CURRENCIES, omensFor, type Grade } from "../craft/currencies";
+import { applyCurrency } from "../craft/currency-rules";
 import { TRADE_DATA } from "../trade/advanced-trade";
 import { applyLanguage, language, t } from "./i18n";
 import { PT } from "./pt";

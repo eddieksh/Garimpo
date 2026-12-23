@@ -10,11 +10,10 @@ import { craftingText } from "./crafting-text";
 import { priceLabel, prices, valueLabel } from "../market/prices";
 import { affixRoom, type CopiedItem } from "../item/item";
 import { familyChances, familyKey, formatChance } from "./chances";
-import { currencyById, iconByName } from "../market/currency";
-import {
-  anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, freeSlots, INSTILLING, methodOmens, methodStatus, methodTargets, omenTargets, RUNEFORGING, searchMethods,
-  type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
-} from "./craft-catalogue";
+import { currencyById, iconByName } from "./currencies";
+import { anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftMethods, INSTILLING, methodOmens, methodTargets, omenTargets, RUNEFORGING, searchMethods, type CraftFamilyId, type CraftMethod, type ModSide } from "./methods";
+import { craftContext, freeSlots, type SimulatedMod } from "./craft-item";
+import { methodStatus, type MethodStatus } from "./method-status";
 import { activeOmens, craftSessions, currentState, INSTIL_REPLACES, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "./craft-simulation";
 import { INSTILLING_EMOTIONS, type InstilPassive } from "./instilling";
 import type { ModFamily, ModTier } from "../item/possible-mods";

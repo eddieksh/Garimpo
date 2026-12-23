@@ -40,8 +40,9 @@ describe("overlay close button", () => {
   });
 
   it("closes only the clicked window and forgets it was pinned", () => {
-    expect(overlayRust).toMatch(/pub fn hide_overlay\(app: AppHandle, window: WebviewWindow\) \{\s*if is_current\(&app, &window\) \{\s*hide\(&app\);\s*\} else \{\s*close_left_behind\(&app, &window\);/);
-    expect(overlayRust).toMatch(/pub fn hide\(app: &AppHandle\) \{[\s\S]*?state\.pinned\.store\(false/);
+    expect(overlayRust).toMatch(/pub fn hide_overlay\(app: AppHandle, window: WebviewWindow\) \{\s*if is_current\(&app, &window\) \{\s*hide\(&app\);\s*\} else \{\s*discard\(&app, &window\);/);
+    expect(overlayRust).toMatch(/fn closed\(&mut self\) \{[^}]*self\.pinned = false;/);
+    expect(overlayRust).toMatch(/pub fn hide\(app: &AppHandle\) \{[^}]*now\.closed\(\);/);
     expect(overlayView).toMatch(/"overlay-hidden", \(\{ payload \}\) => \{\s*if \(!forMe\(payload\)\) return;\s*invalidateWindowWork\(\);\s*pinned\.value = false;/);
   });
 });

@@ -2,9 +2,12 @@
 // is sent to the game. The user says what each random result was: no result, value or chance is
 // invented, and a method whose results aren't known stops the chain and says so.
 
-import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } from "./craft-catalogue";
-import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
-import { applyCurrency, filterByLevel, type CurrencyOutcome } from "../market/currency";
+import type { CraftContext, SimulatedMod } from "./craft-item";
+import type { CraftMethod, ModSide } from "./methods";
+import type { MethodStatus } from "./method-status";
+import { anvilRecipes, methodOmens } from "./methods";
+import { craftContext, familiesClash, modFamilies } from "./craft-item";
+import { applyCurrency, filterByLevel, type CurrencyOutcome } from "./currency-rules";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
 import { isDesecrated, affixLimit, type CopiedItem } from "../item/item";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "../item/possible-mods";

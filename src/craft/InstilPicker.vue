@@ -4,7 +4,7 @@
 import { computed, ref, watch } from "vue";
 import { modData } from "../data/mod-data";
 import { t } from "../i18n/i18n";
-import { iconByName } from "../market/currency";
+import { iconByName } from "./currencies";
 import {
   emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, otherOrders, searchPassives, withEmotions,
   type InstilPassive,

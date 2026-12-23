@@ -1,5 +1,5 @@
 // Shared by the price check and the market view: how a trade listing's price reads.
-import { CDN, CURRENCIES as CRAFT_CURRENCIES } from "../market/currency";
+import { CDN, CURRENCIES as CRAFT_CURRENCIES } from "../craft/currencies";
 import { modData } from "../data/mod-data";
 import { t } from "../i18n/i18n";
 

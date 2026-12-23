@@ -5,7 +5,9 @@ import { modData } from "../data/mod-data";
 import distorted from "../item/fixtures/distorted-amulet.txt?raw";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { TRADE_DATA } from "../trade/advanced-trade";
-import { craftContext, craftMethods, INSTILLING, methodStatus, searchMethods } from "./craft-catalogue";
+import { craftContext } from "./craft-item";
+import { craftMethods, INSTILLING, searchMethods } from "./methods";
+import { methodStatus } from "./method-status";
 import { INSTIL_REPLACES, newSession, startCraft, type CraftState } from "./craft-simulation";
 import {
   emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, isRavenTouched, otherOrders, readInstilled, searchPassives, withEmotions,
