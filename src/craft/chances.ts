@@ -1,113 +1,87 @@
-// Chance of each modifier family when a currency adds one modifier: its tiers' spawn weights
-// over the weights of everything that can roll (prefixes and suffixes together).
+// How likely each modifier is, from the weights poe2db publishes: a weight says how often a tier comes up,
+// next to the others that could.
 
 import type { ModFamily } from "../item/pools";
 
 export interface FamilyChance {
-  /** 0 to 1; undefined when the family's weight is unknown. */
+  /** From 0 to 1; undefined: no weight is known. */
   chance?: number;
-  /** Some of its tiers have no known weight: the chance leaves them out. */
+  /** Some of its tiers have no known weight, and aren't counted. */
   partial?: boolean;
 }
-
 export interface Chances {
-  /** By "kind:type". */
+  /** By `familyKey`. */
   families: Map<string, FamilyChance>;
-  /** Some families have unknown weights: the other chances are a bit too high. */
+  /** Without every weight, what is counted looks a little likelier than it is. */
   incomplete: boolean;
 }
+type Kind = ModFamily["kind"];
 
-export const familyKey = (f: Pick<ModFamily, "kind" | "type">) => `${f.kind}:${f.type}`;
+export const familyKey = ({ kind, type }: Pick<ModFamily, "kind" | "type">) => `${kind}:${type}`;
 
-/** null when no weight is known at all. */
-export function familyChances(families: ModFamily[]): Chances | null {
-  const weightOf = (f: ModFamily) => f.tiers.reduce((sum, t) => sum + (t.weight ?? 0), 0);
-  const total = families.reduce((sum, f) => sum + weightOf(f), 0);
-  if (total <= 0) return null;
-  const result: Chances = { families: new Map(), incomplete: false };
-  for (const f of families) {
-    const known = f.tiers.filter((t) => t.weight !== undefined);
-    if (!known.length) {
-      result.incomplete = true;
-      result.families.set(familyKey(f), {});
-      continue;
-    }
-    const partial = known.length < f.tiers.length;
-    if (partial) result.incomplete = true;
-    result.families.set(familyKey(f), { chance: weightOf(f) / total, partial });
-  }
-  return result;
+const sum = (numbers: number[]) => numbers.reduce((all, one) => all + one, 0);
+const weightOf = ({ tiers }: ModFamily) => sum(tiers.map(({ weight = 0 }) => weight));
+const weightOfAll = (families: ModFamily[]) => sum(families.map(weightOf));
+
+function told(families: ModFamily[], chanceOf: (family: ModFamily) => number): Chances {
+  const rows = families.map((family): [string, FamilyChance] => {
+    const unknown = family.tiers.filter(({ weight }) => weight === undefined).length;
+    return [familyKey(family), unknown === family.tiers.length ? {} : { chance: chanceOf(family), partial: unknown > 0 }];
+  });
+  return { families: new Map(rows), incomplete: rows.some(([, { chance, partial }]) => chance === undefined || partial === true) };
 }
 
-/** One side of a Rare item, for the Chaos Orb. */
+/** When one of these is added. null: nothing is known of any. */
+export function familyChances(families: ModFamily[]): Chances | null {
+  const all = weightOfAll(families);
+  return all > 0 ? told(families, (family) => weightOf(family) / all) : null;
+}
+
+/** One side of a Rare item. */
 export interface ChaosSide {
-  /** What can roll on that side (the item's own families are already left out). */
+  /** What may come. */
   families: ModFamily[];
   used: number;
   max: number;
-  /** Modifiers of that side the orb can remove (fractured ones can't go). */
+  /** How many of its modifiers may go. */
   removable: number;
 }
 
 /**
- * Chaos Orb: it removes one of the removable modifiers at random, then adds one on a side
- * that has room after that. A family's chance is, over each side the removed mod can come from,
- * (share of removable mods on that side) x (its weight / weights of the sides with room then).
- * Only the families of `report` sides are returned. The removed family coming back is ignored.
+ * A Chaos Orb takes one modifier away, whichever, then adds one where there is room: what may come depends on the side
+ * the first one was on. That it could be the same again isn't counted.
+ * `report`: the sides asked for.
  */
-export function chaosChances(
-  sides: { prefix: ChaosSide; suffix: ChaosSide },
-  report: ("prefix" | "suffix")[] = ["prefix", "suffix"],
-): Chances | null {
-  const weightOf = (f: ModFamily) => f.tiers.reduce((sum, t) => sum + (t.weight ?? 0), 0);
-  const sideWeight = (side: ChaosSide) => side.families.reduce((sum, f) => sum + weightOf(f), 0);
-  const removable = sides.prefix.removable + sides.suffix.removable;
-  if (removable === 0) return null;
-  const chance = new Map<string, number>();
-  for (const from of ["prefix", "suffix"] as const) {
-    const odds = sides[from].removable / removable;
-    if (odds === 0) continue;
-    const open = (["prefix", "suffix"] as const).filter((k) => sides[k].used - (k === from ? 1 : 0) < sides[k].max);
-    const total = open.reduce((sum, k) => sum + sideWeight(sides[k]), 0);
-    if (total <= 0) continue;
-    for (const k of open)
-      for (const f of sides[k].families) {
-        const key = familyKey(f);
-        chance.set(key, (chance.get(key) ?? 0) + (odds * weightOf(f)) / total);
-      }
+export function chaosChances(sides: Record<"prefix" | "suffix", ChaosSide>, report: ("prefix" | "suffix")[] = ["prefix", "suffix"]): Chances | null {
+  const both = ["prefix", "suffix"] as const;
+  const removable = sum(both.map((side) => sides[side].removable));
+  if (!removable) return null;
+  /** By side, what multiplies a weight there to make its chance. */
+  const share: Partial<Record<Kind, number>> = {};
+  for (const lost of both) {
+    const open = both.filter((side) => sides[side].used - Number(side === lost) < sides[side].max);
+    const all = sum(open.map((side) => weightOfAll(sides[side].families)));
+    if (all > 0) for (const side of open) share[side] = (share[side] ?? 0) + sides[lost].removable / removable / all;
   }
-  if (chance.size === 0) return null;
-  const result: Chances = { families: new Map(), incomplete: false };
-  for (const k of report)
-    for (const f of sides[k].families) {
-      const known = f.tiers.filter((t) => t.weight !== undefined);
-      if (!known.length) {
-        result.incomplete = true;
-        result.families.set(familyKey(f), {});
-        continue;
-      }
-      const partial = known.length < f.tiers.length;
-      if (partial) result.incomplete = true;
-      result.families.set(familyKey(f), { chance: chance.get(familyKey(f)) ?? 0, partial });
-    }
-  return result;
+  if (!sum(Object.values(share))) return null;
+  return told(report.flatMap((side) => sides[side].families), (family) => weightOf(family) * (share[family.kind] ?? 0));
 }
 
-/** Both results in one (keys don't overlap: they're on different sides). */
-export function mergeChances(a: Chances | null, b: Chances | null): Chances | null {
-  if (!a || !b) return a ?? b;
-  return { families: new Map([...a.families, ...b.families]), incomplete: a.incomplete || b.incomplete };
+/** Two sides counted each in its own way. */
+export function mergeChances(one: Chances | null, other: Chances | null): Chances | null {
+  if (!one || !other) return one ?? other;
+  return { families: new Map([...one.families, ...other.families]), incomplete: one.incomplete || other.incomplete };
 }
 
-/** Share of each tier within its family (tier number -> 0 to 1), for the tooltip. */
-export function tierShares(family: ModFamily): Map<number, number> {
-  const total = family.tiers.reduce((sum, t) => sum + (t.weight ?? 0), 0);
-  return new Map(family.tiers.filter((t) => t.weight !== undefined && total > 0).map((t) => [t.tier, t.weight! / total]));
+/** Of each tier among its family's, by its number. */
+export function tierShares({ tiers }: Pick<ModFamily, "tiers">): Map<number, number> {
+  const all = sum(tiers.map(({ weight = 0 }) => weight));
+  return new Map(all > 0 ? tiers.flatMap(({ tier, weight }) => (weight === undefined ? [] : [[tier, weight / all] as const])) : []);
 }
 
+/** "12 %", "4.6 %", "< 0.1 %". */
 export function formatChance(chance: number): string {
-  const percent = chance * 100;
-  if (percent >= 9.95) return `${Math.round(percent)} %`;
-  if (percent >= 0.1) return `${percent.toFixed(1)} %`;
-  return "< 0.1 %";
+  const tenths = Math.round(chance * 1000);
+  if (chance * 1000 < 1) return "< 0.1 %";
+  return `${tenths < 100 ? (tenths / 10).toFixed(1) : Math.round(chance * 100)} %`;
 }

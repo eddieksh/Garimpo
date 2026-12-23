@@ -1,153 +1,125 @@
 <script setup lang="ts">
-// The item check's three marks on a modifier, as in the map check (⛔ low, ⚠ fair, ★ good), each
-// with its tier range: "from" and "to" boxes (one filled = that tier only, none = every tier).
-// Clicking a mark turns it on (every tier) or off. Each keystroke saves.
-// Then the gear score: T1's points (lower tiers 10% less each), and the points of any tier typed
-// by hand ("per tier").
-import { ref, watch } from "vue";
-import { autoScore, DEFAULT_T1_POINTS } from "./gear-score";
-import { GRADES, type Grade, type RuleRanges, type TierRange } from "./tier-rules";
+// What the user thinks of a modifier: which of its tiers are too low, fair or wanted, and what each is worth.
+import { computed, reactive, ref, watch } from "vue";
 import { t } from "../i18n/i18n";
+import { autoScore, DEFAULT_T1_POINTS } from "./gear-score";
+import type { Grade, RuleRanges, TierRange } from "./tier-rules";
 
-const props = defineProps<{ ranges?: RuleRanges; tiers: number }>();
+const props = defineProps<{ ranges?: RuleRanges; /** How many it has. */ tiers: number }>();
 const emit = defineEmits<{ change: [ranges: RuleRanges] }>();
 
-const ICONS: Record<Grade, string> = { low: "⛔", fair: "⚠", good: "★" };
-const TITLES: Record<Grade, string> = {
-  low: "Red: tiers too low for this build",
-  fair: "Orange: fair tiers",
-  good: "Green: the tiers you want",
-};
+const say = (text: string) => text;
+const MARKS: { grade: Grade; sign: string; about: string }[] = [
+  { grade: "low", sign: "⛔", about: say("Red: tiers too low for this build") },
+  { grade: "fair", sign: "⚠", about: say("Orange: fair tiers") },
+  { grade: "good", sign: "★", about: say("Green: the tiers you want") },
+];
 
-/** Our own copy, changed at once: a click right after typing builds on it, not on the saved rule. */
-const current = ref<RuleRanges>({});
-/** The boxes' text, as typed (a single tier shows in "from" only). */
-const texts = ref<Record<Grade, [string, string]>>({ low: ["", ""], fair: ["", ""], good: ["", ""] });
+// The rule is saved with each key and comes back later: what is typed meanwhile must not be lost.
 const root = ref<HTMLElement>();
-/** The points boxes, as typed: T1's, and each tier's (index 0 = T1). */
-const scoreText = ref("");
-const tierTexts = ref<string[]>([]);
-const perTier = ref(false);
-function load(r: RuleRanges | undefined) {
-  current.value = { ...r };
-  scoreText.value = r?.score != null ? String(r.score) : "";
-  tierTexts.value = Array.from({ length: props.tiers }, (_, i) => (r?.scores?.[i] != null ? String(r.scores[i]) : ""));
-  if (r?.scores?.some((s) => s != null)) perTier.value = true;
-  for (const g of GRADES) {
-    const range = r?.[g];
-    texts.value[g] = range && range.length === 2 ? [String(range[0]), range[0] === range[1] ? "" : String(range[1])] : ["", ""];
-  }
-}
-load(props.ranges);
-// The saved rule came back (or another one is shown): reload, unless the user is typing here.
+const rule = ref<RuleRanges>({});
+/** By box: what is in it, until the user leaves them all. */
+const typed = reactive(new Map<string, string>());
+const each = ref(false);
 watch(
   () => props.ranges,
-  (r) => {
-    if (!root.value?.contains(document.activeElement)) load(r);
+  (saved) => {
+    if (root.value?.contains(document.activeElement)) return;
+    typed.clear();
+    rule.value = { ...saved };
+    each.value ||= !!saved?.scores?.some((points) => points !== null);
   },
+  { immediate: true },
 );
+function change(part: RuleRanges) {
+  rule.value = { ...rule.value, ...part };
+  emit("change", rule.value);
+}
 
-function set(g: Grade, range: TierRange | null) {
-  current.value = { ...current.value, [g]: range };
-  emit("change", current.value);
+/** One tier alone is in the first box only. */
+function limits(grade: Grade): [string, string] {
+  const [from, to] = rule.value[grade] ?? [];
+  const saved = [from, from === to ? undefined : to];
+  return [0, 1].map((side) => typed.get(`${grade}${side}`) ?? String(saved[side] ?? "")) as [string, string];
 }
-function toggle(g: Grade) {
-  texts.value[g] = ["", ""];
-  set(g, current.value[g] ? null : []);
+function setLimit(grade: Grade, side: number, text: string) {
+  typed.set(`${grade}${side}`, text);
+  const given = limits(grade).map((box) => Number(box.trim()) || 0).filter(Boolean);
+  const range: TierRange = given.length ? [given[0]!, given[given.length - 1]!] : [];
+  change({ [grade]: range });
 }
-/** A box typed in (turns the mark on): one box = that tier alone, none = every tier. */
-function edit(g: Grade, side: 0 | 1, value: string) {
-  texts.value[g][side] = value;
-  const [from, to] = texts.value[g].map((v) => Number(v.trim()) || 0);
-  if (from && to) set(g, [from, to]);
-  else if (from || to) set(g, [from || to, from || to]);
-  else set(g, []);
+function flip(grade: Grade) {
+  typed.delete(`${grade}0`);
+  typed.delete(`${grade}1`);
+  change({ [grade]: rule.value[grade] ? null : [] });
 }
-const parse = (v: string) => {
-  const n = Number(v.trim().replace(",", "."));
-  return v.trim() && Number.isFinite(n) ? n : null;
+
+const number = (text: string) => {
+  const value = Number(text.trim().replace(",", "."));
+  return text.trim() && Number.isFinite(value) ? value : null;
 };
-function editScore(value: string) {
-  scoreText.value = value;
-  current.value = { ...current.value, score: parse(value) };
-  emit("change", current.value);
+const best = computed(() => typed.get("best") ?? String(rule.value.score ?? ""));
+function setBest(text: string) {
+  typed.set("best", text);
+  change({ score: number(text) });
 }
-function editTier(i: number, value: string) {
-  tierTexts.value[i] = value;
-  current.value = { ...current.value, scores: tierTexts.value.map(parse) };
-  emit("change", current.value);
+const points = computed(() => Array.from({ length: props.tiers }, (_, place) => typed.get(`tier${place}`) ?? String(rule.value.scores?.[place] ?? "")));
+function setPoints(place: number, text: string) {
+  typed.set(`tier${place}`, text);
+  change({ scores: points.value.map(number) });
 }
-/** What a tier gets without a typed value. */
-const autoOf = (tier: number) => String(autoScore(current.value.score ?? DEFAULT_T1_POINTS, tier));
+const written = (event: Event) => (event.target as HTMLInputElement).value;
 </script>
 
 <template>
   <span ref="root" class="tier-marks">
-    <span class="controls">
-    <span v-for="g in GRADES" :key="g" class="mark" :class="[g, { on: current[g] }]">
-      <button type="button" :title="t(TITLES[g])" @click.stop="toggle(g)">{{ ICONS[g] }}</button>
-      <input type="text" inputmode="numeric" :value="texts[g][0]" :placeholder="current[g] ? t('all') : 'T'" :title="t('From tier')" @input="edit(g, 0, ($event.target as HTMLInputElement).value)" />
-      <input type="text" inputmode="numeric" :value="texts[g][1]" :placeholder="current[g] ? t('all') : 'T'" :title="t('To tier')" @input="edit(g, 1, ($event.target as HTMLInputElement).value)" />
+    <span class="line">
+      <span v-for="{ grade, sign, about } in MARKS" :key="grade" :class="['mark', grade, { on: rule[grade] }]">
+        <button type="button" :title="t(about)" :aria-pressed="!!rule[grade]" @click="flip(grade)">{{ sign }}</button>
+        <input
+          v-for="(text, side) in limits(grade)" :key="side" :value="text" type="text" inputmode="numeric"
+          :placeholder="rule[grade] ? t('all') : 'T'" :title="side ? t('To tier') : t('From tier')" @input="setLimit(grade, side, written($event))"
+        />
+      </span>
+      <span class="points">
+        <input
+          :value="best" :class="{ on: rule.score != null }" type="text" inputmode="decimal" :placeholder="`${DEFAULT_T1_POINTS} pts`"
+          :title="t('Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.')" @input="setBest(written($event))"
+        />
+        <button type="button" :aria-expanded="each" :title="t('Points of each tier, typed by hand')" @click="each = !each">{{ t("per tier") }}</button>
+      </span>
     </span>
-    <span class="score" :class="{ on: current.score != null }">
-      <input
-        type="text"
-        inputmode="decimal"
-        :value="scoreText"
-        :placeholder="`${DEFAULT_T1_POINTS} pts`"
-        :title="t('Gear score: points of the best tier (T1), 100 when empty. Each lower tier gets 10% of them less.')"
-        @input="editScore(($event.target as HTMLInputElement).value)"
-      />
-      <button type="button" class="per-tier" :class="{ open: perTier }" :title="t('Points of each tier, typed by hand')" @click.stop="perTier = !perTier">
-        {{ t("per tier") }}
-      </button>
-    </span>
-    </span>
-    <span v-if="perTier" class="tiers">
-      <label v-for="(_, i) in tierTexts" :key="i">
-        T{{ i + 1 }}
-        <input type="text" inputmode="decimal" :value="tierTexts[i]" :placeholder="autoOf(i + 1)" @input="editTier(i, ($event.target as HTMLInputElement).value)" />
+    <span v-if="each" class="each">
+      <label v-for="(text, place) in points" :key="place">
+        T{{ place + 1 }}
+        <input :value="text" type="text" inputmode="decimal" :placeholder="String(autoScore(rule.score ?? DEFAULT_T1_POINTS, place + 1))" @input="setPoints(place, written($event))" />
       </label>
     </span>
   </span>
 </template>
 
 <style scoped>
-.tier-marks { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; flex: 0 1 auto; max-width: 100%; }
-.controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
-.score { display: inline-flex; align-items: center; gap: 0.15rem; }
-.score input { width: 3.8em; }
-.score.on input { border-color: #2f6a8a; color: #8fc8e8; }
-.per-tier {
-  background: #17262a; color: #84989a; border: 1px solid #2b3d42; border-radius: 3px; padding: 0 0.3rem;
-  cursor: pointer; font: inherit; font-size: 0.8em;
-}
-.per-tier.open { color: #8fc8e8; border-color: #2f6a8a; }
-/* Always lines of their own, under the marks: a tier's name and its box never part. */
-.tiers { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; flex-basis: 100%; font-size: 0.85em; color: #9db0b0; }
-.tiers label { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
-.tiers input { width: 3em; }
-.score input, .tiers input {
-  text-align: center; padding: 0 0.1rem; background: #101c1f; color: #eaf0ea;
-  border: 1px solid #2b3d42; border-radius: 3px; font: inherit; font-size: 0.9em;
-}
-.score input::placeholder, .tiers input::placeholder { color: #84989a; }
-.mark { display: inline-flex; align-items: center; gap: 0.1rem; }
-.mark button {
-  background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 3px; padding: 0 0.25rem; cursor: pointer; font: inherit; line-height: 1.3;
-}
-.mark:not(.on) button { opacity: 0.5; filter: grayscale(1); }
-.mark:not(.on) button:hover { opacity: 0.8; filter: none; }
-.mark.low.on button { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
-.mark.fair.on button { color: #f0a65a; border-color: #a8692c; }
-.mark.good.on button { color: #8fd6a8; border-color: #3f7d58; }
-.mark input {
-  width: 1.9em; text-align: center; padding: 0 0.1rem; background: #101c1f; color: #eaf0ea;
-  border: 1px solid #2b3d42; border-radius: 3px; font: inherit; font-size: 0.9em;
-}
-.mark:not(.on) input { opacity: 0.5; }
-.mark.low.on input { border-color: #7a2a30; }
-.mark.fair.on input { border-color: #6e4a26; }
-.mark.good.on input { border-color: #2f5a40; }
-.mark input::placeholder { color: #84989a; }
+.tier-marks, .line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
+.tier-marks { --edge: #2b3d42; }
+.mark, .points, label { display: inline-flex; align-items: center; gap: 0.15rem; }
+/* Under the marks, on lines of its own. */
+.each { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.35rem 0.8rem; color: #9db0b0; font-size: 0.85em; }
+
+input, button { font: inherit; border: 1px solid var(--edge); border-radius: 3px; }
+input { width: 2.6em; padding: 0 0.1rem; color: #eaf0ea; background: #101c1f; text-align: center; font-size: 0.9em; }
+input::placeholder { color: #84989a; }
+.points input { width: 3.8em; }
+.each input { width: 3em; }
+.points input.on { --edge: #2f6a8a; color: #8fc8e8; }
+button { padding: 0 0.3rem; color: #84989a; background: #17262a; line-height: 1.3; cursor: pointer; }
+.points button { font-size: 0.8em; }
+.points button[aria-expanded="true"] { --edge: #2f6a8a; color: #8fc8e8; }
+
+.mark:not(.on) { opacity: 0.55; }
+.mark:not(.on) button { filter: grayscale(1); }
+.mark:not(.on):hover { opacity: 0.85; }
+.mark.on button { color: var(--mark); }
+.mark.low.on { --mark: #ff7a6b; --edge: #8f353a; }
+.mark.fair.on { --mark: #f0a65a; --edge: #855a2e; }
+.mark.good.on { --mark: #8fd6a8; --edge: #387250; }
 </style>

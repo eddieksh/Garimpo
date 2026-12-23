@@ -11,7 +11,7 @@ export const COLUMN = 520;
 const ECHO = 600;
 const SETTLED = 400;
 /** What keeps the mouse for itself when it is pressed there. */
-const CONTROLS = "button, input, select, textarea, label, a, .rule-click";
+const CONTROLS = "button, input, select, textarea, label, a, summary, [role='button']";
 
 export type Edge = Parameters<ReturnType<typeof getCurrentWindow>["startResizeDragging"]>[0];
 

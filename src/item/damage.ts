@@ -80,3 +80,6 @@ export function elementalDps(item: CopiedItem, added: Partial<Record<Element, Hi
   }
   return split;
 }
+
+/** No decimals from 10 on. */
+export const formatDps = (dps: number) => dps.toFixed(dps < 10 ? 1 : 0);

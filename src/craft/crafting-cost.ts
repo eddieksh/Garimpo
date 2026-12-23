@@ -1,11 +1,9 @@
-/** Sum a complete material recipe in one common price basis; unknown is never zero. */
-export function materialsValue(materials:{name:string;count:number}[],values:Record<string,number>|undefined):number|undefined{
- if(!values||!materials.length)return;
- let total=0;
- for(const m of materials){
-  const value=values[m.name];
-  if(!Number.isSafeInteger(m.count)||m.count<=0||value===undefined||!Number.isFinite(value)||value<=0)return;
-  total+=m.count*value;
- }
- return Number.isFinite(total)?total:undefined;
+// What a list of materials is worth, in the prices' own unit.
+
+export interface Material { name: string; count: number }
+
+/** undefined as soon as one of them has no price: a part of the cost would pass for all of it. */
+export function materialsValue(materials: Material[], values: Record<string, number> = {}): number | undefined {
+  const costs = materials.map(({ name, count }) => (Number.isSafeInteger(count) ? count * (values[name] ?? 0) : 0));
+  return costs.length && costs.every((cost) => cost > 0 && Number.isFinite(cost)) ? costs.reduce((sum, cost) => sum + cost) : undefined;
 }

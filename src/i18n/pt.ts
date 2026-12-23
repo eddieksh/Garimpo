@@ -295,6 +295,7 @@ export const PT: Record<string, string> = {
   "Unknown base type: possible mods unavailable.": "Tipo de base desconhecido: modificadores possíveis indisponíveis.",
   "Omens:": "Omens:",
   "Use: {bone}": "Usar: {bone}",
+  "1 free": "1 livre",
   "{n} free": "{n} livres",
   "full": "cheio",
   "Picked currencies can add": "As moedas escolhidas podem adicionar",
