@@ -106,3 +106,22 @@ const USUAL = ["exalted", "divine", "chaos"];
 export function looksPriceFixed(listings: Listing[]): boolean {
   return listings.length >= 8 && listings.filter((l) => USUAL.includes(l.currency)).length * 3 < listings.length;
 }
+
+/** What to write on the item to sell it at this price ("~b/o 5 divine"): whole orbs only. */
+export function priceNote(exalted: number, divineRate: number | undefined): string | undefined {
+  if (!Number.isFinite(exalted) || exalted <= 0) return undefined;
+  const divines = divineRate ? Math.round(exalted / divineRate) : 0;
+  // In Divine Orbs when rounding doesn't change the price.
+  if (divineRate && divines >= 1 && Math.abs(divines * divineRate - exalted) <= exalted * 0.05) return `~b/o ${divines} divine`;
+  return Math.round(exalted) >= 1 ? `~b/o ${Math.round(exalted)} exalted` : undefined;
+}
+
+/** The price the item is on sale for, from its own note, in Exalted Orbs. */
+export function notedPrice(note: string | undefined, units: Partial<Record<string, number>>): number | undefined {
+  const m = /^~(?:b\/o|price)\s+(\d+(?:\.\d+)?)(?:\/(\d+))?\s+([a-z-]+)$/.exec(note?.trim() ?? "");
+  const value = m && (Number(m[1]) / Number(m[2] ?? 1)) * ((units[m[3]!] ?? NaN) / (units.exalted ?? NaN));
+  return value && Number.isFinite(value) ? value : undefined;
+}
+/** How the item's own price stands among the offers. */
+export const ownPriceSays = (own: number, range: { low: number; typical: number }): string =>
+  own < range.low * 0.95 ? "cheaper than every offer" : own > range.typical * 1.15 ? "above the typical price" : "in line with the offers";

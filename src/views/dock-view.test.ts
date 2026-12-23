@@ -37,7 +37,7 @@ beforeEach(() => {
 
 it("opens each view of the main window", async () => {
   const { places, brand } = await open();
-  expect(places()).toHaveLength(8);
+  expect(places()).toHaveLength(9);
   await click(places()[2]);
   await click(brand);
   expect(sent("dock_open")).toEqual([{ view: "market" }, { view: null }]);
@@ -67,7 +67,7 @@ it("folds down to the logo, and still opens under the mouse", async () => {
   expect(places()).toHaveLength(0);
   on(bar, "onPointerenter");
   await wait(300);
-  expect(places()).toHaveLength(8);
+  expect(places()).toHaveLength(9);
 });
 
 it("a drag moves the bar and doesn't open the window; a shaky click still does", async () => {

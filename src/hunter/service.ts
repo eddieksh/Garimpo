@@ -9,8 +9,9 @@ import { currencyName } from "../item/listing";
 import { toListing } from "../item/trade-listing";
 import { modData } from "../mod-data";
 import { formatPrice, prices, refreshPrices } from "../prices";
-import type { Settings } from "../settings";
-import { shortPrice } from "../market/rows";
+import { saveSettings, type Settings } from "../settings";
+import { checkAlerts } from "../market/alerts";
+import { marketRows, percent, shortPrice } from "../market/rows";
 import { refreshUniques, uniques } from "../market/uniques";
 import { t } from "../i18n";
 import { currencyValue, judge, limitOf, watchQuery, WATCHES_MAX, type Deal } from "./hunter";
@@ -68,6 +69,8 @@ export async function travel(deal: FoundDeal) {
 export function startHunter(settings: () => Settings | null): () => void {
   let sent = "";
   let stopped = false;
+  /** One at a time: the same price must not be told twice. */
+  let telling: Promise<void> = Promise.resolve();
   const releases: UnlistenFn[] = [];
   const keep = (release: UnlistenFn) => (stopped ? release() : releases.push(release));
 
@@ -117,13 +120,38 @@ export function startHunter(settings: () => Settings | null): () => void {
     }
   }
 
+  /** The followed items whose price was reached: told over the game, once (alerts.ts). */
+  async function tellAlerts() {
+    const s = settings();
+    const snapshot = prices.snapshot;
+    // Prices of another league would tell nonsense.
+    if (!s?.followed.some((f) => f.alert) || !snapshot || uniques.snapshot?.league !== snapshot.league) return;
+    const { followed, due } = checkAlerts(marketRows(snapshot, uniques.snapshot), s.followed);
+    if (followed === s.followed) return;
+    await saveSettings({ followed });
+    for (const { item, row } of due) {
+      const alert = item.alert!;
+      await invoke("hunter_alert", {
+        offer: {
+          id: `price/${item.name}/${item.base}/${alert.exalted}/${snapshot.fetchedAt}`, token: "", alert: true, title: item.name,
+          detail: t(alert.above ? "Price alert: it went up to {price}" : "Price alert: it went down to {price}", { price: priceText(alert.exalted) }),
+          price: priceText(row.exalted), market: "", off: row.change === undefined ? "" : percent(row.change),
+        },
+      });
+    }
+  }
+
   const refresh = () => {
     const s = settings();
-    if (s?.hunter?.enabled) refreshMarket(s);
+    if (s?.hunter?.enabled || s?.followed?.some((f) => f.alert)) refreshMarket(s);
   };
   const unfollow = follow(
-    [() => settings()?.hunter, () => settings()?.prices.league, () => prices.snapshot?.fetchedAt, () => uniques.snapshot?.fetchedAt],
-    () => { refresh(); sync(); },
+    [() => settings()?.hunter, () => settings()?.followed, () => settings()?.prices.league, () => prices.snapshot?.fetchedAt, () => uniques.snapshot?.fetchedAt],
+    () => {
+      refresh();
+      // The alert comes after: turning the searches off empties what is on screen.
+      telling = telling.then(() => sync()).then(tellAlerts).catch((e) => debugLog(`price alerts: ${e}`));
+    },
     { deep: true, immediate: true },
   );
   const timer = setInterval(refresh, PRICES_EVERY);

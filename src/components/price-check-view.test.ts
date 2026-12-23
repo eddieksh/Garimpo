@@ -28,6 +28,7 @@ beforeEach(() => {
 const { default: TradePanel } = await import("./TradePanel.vue");
 const { readItem } = await import("../mod-data");
 const { uniques } = await import("../market/uniques");
+const { prices } = await import("../prices");
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function open(copied: string) {
   const root = new ViewNode("root");
@@ -120,5 +121,21 @@ it("the hidden stats and the counted modifiers show when asked, and only then", 
   await flush();
   expect(labels().some((l) => l.includes("to Evasion Rating"))).toBe(true);
   expect(problems).toEqual([]);
+  close();
+});
+
+it("suggests the note to sell at, and copies it", async () => {
+  calls.currency = "exalted";
+  prices.snapshot = { league: "Standard", fetchedAt: Date.now(), units: { exalted: 1, divine: 50 }, values: {} } as any;
+  const { root, close } = await open(`${rareGloves.trimEnd()}\n--------\nNote: ~b/o 1 divine`);
+  await flush();
+  expect(root.all("p", "own-price")[0].text).toContain("above the typical price");
+  const notes = root.all("p", "sell")[0].all("button");
+  expect(notes.map((n) => n.all("code")[0].text)).toEqual(["~b/o 1 exalted"]);
+  await click(notes[0]);
+  await flush();
+  expect(calls.invoke.mock.calls.slice(-1)[0]).toEqual(["copy_price_note", { note: "~b/o 1 exalted" }]);
+  expect(root.all("p", "sell")[0].text).toContain("Copied");
+  prices.snapshot = null;
   close();
 });

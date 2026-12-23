@@ -83,7 +83,7 @@ const keys = computed(() => {
           <h2>{{ t("Followed") }}</h2>
           <ul v-if="followed.length" class="plain">
             <li v-for="f in followed" :key="f.item.name + f.item.base">
-              <span class="what">{{ f.item.name }}</span>
+              <span class="what">{{ f.item.name }} <span v-if="f.item.alert?.told" class="good" :title="t('Reached: {price}', { price: priceText(f.item.alert.exalted) })">{{ t("price reached") }}</span></span>
               <span class="price">{{ f.row ? priceText(f.row.exalted) : "—" }}</span>
               <span class="change" :class="tone(f.since)" :title="t('Since {date}', { date: new Date(f.item.since).toLocaleDateString() })">{{ f.since === undefined ? "" : percent(f.since) }}</span>
             </li>

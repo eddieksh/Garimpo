@@ -300,7 +300,8 @@ async fn fetch(app: &AppHandle, id: &str, search_id: &str, ids: Vec<String>) {
 #[tauri::command]
 pub fn hunter_alert(app: AppHandle, offer: Offer) {
     let hunter = settings::current(&app).hunter;
-    if !hunter.enabled || !lock(&ALERTS).push(offer, Instant::now()) {
+    // A price alert was asked for on the item itself: it doesn't need the hunter.
+    if !(hunter.enabled || offer.alert) || !lock(&ALERTS).push(offer, Instant::now()) {
         return;
     }
     if hunter.sound {
@@ -392,6 +393,9 @@ pub fn tick(app: &AppHandle) {
     let (changed, something) = {
         let mut alerts = lock(&ALERTS);
         let mut note = lock(&NOTE);
+        if !VISIBLE.load(Ordering::SeqCst) {
+            alerts.hold(now);
+        }
         if alerts.shown().is_none() && note.is_none() && !VISIBLE.load(Ordering::SeqCst) {
             return;
         }
@@ -412,6 +416,9 @@ pub fn buy(app: &AppHandle) {
     debug::line("[hunter] travel key pressed");
     *lock(&NOTE) = None;
     refresh(app);
+    if offer.alert {
+        return;
+    }
     // The test alert of the options.
     if offer.token.is_empty() {
         *lock(&NOTE) = Some(("Test: a real offer would travel now.".into(), Instant::now()));

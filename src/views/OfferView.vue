@@ -8,7 +8,7 @@ import { getSettings, type Settings } from "../settings";
 import { applyLanguage, t } from "../i18n";
 
 interface View {
-  offer: { id: string; title: string; detail: string; price: string; market: string; off: string } | null;
+  offer: { id: string; title: string; detail: string; price: string; market: string; off: string; alert?: boolean } | null;
   note: string | null;
   waiting: number;
   buyKey: string;
@@ -31,7 +31,7 @@ onUnmounted(() => unlisten.forEach((release) => release()));
     <div class="top"><strong class="title">{{ view.offer.title }}</strong><span v-if="view.offer.off" class="off">{{ view.offer.off }}</span></div>
     <div class="detail">{{ t(view.offer.detail) }}</div>
     <div class="price"><strong>{{ view.offer.price }}</strong><span v-if="view.offer.market"> {{ t("market: {price}", { price: view.offer.market }) }}</span></div>
-    <div class="keys"><kbd>{{ view.buyKey }}</kbd> {{ t("go to the hideout") }} <kbd>{{ view.dismissKey }}</kbd> {{ t("put away") }}<span v-if="view.waiting" class="waiting">+{{ view.waiting }}</span></div>
+    <div class="keys"><template v-if="!view.offer.alert"><kbd>{{ view.buyKey }}</kbd> {{ t("go to the hideout") }} </template><kbd>{{ view.dismissKey }}</kbd> {{ t("put away") }}<span v-if="view.waiting" class="waiting">+{{ view.waiting }}</span></div>
   </div>
   <div v-else-if="view?.note" class="offer note">{{ t(view.note) }}</div>
 </template>

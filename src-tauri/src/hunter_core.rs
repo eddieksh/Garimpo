@@ -112,6 +112,9 @@ pub struct Offer {
     pub off: String,
     #[serde(skip_serializing)]
     pub token: String,
+    /// A price reached in the market, not a listing: there is nowhere to travel.
+    #[serde(default)]
+    pub alert: bool,
 }
 
 /// The alert window must be shown, hidden or drawn again. `something`: an offer or a note to show.
@@ -192,9 +195,21 @@ impl Alerts {
         true
     }
 
+    /// A price alert that couldn't be seen yet (the game isn't in front) doesn't grow old.
+    pub fn hold(&mut self, now: Instant) {
+        for (offer, since) in self.shown.iter_mut().chain(self.waiting.iter_mut()) {
+            if offer.alert {
+                *since = now;
+            }
+        }
+    }
+
+    /// The hunt stopped: its offers go, the price alerts stay.
     pub fn clear(&mut self) {
-        self.shown = None;
-        self.waiting.clear();
+        self.waiting.retain(|(offer, _)| offer.alert);
+        if !self.shown.as_ref().is_some_and(|(offer, _)| offer.alert) {
+            self.shown = self.waiting.pop_front();
+        }
     }
 
     /// The newest one waiting first: the older ones are the likeliest to be sold.
@@ -284,6 +299,21 @@ mod tests {
         assert!(out_of_step(false, true, true, false));
         assert!(!out_of_step(false, true, true, true));
         assert!(!out_of_step(false, false, true, false));
+    }
+
+    #[test]
+    fn a_price_alert_waits_for_the_game() {
+        let (mut alerts, start) = (Alerts::new(), Instant::now());
+        alerts.push(Offer { alert: true, ..offer("price") }, start);
+        alerts.push(offer("a"), start);
+        alerts.hold(start + ms(60_000));
+        assert!(!alerts.tick(start + ms(60_100), TTL));
+        assert_eq!(alerts.shown().unwrap().id, "price");
+        alerts.clear();
+        assert_eq!((alerts.shown().unwrap().id.as_str(), alerts.waiting()), ("price", 0));
+        // Seen, it goes away like the others.
+        assert!(alerts.tick(start + ms(60_000) + TTL, TTL));
+        assert!(alerts.shown().is_none());
     }
 
     #[test]

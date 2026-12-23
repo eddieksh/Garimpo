@@ -1,5 +1,6 @@
 // The market view's list: uniques and currency-like items together, in Exalted Orbs.
 import type { Trend } from "../prices";
+import type { PriceAlert } from "./alerts";
 import { FEW_LISTINGS, type UniqueSnapshot } from "./unique-prices";
 
 export interface MarketRow {
@@ -68,6 +69,8 @@ export interface FollowedItem {
   base: string;
   exalted: number;
   since: number;
+  /** Tell when the market reaches a price (alerts.ts). */
+  alert?: PriceAlert;
 }
 export const isSame = (a: { name: string; base: string }, b: { name: string; base: string }) => a.name === b.name && a.base === b.base;
 

@@ -1,5 +1,9 @@
-**Garimpo 0.5.5**
+**Garimpo 0.6.0**
 
+- Alerta de preço: clique no sino de um item no Mercado, escolha o valor e receba um aviso por cima do jogo quando ele chegar lá.
+- Página Mapas: mapas feitos, mapas por hora, tempo médio e mortes da sessão, lidos do log do próprio jogo.
+- Busca de waystones pronta para colar no baú, feita com os modificadores que você marcou (jogo em inglês).
+- Verificação de preço com a nota de venda pronta para copiar.
 - O botão "Atualizar app" usa a página nova do projeto. O instalador é gerado no Windows e verificado pelo Microsoft Defender.
 - Verificação de preço (Alt + F) refeita no modelo do Exiled Exchange 2: busca só o que faz o preço, mostra o menor preço e o preço típico, e tem uma aba para a base de craft.
 - Valor dos itens no chão em Exalted e Chaos, sem arredondar, ou em Divine a partir de dois. Os valores continuam em uma lista à direita quando você anda ou clica.

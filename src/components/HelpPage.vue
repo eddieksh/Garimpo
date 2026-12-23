@@ -29,6 +29,17 @@ const sections = computed<Section[]>(() => {
     { icon: "palette", title: "Theme", steps: [t("Choose Garimpo (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
     { icon: "notebook-pen", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
     {
+      icon: "bell", title: "Price alert",
+      steps: [t("The bell of an item in Market sets a price alert: Garimpo tells you once, over the game, when the price gets there. Prices are read about once an hour.")],
+    },
+    {
+      icon: "map", title: "Maps",
+      steps: [
+        "Maps shows your session: maps finished, maps an hour, average time and deaths, read from the game's log.",
+        "In Maps, copy the waystone search and paste it in the stash: it leaves out what you marked as brick or dangerous in Map check.",
+      ].map((step) => t(step)),
+    },
+    {
       icon: "coins", title: "Wealth",
       steps: [
         "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.",

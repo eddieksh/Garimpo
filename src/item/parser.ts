@@ -74,6 +74,8 @@ export interface ParsedItem {
   /** Allocated notables outside the modifiers (Distorted Amulet). Anointed ones are in `enchants`. */
   allocations?: string[];
   mods: ParsedMod[];
+  /** The seller's note, as it is on the item: "~b/o 5 divine". */
+  note?: string;
   /** Damage and attack speed, for weapons. */
   weapon?: WeaponStats;
   /** Armour, evasion and energy shield as shown (quality and the item's mods included). */
@@ -240,6 +242,8 @@ function parseSection(section: string[], item: ParsedItem, labels: Labels): void
     if (required) item.requiredLevel = Number(required[1]);
     const stack = /^(?:Stack Size|Taille de la pile|Taille de pile)\s*:\s*([\d\s.,\u00a0]+)\//.exec(line);
     if (stack) item.stackSize = Number(stack[1].replace(/[\s.,\u00a0]/g, ""));
+    const note = /^(?:Note|Nota)\s*:\s*(~.+)$/.exec(line);
+    if (note) item.note = note[1].trim();
     const quality = labels.quality.exec(line);
     if (quality) item.quality = Number(quality[1]);
     const catalyst = /^(?:Quality|Qualit[ée])\s*\(([^)]+)\)\s*:\s*\+(\d+)%/.exec(line);

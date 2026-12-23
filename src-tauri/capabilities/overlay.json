@@ -43,6 +43,7 @@
     "allow-trade-travel",
     "allow-hide-overlay",
     "allow-trade-search",
+    "allow-copy-price-note",
     "allow-trade-fetch",
     "allow-show-overlay",
     "allow-overlay-ready",

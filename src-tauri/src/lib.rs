@@ -19,6 +19,7 @@ mod note_overlay;
 mod played;
 mod prices;
 mod saved;
+mod session;
 mod settings;
 mod trade;
 mod trade_login_window;
@@ -339,6 +340,8 @@ pub fn run() {
             wealth::wealth_capture,
             played::played_answers,
             played::send_played,
+            session::session_events,
+            item_copy::copy_price_note,
             overlay::show_overlay,
             overlay::hide_overlay,
             overlay::overlay_max_height,

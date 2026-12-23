@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import gloves from "./fixtures/rare-gloves.txt?raw";
 import official from "./fixtures/trade-filters-official.json";
 import { parseItem } from "./parser";
-import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, priceRange, withFilters } from "./price-check";
+import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, priceRange, priceNote, notedPrice, ownPriceSays, withFilters } from "./price-check";
 import { canPriceCheck } from "./gem-trade";
 import { modData } from "../mod-data";
 import { tradeSearch } from "./trade";
@@ -75,6 +75,18 @@ it("the cheapest price and the middle of the ten cheapest, in Exalted, whatever 
   const range = priceRange([listing("a", 1), listing("b", 50, "exalted"), listing("c", 40, "exalted"), listing("d", 20, "chaos"), listing("e", 9, "aug")], units);
   expect(range).toEqual({ low: 40, typical: 75, of: 4 });
   expect(priceRange([listing("a", 1), listing("b", 2)], units)).toBeUndefined();
+});
+
+it("the note to sell it: whole orbs, in Divine Orbs when that is the price", () => {
+  expect([2010, 1000, 620, 35.4, 0.2].map((v) => priceNote(v, 400))).toEqual(["~b/o 5 divine", "~b/o 1000 exalted", "~b/o 620 exalted", "~b/o 35 exalted", undefined]);
+  expect(priceNote(500, undefined)).toBe("~b/o 500 exalted");
+});
+
+it("the item's own price, read from its note and compared", () => {
+  const units = { exalted: 2, divine: 800 };
+  expect(["~b/o 5 divine", "~price 3/2 divine", "~b/o 10 mirror", "for sale", undefined].map((n) => notedPrice(n, units))).toEqual([2000, 600, undefined, undefined, undefined]);
+  expect(parseItem(`${gloves}\n--------\nNote: ~b/o 5 divine`)!.note).toBe("~b/o 5 divine");
+  expect([50, 100, 200].map((v) => ownPriceSays(v, { low: 80, typical: 110 }))).toEqual(["cheaper than every offer", "in line with the offers", "above the typical price"]);
 });
 
 it("one line per seller and price", () => {

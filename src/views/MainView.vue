@@ -19,6 +19,7 @@ import { createPlayedReturn } from "../wealth/played-return";
 import WealthPanel from "../components/WealthPanel.vue";
 import HunterPanel from "../components/HunterPanel.vue";
 import MarketPanel from "../components/MarketPanel.vue";
+import MapsPanel from "../components/MapsPanel.vue";
 import CraftProfitPanel from "../components/CraftProfitPanel.vue";
 import { hunter, startHunter } from "../hunter/service";
 import { invoke } from "@tauri-apps/api/core";
@@ -47,8 +48,8 @@ const optionsOpen = ref(false);
 /** Help view: each feature and how to use it. */
 const helpOpen = ref(false);
 const wealthOpen = ref(false);
-/** Deal hunter, market, craft profit or the item; "": home. */
-type Tool = "hunter" | "market" | "profit" | "item";
+/** Deal hunter, market, craft profit, the item or the maps; "": home. */
+type Tool = "hunter" | "market" | "profit" | "item" | "maps";
 const tool = ref<"" | Tool>("");
 /** The view shown, for the navigation. */
 const place = computed<Place>(() =>
@@ -61,7 +62,7 @@ function go(to: Place) {
   wealthOpen.value = to === "wealth";
   optionsOpen.value = to === "options";
   helpOpen.value = to === "help";
-  tool.value = to === "hunter" || to === "market" || to === "profit" || to === "item" ? to : "";
+  tool.value = to === "hunter" || to === "market" || to === "profit" || to === "item" || to === "maps" ? to : "";
 }
 const playedPending = ref(false);
 const playedReturn = createPlayedReturn(
@@ -224,6 +225,7 @@ watch(place, () => content.value?.scrollTo(0, 0), { flush: "post" });
     <HunterPanel v-else-if="tool === 'hunter' && settings" :settings="settings" @saved="settings = $event" @login-options="optionsSearch = { text: 'POESESSID' }; optionsOpen = true" />
     <MarketPanel v-else-if="tool === 'market' && settings" :settings="settings" @saved="settings = $event" />
     <CraftProfitPanel v-else-if="tool === 'profit' && settings" :settings="settings" />
+    <MapsPanel v-else-if="tool === 'maps' && settings" :settings="settings" @saved="settings = $event" @marks="optionsSearch = { text: t('Map check') }; optionsOpen = true" />
     <HomePanel v-else-if="place === 'home' && settings" :settings="settings" @go="go" />
     <template v-else>
     <template v-if="optionsOpen">

@@ -9,6 +9,8 @@ const COMMANDS: &[&str] = &[
     "wealth_capture",
     "played_answers",
     "send_played",
+    "session_events",
+    "copy_price_note",
     "show_overlay",
     "hide_overlay",
     "overlay_max_height",

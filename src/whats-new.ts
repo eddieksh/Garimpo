@@ -21,6 +21,21 @@ export interface ReleaseNotes {
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.6.0",
+    kind: "features",
+    title: { en: "Price alerts, map session and stash search", pt: "Alerta de preço, sessão de mapas e busca do baú" },
+    sections: [
+      {
+        items: [
+          { en: "Price alert: click the bell of an item in Market and choose a price. Garimpo tells you once, over the game, when the market gets there, even with the hunter off.", pt: "Alerta de preço: clique no sino de um item no Mercado e escolha o valor. O Garimpo avisa uma vez, por cima do jogo, quando o mercado chega lá, mesmo com o Caçador desligado." },
+          { en: "New Maps page: maps finished, maps an hour, average time and deaths of your session, read from the game's own log.", pt: "Página nova, Mapas: mapas feitos, mapas por hora, tempo médio e mortes da sua sessão, lidos do log do próprio jogo." },
+          { en: "Waystone search for the stash: made from the modifiers you marked, ready to paste. Only the waystones your build can run stay lit.", pt: "Busca de waystones para o baú: feita com os modificadores que você marcou, pronta para colar. Só ficam acesas as que sua build consegue fazer." },
+          { en: "Price check: the note to sell at the lowest or the typical price, copied with one click. An item already priced says how it compares with the offers.", pt: "Verificação de preço: a nota para vender pelo menor preço ou pelo típico, copiada com um clique. Um item que já tem preço mostra como ele está perto das ofertas." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.5.5",
     kind: "fixes",
     title: { en: "Updates from Garimpo's new page", pt: "Atualizações pela página nova do Garimpo" },

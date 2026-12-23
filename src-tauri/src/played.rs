@@ -76,7 +76,7 @@ fn steam_libraries(vdf: &str) -> Vec<PathBuf> {
 }
 
 /// The log the game wrote to last, among the places it is installed in (its own launcher, Steam).
-fn client_log() -> Option<PathBuf> {
+pub(crate) fn client_log() -> Option<PathBuf> {
     let mut folders: Vec<PathBuf> = registry(r"Software\GrindingGearGames\Path of Exile 2", "InstallLocation").map(PathBuf::from).into_iter().collect();
     if let Some(programs) = std::env::var_os("ProgramFiles(x86)") {
         folders.push(Path::new(&programs).join(r"Grinding Gear Games\Path of Exile 2"));

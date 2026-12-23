@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Price alerts: the bell of an item in Market. Told once over the game when the price of poe.ninja gets there, then again only after it went back by 3 %. Works with the deal hunter off, and waits for the game to be in front. Uncertain prices (under 5 on sale) never trigger one.
+- Maps page: the session read from Client.txt (read-only): maps finished, maps an hour, average time without the trips to the hideout, deaths and share of the time spent in maps.
+- Waystone search for the stash or a vendor, made from the marks of the build profile: bricks (and dangers) left out, a lowest tier, wanted modifiers if asked. At most 250 characters; what doesn't fit is listed. English client only.
+- Price check: the note to sell at the lowest or the typical price, copied with a click; an item with its own price is compared with the offers.
+- Ideas from Exilium, Sextant, PoE2 Exalt Overlay and Exiled Exchange 2; the code is Garimpo's own.
+
 ## 0.5.5
 
 - Updates: looked for at the project's new address (eddieksh/Garimpo). The update button says when no version is published yet.

@@ -354,7 +354,7 @@ mockIPC(
       case "take_pending_crash":
         return params.get("crash") ? "called `Option::unwrap()` on a `None` value (src\\overlay.rs:120:42)" : null;
       case "plugin:app|version":
-        return params.get("version") ?? "0.5.5";
+        return params.get("version") ?? "0.6.0";
       case "plugin:autostart|is_enabled":
         return true;
       default:

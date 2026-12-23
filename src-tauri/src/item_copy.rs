@@ -141,6 +141,22 @@ pub(crate) fn key(vk: VIRTUAL_KEY, up: bool) -> INPUT {
     }
 }
 
+/// "~b/o 5 divine": the only kind of text the overlay may put on the clipboard.
+fn is_price_note(text: &str) -> bool {
+    let Some((amount, currency)) = text.strip_prefix("~b/o ").and_then(|rest| rest.split_once(' ')) else { return false };
+    (1..=7).contains(&amount.len()) && amount.bytes().all(|b| b.is_ascii_digit()) && matches!(currency, "exalted" | "divine")
+}
+
+/// The price suggested by the price check, for the user to paste on the item. The overlay never has
+/// the focus, so its page can't write the clipboard itself.
+#[tauri::command]
+pub fn copy_price_note(note: String) -> Result<(), String> {
+    if !is_price_note(&note) {
+        return Err("Not a price note".into());
+    }
+    clipboard_win::set_clipboard_string(&note).map_err(|_| "Clipboard is busy".into())
+}
+
 /// Matches only the item-class headers supported by the clipboard parser.
 fn is_item_text(text: &str) -> bool {
     ["Item Class: ", "Classe d'objet : ", "Classe d’objet : ",
@@ -150,7 +166,14 @@ fn is_item_text(text: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_item_text;
+    use super::{is_item_text, is_price_note};
+    #[test]
+    fn copies_price_notes_only() {
+        assert!(is_price_note("~b/o 5 divine") && is_price_note("~b/o 620 exalted"));
+        for text in ["", "~b/o divine", "~b/o 5 mirror", "~b/o 5 divine\n/kick", "~b/o -5 divine", "/hideout"] {
+            assert!(!is_price_note(text), "{text}");
+        }
+    }
     #[test]
     fn accepts_supported_clipboard_headers() {
         assert!(is_item_text(include_str!("../../src/item/fixtures/rare-dagger-es.txt")));

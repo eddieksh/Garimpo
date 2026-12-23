@@ -702,6 +702,20 @@ pub struct FollowedItem {
     /// Its price then, in Exalted Orbs, and when (milliseconds since 1970).
     pub exalted: f64,
     pub since: u64,
+    /// Tell when the market reaches a price.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alert: Option<PriceAlert>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PriceAlert {
+    /// In Exalted Orbs.
+    pub exalted: f64,
+    /// The price goes up to it (true) or down to it.
+    pub above: bool,
+    /// Already told; again once the price has gone back.
+    pub told: bool,
 }
 
 /// Deal hunter: live searches for items sold far under their price. Off by default.

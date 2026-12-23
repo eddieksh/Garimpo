@@ -39,7 +39,7 @@ import {
 import { BEST_ITEM_LEVEL, needsOwnBase, normalSockets, statLines, type StatLine } from "../item/price-stats";
 import { startFromPriceCheck, type ItemStart } from "../item/advanced-trade";
 import { debugLog } from "../debug";
-import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, priceRange, withFilters, type PriceFilters } from "../item/price-check";
+import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, notedPrice, ownPriceSays, possibleUniques, priceNote, priceRange, withFilters, type PriceFilters } from "../item/price-check";
 import { FEW_LISTINGS, uniqueOf, type Unique } from "../market/unique-prices";
 import { uniques } from "../market/uniques";
 import { percent, shortPrice, sparkline, tone } from "../market/rows";
@@ -331,6 +331,30 @@ const inOrbs = (exalted: number) => {
   const { divine, exalted: one } = prices.snapshot?.units ?? {};
   return shortPrice(exalted, divine && one ? divine / one : undefined, formatPrice);
 };
+/** What to write on the item to sell it: like the cheapest offer, or at the typical price. */
+const notes = computed(() => {
+  const r = range.value;
+  if (!r) return [];
+  const { divine, exalted } = prices.snapshot?.units ?? {};
+  const rate = divine && exalted ? divine / exalted : undefined;
+  const list = [
+    { label: "Sell fast", note: priceNote(r.low, rate) },
+    { label: "Typical price", note: priceNote(r.typical, rate) },
+  ].flatMap(({ label, note }) => (note ? [{ label, note }] : []));
+  return list.filter((x, i) => list.findIndex((y) => y.note === x.note) === i);
+});
+const copiedNote = ref("");
+async function copyNote(note: string) {
+  try {
+    await invoke("copy_price_note", { note });
+    copiedNote.value = note;
+  } catch (e) {
+    priceError.value = errorText(e);
+  }
+}
+/** Already for sale: the price on it, and how it stands. */
+const ownPrice = computed(() => notedPrice(props.item.note, prices.snapshot?.units ?? {}));
+
 /** The same search, for prices in Exalted or Divine Orbs only. */
 function usualCurrencies() {
   priceCurrency.value = "exalted_divine";
@@ -518,6 +542,10 @@ watch(possible, (now) => {
         <span>{{ t("From") }} <b>{{ inOrbs(range.low) }}</b></span>
         <span class="typical" :title="t('The middle of the {n} cheapest offers', { n: range.of })">{{ t("Typical price") }} <b>≈ {{ inOrbs(range.typical) }}</b></span>
       </p>
+      <p v-if="range && ownPrice" class="own-price">{{ t("Your price: {price}", { price: inOrbs(ownPrice) }) }} · <b>{{ t(ownPriceSays(ownPrice, range)) }}</b></p>
+      <p v-if="notes.length" class="sell">
+        <button v-for="n in notes" :key="n.note" type="button" :title="t('Copies the note, to paste as the price of the item in your stash')" @click="copyNote(n.note)">{{ t(n.label) }} <code>{{ copiedNote === n.note ? t("Copied") : n.note }}</code></button>
+      </p>
       <p v-if="canRelax" class="fixed few-found">
         {{ t(results.total ? "Few items like this one on sale: this price is a guess." : "No item like this one on sale.") }}
         <button type="button" :disabled="loading" @click="relax">{{ t("Accept lower values") }}</button>
@@ -617,6 +645,12 @@ input[type="number"]::-webkit-inner-spin-button { display: none; }
 .range span { flex: 1; background: #0f1b1e; border-radius: 4px; padding: 0.3rem 0.6rem; color: #9db0b0; font-size: 0.82em; }
 .range b { display: block; color: #eaf0ea; font-size: 1.35em; }
 .range .typical b { color: #ffcf70; }
+.own-price { margin: 0 0 0.35rem; color: #9db0b0; font-size: 0.88em; }
+.own-price b { color: #eaf0ea; font-weight: 600; }
+.sell { display: flex; gap: 0.4rem; margin: 0 0 0.35rem; }
+.sell button { flex: 1; background: #17262a; color: #9db0b0; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; font-size: 0.82em; text-align: left; }
+.sell button:hover { border-color: #6d8e97; }
+.sell code { color: #eaf0ea; font-size: 1.05em; }
 .market { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; margin: 0.15rem 0 0; color: #9db0b0; font-size: 0.9em; }
 .market b { color: #eaf0ea; }
 .market svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }

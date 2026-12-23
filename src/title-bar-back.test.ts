@@ -12,7 +12,7 @@ it("the title bar's back arrow only returns to the overlay that opened the optio
   expect(mainView).toMatch(/function go\(to: Place\) \{\s*openedFrom\.value = null;/);
 });
 it("every view of the menu is reachable", () => {
-  expect([...TOP_PLACES, ...BOTTOM_PLACES].map((p) => p.id)).toEqual(["home", "hunter", "market", "profit", "item", "wealth", "notepad", "help", "options"]);
+  expect([...TOP_PLACES, ...BOTTOM_PLACES].map((p) => p.id)).toEqual(["home", "hunter", "market", "profit", "item", "maps", "wealth", "notepad", "help", "options"]);
   // The notepad hotkey still opens it.
   expect(mainView).toContain('listen("open-notepad", openNotepad)');
 });

@@ -5,6 +5,8 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import AppIcon from "./AppIcon.vue";
 import { filterRows, followedRows, isSame, marketRows, percent, sparkline, toggleFollowed, tone, type MarketFilter, type MarketRow } from "../market/rows";
+import { withAlert, type PriceAlert } from "../market/alerts";
+import PriceAlertEditor from "./PriceAlertEditor.vue";
 import { uniques } from "../market/uniques";
 import { priceText, refreshMarket } from "../hunter/service";
 import { prices } from "../prices";
@@ -32,6 +34,15 @@ const follows = (r: MarketRow) => props.settings.followed.some((x) => isSame(x, 
 const since = computed(() => new Map(followedRows(rows.value, props.settings.followed).map((f) => [f.row?.key, f.since])));
 async function follow(r: MarketRow) {
   emit("saved", await saveSettings({ followed: toggleFollowed(props.settings.followed, r, Date.now()) }));
+}
+const alertOf = (r: MarketRow) => props.settings.followed.find((x) => isSame(x, r))?.alert;
+/** The item whose alert is being set. */
+const editing = ref("");
+async function setAlert(r: MarketRow, alert: PriceAlert | undefined) {
+  // An alert follows the item too.
+  const list = follows(r) ? props.settings.followed : toggleFollowed(props.settings.followed, r, Date.now());
+  editing.value = "";
+  emit("saved", await saveSettings({ followed: withAlert(list, r, alert) }));
 }
 const hunted = (r: MarketRow) => props.settings.hunter.watches.some((w) => w.kind === "unique" && w.name === r.name && w.base === r.base);
 async function hunt(r: MarketRow) {
@@ -75,8 +86,11 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
           <tr v-for="r in found.slice(0, shown)" :key="r.key">
             <td>
               <button class="star" :class="{ on: follows(r) }" :aria-pressed="follows(r)" :aria-label="t(follows(r) ? 'Stop following' : 'Follow the price')" :title="t(follows(r) ? 'Stop following' : 'Follow the price')" @click="follow(r)"><AppIcon name="star" /></button>
+              <button class="star" :class="{ on: alertOf(r) }" :aria-label="t('Price alert')" :title="t('Price alert')" @click="editing = editing === r.key ? '' : r.key"><AppIcon name="bell" /></button>
               <strong>{{ r.name }}</strong> <span v-if="r.base" class="dim">{{ r.base }}</span>
               <span v-if="since.get(r.key) !== undefined" class="since" :class="tone(since.get(r.key))">{{ t("{change} since you follow it", { change: percent(since.get(r.key)!) }) }}</span>
+              <span v-if="alertOf(r) && editing !== r.key" class="since" :class="alertOf(r)!.told ? 'good' : 'dim'">{{ t(alertOf(r)!.told ? "Reached: {price}" : "Alert at {price}", { price: priceText(alertOf(r)!.exalted) }) }}</span>
+              <PriceAlertEditor v-if="editing === r.key" :price="r.exalted" :alert="alertOf(r)" @save="setAlert(r, $event)" @close="editing = ''" />
             </td>
             <td>{{ priceText(r.exalted) }}<span v-if="r.shaky" class="warn" :title="t('Under 5 on sale, one odd price makes the market.')"> ?</span></td>
             <td :class="tone(r.change)">{{ r.change === undefined ? "—" : percent(r.change) }}</td>
@@ -99,9 +113,9 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
 <style scoped>
 td:last-child > * + * { margin-left: .4rem; }
 .more { margin-top: .6rem; }
-.tool .star { padding: .1rem; margin-right: .35rem; background: none; border-color: transparent; color: #6d8e97; vertical-align: -.2rem; }
+.tool .star { padding: .1rem; margin-right: .3rem; background: none; border-color: transparent; color: #6d8e97; vertical-align: -.2rem; }
 .tool .star svg { width: 1.05rem; height: 1.05rem; display: block; }
 .tool .star.on { color: #f2b84b; }
 .tool .star.on svg { fill: currentColor; }
-.since { display: block; font-size: .85em; padding-left: 1.75rem; }
+.since { display: block; font-size: .85em; padding-left: 3.4rem; }
 </style>
