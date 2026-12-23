@@ -1,5 +1,5 @@
 # Passa o Microsoft Defender, com as definicoes do dia e a protecao em nuvem ligada, em um instalador
-# (ou no zip dele) e em tudo o que ha dentro, marcado como baixado da internet, como no PC de quem baixa.
+# (ou no zip dele, ou no pacote da Store) e em tudo o que ha dentro, marcado como baixado da internet, como no PC de quem baixa.
 # Falha se achar algo, ou se o antivirus nao estiver funcionando (testado com o arquivo EICAR, inofensivo).
 # pwsh scripts/defender.ps1 <instalador.exe ou Garimpo.zip>
 param([Parameter(Mandatory)][string]$Setup)
@@ -23,11 +23,11 @@ function Expand-Into([string]$file, [string]$to) {
   if ($LASTEXITCODE -ne 0) { Write-Host "::error::Nao foi possivel abrir $file."; exit 1 }
 }
 Copy-Item $Setup "$dir\setup"
-if ($Setup -like "*.zip") { Expand-Into $Setup "$dir\setup\zip" }
+if ($Setup -like "*.zip" -or $Setup -like "*.msix") { Expand-Into $Setup "$dir\setup\zip" }
 foreach ($exe in Get-ChildItem "$dir\setup" -Recurse -Filter "*-setup.exe") { Expand-Into $exe.FullName "$($exe.DirectoryName)\inside" }
 $files = Get-ChildItem "$dir\setup" -Recurse -File
 if (-not $files) { Write-Host "::error::Nada para verificar."; exit 1 }
-$files | Where-Object { $_.Extension -in ".zip", ".exe" } | ForEach-Object { Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
+$files | Where-Object { $_.Extension -in ".zip", ".exe", ".msix" } | ForEach-Object { Set-Content -Path $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
 $files | Get-FileHash | ForEach-Object { "$($_.Hash)  $($_.Path.Substring($dir.Length))" }
 & $mp -Scan -ScanType 3 -File "$dir\setup" -DisableRemediation
 if ($LASTEXITCODE -ne 0) { Write-Host "::error::O antivirus encontrou algo no instalador."; exit 1 }

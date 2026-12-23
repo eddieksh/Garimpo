@@ -312,6 +312,9 @@ fn screen_read(app: &AppHandle, auto: bool) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if !install::webview_ready() {
+        return;
+    }
     let moved_in = moved_in::run();
     tauri::Builder::default()
         // Must be the first plugin: a second launch just shows the running copy's window.
@@ -409,7 +412,7 @@ pub fn run() {
             // The live searches' TLS (hunter.rs).
             #[allow(deprecated)]
             let _ = rustls::crypto::ring::default_provider().install_default();
-            log::line(format!("Garimpo {} started.", handle.package_info().version));
+            log::line(format!("Garimpo {} started ({:?}).", handle.package_info().version, install::source()));
             if let Some(done) = &moved_in {
                 log::line(done);
             }

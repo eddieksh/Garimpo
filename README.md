@@ -25,6 +25,8 @@ Telas geradas pela interface real com um backend simulado e preços do poe.ninja
 
 ## Instalar e atualizar
 
+O jogo precisa estar em inglês; o Garimpo fala português e inglês.
+
 Baixe o instalador na página de [versões](../../releases/latest) e abra. Não precisa de administrador. O instalador não tem assinatura paga da Microsoft, então o Windows pode mostrar "O Windows protegeu o computador": **Mais informações > Executar assim mesmo**.
 
 Depois disso, use **Atualizar app**, no fim do menu, para procurar e instalar uma versão nova. O app também procura sozinho uma vez por dia e avisa no topo da janela. Cada atualização só é aceita se tiver a assinatura da chave do Garimpo. Dá para desligar a verificação em *Opções > Sobre*.
@@ -34,6 +36,7 @@ Com o jogo aberto, o Garimpo fica minimizado em uma barra fina na borda direita:
 ## Regras do jogo e privacidade
 
 - Não lê nem altera a memória do jogo, não injeta nada e não mexe na rede do jogo.
+- Não coleta dados: veja a [política de privacidade](PRIVACIDADE.md).
 - Usa a área de transferência, o arquivo Client.txt (só leitura), captura da janela quando você pede, e serviços públicos: site oficial de trocas, poe.ninja e GitHub.
 - O login do site de trocas (POESESSID) é opcional: você entra pelo site oficial, em uma janela própria, ou cola o valor. Ele fica criptografado pelo Windows neste computador e só é enviado aos sites oficiais do Path of Exile (pathofexile2.com e www.pathofexile.com).
 - O site de trocas não tem acesso oficial para programas: o caçador e a viagem usam endereços não documentados, com o seu login, por sua conta e risco. Os comandos de chat (`/hideout`, `/played`) são desligados por padrão e vão além da regra de uma ação por tecla.
@@ -51,7 +54,7 @@ npm test               # testes
 npm run tauri build    # instalador
 ```
 
-Para publicar uma versão, veja [RELEASE.md](RELEASE.md).
+Para publicar uma versão, veja [RELEASE.md](RELEASE.md); para a Microsoft Store, [loja/LEIA-ME.md](loja/LEIA-ME.md).
 
 ## Licença e créditos
 

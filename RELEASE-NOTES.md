@@ -1,4 +1,12 @@
-**Garimpo 0.6.0**
+**Garimpo 0.7.0**
+
+- O Garimpo agora tem identidade própria no computador. Suas opções, buscas salvas e o login do site de trocas vêm junto na primeira abertura.
+- Código reorganizado e, parte por parte, reescrito: leitura de itens, idiomas, verificação de mapas, janela principal, atualizações e registro de problemas.
+- Português e inglês. O jogo precisa estar em inglês.
+- Dados do jogo atualizados todos os dias a partir do nosso próprio repositório.
+- Pronto para a Microsoft Store.
+
+**Da versão 0.6.0**
 
 - Alerta de preço: clique no sino de um item no Mercado, escolha o valor e receba um aviso por cima do jogo quando ele chegar lá.
 - Página Mapas: mapas feitos, mapas por hora, tempo médio e mortes da sessão, lidos do log do próprio jogo.

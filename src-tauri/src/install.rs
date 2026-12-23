@@ -8,6 +8,7 @@ use tauri_plugin_autostart::ManagerExt;
 use windows::ApplicationModel::{StartupTask, StartupTaskState};
 use windows::Win32::Foundation::APPMODEL_ERROR_NO_PACKAGE;
 use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
+use windows::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MessageBoxW};
 use windows::core::h;
 
 #[derive(Clone, Copy, PartialEq, Debug, Serialize)]
@@ -24,6 +25,18 @@ pub fn source() -> Source {
         APPMODEL_ERROR_NO_PACKAGE => Source::Installer,
         _ => Source::Store,
     }
+}
+
+/// Garimpo draws its windows with WebView2, a part of Windows that few computers still lack. The
+/// installer adds it; a Store app may not, so it says what is missing instead of closing in silence.
+pub fn webview_ready() -> bool {
+    let ready = tauri::webview_version().is_ok();
+    if !ready {
+        let text = h!("O Garimpo precisa do Microsoft Edge WebView2 Runtime. Instale-o pelo site da Microsoft e abra o Garimpo de novo.\n\nGarimpo needs the Microsoft Edge WebView2 Runtime. Install it from Microsoft's site, then open Garimpo again.");
+        // SAFETY: two literals, and no window to belong to.
+        unsafe { MessageBoxW(None, text, h!("Garimpo"), MB_ICONWARNING) };
+    }
+    ready
 }
 
 #[tauri::command]
@@ -107,7 +120,7 @@ mod tests {
     #[test]
     fn what_the_user_switched_off_in_windows_is_said_to_be_locked() {
         let states = [StartupTaskState::Disabled, StartupTaskState::DisabledByUser, StartupTaskState::Enabled, StartupTaskState::EnabledByPolicy];
-        assert_eq!(states.map(|s| of(s)).map(|s| (s.on, s.locked)), [(false, false), (false, true), (true, false), (true, true)]);
+        assert_eq!(states.map(of).map(|s| (s.on, s.locked)), [(false, false), (false, true), (true, false), (true, true)]);
     }
 
     #[test]
