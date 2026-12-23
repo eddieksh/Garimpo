@@ -2,7 +2,7 @@ import {expect,it} from "vitest";
 import {readItem} from "../item/item";
 import { canPriceCheck, gemQuery } from "./trade-query";
 import { tradeSearch } from "./trade-query";
-import {marketName} from "../market/market";
+import {marketName} from "../market/exchange";
 import data from "../data/mod-data.json";
 import type { ModData } from "../data/game-data";
 const gem=readItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G")!;

@@ -55,7 +55,7 @@ const keys = computed(() => {
         <span v-if="divineRow?.change !== undefined" class="move" :class="tone(divineRow.change)">{{ t("{change} in 7 days", { change: percent(divineRow.change) }) }}</span>
       </h1>
     </header>
-    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: uniques.error || prices.error }) }}</p>
+    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: t(uniques.error || prices.error) }) }}</p>
 
     <div class="columns">
       <div class="market">

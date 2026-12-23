@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The sellers of the exchange: what one costs, how many they have, and the way to them.
 import { t } from "../i18n/i18n";
-import type { Offer } from "../market/market";
+import type { Offer } from "../market/exchange";
 import { formatPrice } from "../market/prices";
 import { age, currencyIcon, currencyName } from "./listing";
 import TravelButton from "./TravelButton.vue";

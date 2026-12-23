@@ -46,14 +46,14 @@ export async function refreshUniques(settings: Settings["prices"] | undefined, f
       Object.entries(LISTS).map(async ([category, page]) => readUniques(await invoke<Overview>("unique_overview", { league, category }), page)),
     );
     const items = lists.flat();
-    if (!items.length) throw new Error("no prices for this league");
+    if (!items.length) throw new Error("poe.ninja has no prices for this league");
     uniques.snapshot = { league, fetchedAt: Date.now(), items };
     uniques.error = "";
     localStorage.setItem(STORAGE_KEY, JSON.stringify(uniques.snapshot));
     debugLog(`uniques: ${items.length} prices of ${league} fetched`);
   } catch (e) {
     // The last prices stay, with their own age.
-    uniques.error = String(e);
+    uniques.error = e instanceof Error ? e.message : String(e);
     debugLog(`uniques: failed: ${e}`);
   } finally {
     uniques.loading = false;

@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Garimpo in a browser, with nothing behind it: see demo.ts. Only `npx vite` serves it. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Garimpo</title>
+    <style>
+      /* Something dark for the overlay to be over, as the game is. */
+      .demo-overlay body { box-sizing: border-box; min-height: 100vh; padding: 24px; background: linear-gradient(160deg, #35291f, #120e0b 60%) fixed !important; }
+      .demo-overlay #app { display: inline-block; }
+      /* Its width is that of its window, which has room for this page's margins. */
+      .demo-overlay .panel { width: calc(100vw - 48px) !important; font-size: 15px !important; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="demo.ts"></script>
+  </body>
+</html>

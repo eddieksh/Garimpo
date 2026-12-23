@@ -64,7 +64,7 @@ onUnmounted(() => unlisten?.());
         {{ refreshing ? t("Refreshing…") : t("Refresh prices now") }}
       </button>
       <p class="help">
-        <template v-if="prices.error">{{ t("Couldn't get the prices:") }} {{ prices.error }}</template>
+        <template v-if="prices.error">{{ t("Couldn't get the prices:") }} {{ t(prices.error) }}</template>
         <template v-else-if="prices.snapshot">{{ t("Prices of {league}, updated at {time}. Refreshed every hour.", { league: prices.snapshot.league, time: updated }) }}</template>
       </p>
     </template>

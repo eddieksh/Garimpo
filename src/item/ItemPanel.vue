@@ -6,7 +6,7 @@ import { t } from "../i18n/i18n";
 import { readItem } from "./item";
 import { scoreSkipped } from "./gear-score";
 import ItemView from "./ItemView.vue";
-import { marketName } from "../market/market";
+import { marketName } from "../market/exchange";
 import MarketView from "../market/MarketView.vue";
 import { prices } from "../market/prices";
 import { profileRules, saveProfileRules } from "../options/profiles";

@@ -4,7 +4,7 @@
 import { reactive } from "vue";
 import { modData } from "../data/mod-data";
 import type { CopiedItem } from "../item/item";
-import { marketName, type Offer } from "../market/market";
+import { marketName, type Offer } from "../market/exchange";
 import { prices } from "../market/prices";
 import { emptySearch, startFromItem, type AdvancedSearch, type ItemHints, type ItemStart } from "./advanced-search";
 import { emptyExchange, type ExchangeSearch } from "./exchange-search";

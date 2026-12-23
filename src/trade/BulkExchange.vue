@@ -4,7 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { t } from "../i18n/i18n";
-import { exchangeOffers, sortOffers } from "../market/market";
+import { exchangeOffers, sortOffers } from "../market/exchange";
 import { prices } from "../market/prices";
 import { numberIn, textIn } from "../ui/field";
 import { buildExchangeQuery, exchangeName, exchangeSiteUrl } from "./exchange-search";

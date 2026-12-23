@@ -1,7 +1,7 @@
 // The site's exchange of currency and of what else comes in stacks: what is paid with, and what is wanted.
 
 import { CDN } from "../craft/currencies";
-import { exchangeSearchUrl } from "../market/market";
+import { exchangeSearchUrl } from "../market/exchange";
 import { DEFAULT_TRADE_OPTIONS } from "./search-options";
 import { TRADE_DATA } from "./site-lists";
 

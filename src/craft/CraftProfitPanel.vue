@@ -128,7 +128,7 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
         <option v-for="e in crafts" :key="e.id" :value="e.id">{{ e.name }}</option>
       </select>
     </div>
-    <p v-if="prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: prices.error }) }}</p>
+    <p v-if="prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: t(prices.error) }) }}</p>
     <datalist id="craft-materials"><option v-for="n in names" :key="n" :value="n" /></datalist>
     <p v-if="!projects.length" class="dim">{{ t("No craft followed yet.") }}</p>
 

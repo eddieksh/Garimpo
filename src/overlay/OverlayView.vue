@@ -21,7 +21,7 @@ import { isMapItem } from "../maps/map-check";
 import MapCheckView from "../maps/MapCheckView.vue";
 import { createMarketPrices } from "../market/base-prices";
 import { followLeague, LEAGUE_UNKNOWN } from "../market/league";
-import { exchangeUrl, marketName } from "../market/market";
+import { exchangeUrl, marketName } from "../market/exchange";
 import MarketView from "../market/MarketView.vue";
 import { prices, refreshPrices } from "../market/prices";
 import { refreshUniques, uniques } from "../market/uniques";

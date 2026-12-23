@@ -134,7 +134,7 @@ onUnmounted(() => unlisten?.());
     </div>
     <p class="warn dim">{{ t("The trade site has no official access for apps: this uses your own login, at your own risk.") }}</p>
     <p v-if="error || hunter.error" class="bad" role="alert">{{ t(error || hunter.error) }}</p>
-    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: uniques.error || prices.error }) }}</p>
+    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: t(uniques.error || prices.error) }) }}</p>
 
     <h2>{{ t("Hunted items") }} <span class="dim">{{ t("{n} of {max} on", { n: on, max: WATCHES_MAX }) }}</span></h2>
     <div v-if="h.watches.length" class="scroll">

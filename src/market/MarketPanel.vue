@@ -78,7 +78,7 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
       <label :title="t('Under 5 on sale, one odd price makes the market.')"><input v-model="filter.solid" type="checkbox" /> {{ t("Hide uncertain prices") }}</label>
       <button class="small" :disabled="busy" @click="refresh(true)">{{ busy ? t("Loading prices…") : t("Refresh") }}</button>
     </div>
-    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: uniques.error || prices.error }) }}</p>
+    <p v-if="uniques.error || prices.error" class="bad">{{ t("Market prices not updated: {error}", { error: t(uniques.error || prices.error) }) }}</p>
     <p class="dim">{{ t("{n} items", { n: found.length }) }}<template v-if="Number.isFinite(at)"> · {{ t("Prices: poe.ninja, {time}", { time: new Date(at).toLocaleString() }) }}</template></p>
     <div class="scroll">
       <table>
