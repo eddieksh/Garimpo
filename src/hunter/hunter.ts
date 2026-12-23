@@ -1,8 +1,8 @@
 // Deal hunter: what is searched for each item, and whether a listing just put on sale is a deal.
 // Pure: the live searches are in src-tauri/src/hunter.rs, the wiring in service.ts.
 import { withLiveStatus } from "./query";
-import type { Listing } from "../trade/trade-listing";
-import { isOwnAccount } from "../trade/trade-listing";
+import type { Listing } from "../trade/offers";
+import { isOwnAccount } from "../trade/offers";
 import { FEW_LISTINGS, uniqueOf, type UniqueSnapshot } from "../market/unique-prices";
 
 export interface HunterWatch {

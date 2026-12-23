@@ -7,10 +7,11 @@ import { currencyValue } from "../hunter/hunter";
 import { divineInExalted, priceText, refreshMarket } from "../hunter/service";
 import { profitOf, readingOf, readProjects, withReading, type Amount, type CraftProject, type Market } from "./profit";
 import { sparkline } from "../market/rows";
-import { buildQuery } from "../trade/advanced-trade";
-import { openTrade, readEntry, type SavedEntry } from "../trade/saved-work";
+import { buildQuery } from "../trade/advanced-search";
+import { openTrade } from "../saved/saved-trade";
+import { readEntry, type SavedEntry } from "../saved/entry";
 import { errorText } from "../trade/listing";
-import { toListing } from "../trade/trade-listing";
+import { toListing } from "../trade/offers";
 import { modData } from "../data/mod-data";
 import { PRICE_UNITS, prices, resolveLeague } from "../market/prices";
 import type { Settings } from "../options/settings";
@@ -94,7 +95,7 @@ async function read(p: CraftProject) {
     const league = await resolveLeague(props.settings.prices?.league ?? "");
     const answer = await invoke<{ id: string; result?: string[]; total?: number }>("trade_search", { league, query: { ...p.search.query, sort: { price: "asc" } } });
     const ids = (answer.result ?? []).slice(0, 10);
-    const listings = ids.length ? await invoke<unknown[]>("trade_fetch", { searchId: answer.id, ids }) : [];
+    const listings = ids.length ? await invoke<Record<string, unknown>[]>("trade_fetch", { searchId: answer.id, ids }) : [];
     const offers = listings.filter(Boolean).map((x) => toListing(x)).map((l) => {
       const each = l.amount === undefined ? undefined : currencyValue(l.currency, prices.snapshot, modData.exchange ?? {});
       return each && l.amount! * each;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { currencyValue, judge, limitOf, watchQuery, type HunterWatch } from "./hunter";
 import { readUniques, type UniqueSnapshot } from "../market/unique-prices";
-import type { Listing } from "../trade/trade-listing";
+import type { Listing } from "../trade/offers";
 
 // As poe.ninja answered on 2026-12-22 (Conquerors of Wraeclast).
 const ACCESSORIES = {

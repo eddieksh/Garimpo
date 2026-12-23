@@ -9,7 +9,7 @@ import { desecratedMods, possibleMods } from "../item/pools";
 import type { ModData } from "../data/game-data";
 import { CURRENCIES, omensFor, type Grade } from "../craft/currencies";
 import { applyCurrency } from "../craft/currency-rules";
-import { TRADE_DATA } from "../trade/advanced-trade";
+import { TRADE_DATA } from "../trade/site-lists";
 import { applyLanguage, language, t } from "./i18n";
 import { PT } from "./pt";
 import ptSource from "./pt.ts?raw";

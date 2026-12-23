@@ -2,7 +2,7 @@
 // unidentified item can be, one line per seller, and a warning when the prices look set up.
 // The ideas come from Exiled Exchange 2's price check (docs/EE2-LICENSE.txt).
 import { affixLimit, type CopiedItem } from "../item/item";
-import type { Listing } from "./trade-listing";
+import type { Listing } from "./offers";
 import type { Unique, UniqueSnapshot } from "../market/unique-prices";
 
 const say = (text: string) => text;

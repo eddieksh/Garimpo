@@ -9,8 +9,8 @@ import { t } from "../i18n/i18n";
 import { hasScores, listingLinePoints, listingScore, verdict } from "../item/gear-score";
 import type { ItemRules } from "../item/tier-rules";
 import { age, currencyIcon, currencyName, errorText } from "./listing";
-import type { ListingItem } from "./listing-item";
-import { sellerQuery, type Listing } from "./trade-listing";
+import type { ListingItem } from "./offers";
+import { sellerQuery, type Listing } from "./offers";
 import { tradeUrl } from "./trade-query";
 
 const props = defineProps<{

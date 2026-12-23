@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { SavedKind as Kind } from "./saved-work";
+import type { SavedKind as Kind } from "../saved/entry";
 /** The work last saved or opened in this window, by kind: the same work isn't "unsaved". */
 const KEPT: Partial<Record<Kind, { work: string; id: string }>> = {};
 </script>
@@ -14,7 +14,7 @@ import { listen } from "@tauri-apps/api/event";
 import AppIcon from "../ui/AppIcon.vue";
 import ConfirmStrip from "../ui/ConfirmStrip.vue";
 import { t } from "../i18n/i18n";
-import { readEntry, SAVED_VERSION, type Problem, type SavedAbout, type SavedEntry } from "./saved-work";
+import { readEntry, SAVED_VERSION, type Problem, type SavedAbout, type SavedEntry } from "../saved/entry";
 
 const props = defineProps<{
   kind: Kind;

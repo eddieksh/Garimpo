@@ -3,10 +3,10 @@ import AppIcon from "../ui/AppIcon.vue";
 // Price check in the overlay, on the model of Exiled Exchange 2 (docs/EE2-LICENSE.txt): what is
 // searched, a few filters to click, one list of what the item has, then the offers. A change hides
 // the offers until the next search, so the prices shown always belong to what is ticked.
-import { latestSearch } from "./latest-search";
-import { instantBuyoutFromSearch } from "./listing-sale-type";
-import { withPriceCurrency, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "./listing-currency-filter";
-import { isOwnAccount, toListing, type Listing } from "./trade-listing";
+import { latestOnly } from "../shell/latest";
+import { instantBuyoutFromSearch } from "./offers";
+import { withPriceCurrency, SEARCH_PRICE_CURRENCIES, fetchBoundedBatches, hasListingPrice } from "./offers";
+import { isOwnAccount, toListing, type Listing } from "./offers";
 import TradeListings from "./TradeListings.vue";
 import { gradeColourOf, itemGrades, type ItemRules } from "../item/tier-rules";
 import { itemVerdict } from "../item/gear-score";
@@ -24,7 +24,7 @@ import { DEFAULT_TRADE_OPTIONS, SALE_TYPES, type TradeOptions, itemRarity, start
 import { presetPicks, rowPick, tradeQuery, tradeUrl, type Picks, type Preset } from "./trade-query";
 import { UNKNOWN_BASE, tradeRows, type TradeRow } from "./trade-rows";
 import { BEST_ITEM_LEVEL, needsOwnBase, normalSockets, statLines, type StatLine } from "./price-stats";
-import { startFromPriceCheck, type ItemStart } from "./advanced-trade";
+import { startFromPriceCheck, type ItemStart } from "./advanced-search";
 import { debugLog } from "../shell/debug";
 import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, notedPrice, ownPriceSays, possibleUniques, priceNote, priceRange, withFilters, type PriceFilters } from "./price-check";
 import { FEW_LISTINGS, uniqueOf, type Unique } from "../market/unique-prices";
@@ -374,7 +374,7 @@ async function fetchMore() {
 }
 
 /** Counts the searches: a newer one (another item) makes the replies of older ones obsolete. */
-const runSearch = latestSearch();
+const runSearch = latestOnly();
 async function searchPrices() {
   if (refused()) return;
   const query = currentQuery();
@@ -395,9 +395,9 @@ async function searchPrices() {
   nextTick(() => emit("layout"));
 }
 // Each new item: its prices searched once, right away (two requests).
-onUnmounted(() => { runSearch.invalidate(); results.value = null; });
+onUnmounted(() => { runSearch.forget(); results.value = null; });
 watch([found, () => props.league], () => {
-  runSearch.invalidate();
+  runSearch.forget();
   loading.value = false;
   results.value = null;
   if (!unchosen.value) searchPrices();

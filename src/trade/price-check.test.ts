@@ -6,7 +6,7 @@ import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniq
 import { canPriceCheck } from "./trade-query";
 import { modData } from "../data/mod-data";
 import { tradeSearch } from "./trade-query";
-import type { Listing } from "./trade-listing";
+import type { Listing } from "./offers";
 import type { UniqueSnapshot } from "../market/unique-prices";
 
 const full = readItem(gloves)!;

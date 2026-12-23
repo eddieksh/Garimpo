@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { CopiedItem as Item } from "../item/item";
-import type { AdvancedSearch as Search, ExchangeSearch as Exchange, ItemHints } from "./advanced-trade";
-import type { Listing as Row } from "./trade-listing";
+import type { AdvancedSearch as Search, ItemHints } from "./advanced-search";
+import type { ExchangeSearch as Exchange } from "./exchange-search";
+import type { Listing as Row } from "./offers";
 import type { Offer as ExchangeOffer } from "../market/market";
 
 interface Session {
@@ -48,15 +49,14 @@ import type { ItemRules } from "../item/tier-rules";
 import { SALE_TYPES, type TradeOptions } from "./search-options";
 import { exchangeOffers, marketName, sortOffers } from "../market/market";
 import { errorText } from "./listing";
-import { instantBuyoutFromSearch } from "./listing-sale-type";
-import { isOwnAccount, toListing } from "./trade-listing";
-import { latestSearch } from "./latest-search";
-import { aboutTrade, openTrade, packTrade, tradeLabel, type SavedEntry, type TradeForm } from "./saved-work";
-import {
-  activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeName, exchangeSiteUrl, filterMatches, findNames,
-  findStats, GROUP_TYPES, isWeighted, needsLogin, newGroup, SECTIONS, setFilter, siteUrl, sortChoices, startFromItem, statGroupName, STATUSES, statText,
-  type FilterValue, type ItemStart, type NameChoice, type StatGroup, type StatGroupType, type TradeFilterDef, type TradeFilterGroup,
-} from "./advanced-trade";
+import { instantBuyoutFromSearch } from "./offers";
+import { isOwnAccount, toListing } from "./offers";
+import { latestOnly } from "../shell/latest";
+import { aboutTrade, openTrade, packTrade, tradeLabel, type TradeForm } from "../saved/saved-trade";
+import type { SavedEntry } from "../saved/entry";
+import { activeFilters, buildQuery, checkSort, emptySearch, GROUP_TYPES, isWeighted, needsLogin, newGroup, setFilter, siteUrl, sortChoices, startFromItem, type FilterValue, type ItemStart, type StatGroup, type StatGroupType } from "./advanced-search";
+import { buildExchangeQuery, emptyExchange, exchangeName, exchangeSiteUrl } from "./exchange-search";
+import { filterMatches, findNames, findStats, SECTIONS, statGroupName, STATUSES, statText, type NameChoice, type TradeFilterDef, type TradeFilterGroup } from "./site-lists";
 
 const props = defineProps<{
   /** The item the search starts from; null: an empty search. */
@@ -86,18 +86,18 @@ const tradeError = (e: unknown) =>
   /too complex/i.test(String(e))
     ? t("The trade site finds this search too heavy to answer without a login. Use fewer modifiers here, or press Trade site: it opens the same search there, where your login raises the limit.")
     : errorText(e);
-const run = latestSearch();
+const run = latestOnly();
 const state = {
   loading: (value: boolean) => { loading.value = value; },
   error: (e: unknown) => { error.value = e ? tradeError(e) : ""; },
 };
 /** Whatever is on its way is no longer wanted. */
 function forget() {
-  run.invalidate();
+  run.forget();
   loading.value = false;
   error.value = "";
 }
-onUnmounted(() => run.invalidate());
+onUnmounted(() => run.forget());
 
 // --- The search edited -------------------------------------------------------------------------
 const saleType = () => (SALE_TYPES.some((s) => s.id === props.options?.saleType) ? props.options!.saleType! : "securable");

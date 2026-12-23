@@ -4,7 +4,7 @@ import raw from "../data/instilling.json";
 import { modData } from "../data/mod-data";
 import distorted from "../item/fixtures/distorted-amulet.txt?raw";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
-import { TRADE_DATA } from "../trade/advanced-trade";
+import { TRADE_DATA } from "../trade/site-lists";
 import { craftContext } from "./craft-item";
 import { craftMethods, INSTILLING, searchMethods } from "./methods";
 import { methodStatus } from "./method-status";

@@ -5,6 +5,11 @@
 param([Parameter(Mandatory)][string]$Setup)
 $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
 if (-not $mp) { $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+# Em algumas maquinas de teste o servico comeca parado: sem ele, nada e verificado.
+for ($i = 0; $i -lt 12 -and -not (Get-MpComputerStatus -ErrorAction SilentlyContinue).AntivirusEnabled; $i++) {
+  Start-Service WinDefend -ErrorAction SilentlyContinue
+  Start-Sleep 5
+}
 & $mp -SignatureUpdate
 Set-MpPreference -MAPSReporting Advanced -CloudBlockLevel High -CloudExtendedTimeout 50 -DisableArchiveScanning $false -ErrorAction Continue
 Get-MpComputerStatus | Format-List AntivirusEnabled, RealTimeProtectionEnabled, AMEngineVersion, AntivirusSignatureVersion, AntivirusSignatureLastUpdated

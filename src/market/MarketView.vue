@@ -10,7 +10,7 @@ import type { CopiedItem } from "../item/item";
 import { exchangeOffers, exchangeQuery, exchangeUrl, sortOffers, type Offer } from "./market";
 import ExchangeOffers from "../trade/ExchangeOffers.vue";
 import { errorText } from "../trade/listing";
-import { isOwnAccount } from "../trade/trade-listing";
+import { isOwnAccount } from "../trade/offers";
 import { LEAGUE_UNKNOWN } from "./league";
 import { ninjaUrl, priceLabel, prices, valueLabel } from "./prices";
 import { modData } from "../data/mod-data";

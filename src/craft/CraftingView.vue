@@ -17,7 +17,8 @@ import { prices, valueLabel } from "../market/prices";
 import type { CopiedItem } from "../item/item";
 import { craftSessions, currentState, stepsCost } from "./craft-session";
 import { INSTILLING } from "./methods";
-import { aboutCraft, itemLabel, mainMethod, openCraft, packCraft, type SavedEntry } from "../trade/saved-work";
+import { aboutCraft, itemLabel, mainMethod, openCraft, packCraft } from "../saved/saved-craft";
+import type { SavedEntry } from "../saved/entry";
 
 const props = defineProps<{ item: CopiedItem | null; units?: string[]; showChances?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();

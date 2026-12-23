@@ -2,7 +2,7 @@
 // Finds a modifier among every stat of the trade site, and adds it to a group of the search.
 import { computed, nextTick, ref, watch } from "vue";
 import { t } from "../i18n/i18n";
-import { findStats, TRADE_DATA } from "../trade/advanced-trade";
+import { findStats, TRADE_DATA } from "../trade/site-lists";
 
 const PAGE = 20;
 const emit = defineEmits<{ add: [id: string]; layout: [] }>();

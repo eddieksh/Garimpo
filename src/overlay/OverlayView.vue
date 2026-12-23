@@ -11,7 +11,7 @@ import ItemView from "../item/ItemView.vue";
 import { scoreSkipped } from "../item/gear-score";
 import CraftingView from "../craft/CraftingView.vue";
 import AdvancedTrading from "../trade/AdvancedTrading.vue";
-import type { ItemStart } from "../trade/advanced-trade";
+import type { ItemStart } from "../trade/advanced-search";
 import TradePanel from "../trade/TradePanel.vue";
 import ScreenReadView from "../ground/ScreenReadView.vue";
 import MapCheckView from "../maps/MapCheckView.vue";

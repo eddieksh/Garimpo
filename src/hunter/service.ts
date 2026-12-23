@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { debugLog } from "../shell/debug";
 import { currencyName } from "../trade/listing";
-import { toListing } from "../trade/trade-listing";
+import { toListing } from "../trade/offers";
 import { modData } from "../data/mod-data";
 import { formatPrice, prices, refreshPrices } from "../market/prices";
 import { saveSettings, type Settings } from "../options/settings";

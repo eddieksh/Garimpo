@@ -2,7 +2,8 @@
 // One side of the bulk exchange: what I want, or what I have, picked among the site's exchange items.
 import { computed, nextTick, ref, watch } from "vue";
 import { t } from "../i18n/i18n";
-import { exchangeIcon, exchangeName, TRADE_DATA } from "./advanced-trade";
+import { exchangeIcon, exchangeName } from "./exchange-search";
+import { TRADE_DATA } from "./site-lists";
 
 const props = defineProps<{ title: string; chosen: string[] }>();
 const emit = defineEmits<{ change: [ids: string[]]; layout: [] }>();

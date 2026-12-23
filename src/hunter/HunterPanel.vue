@@ -8,8 +8,9 @@ import { limitOf, WATCHES_MAX, type HunterSettings, type HunterWatch } from "./h
 import { hunterState } from "./state";
 import { hunter, priceText, refreshMarket, travel, type WatchStatus } from "./service";
 import { uniques } from "../market/uniques";
-import { buildQuery } from "../trade/advanced-trade";
-import { openTrade, readEntry, type SavedEntry } from "../trade/saved-work";
+import { buildQuery } from "../trade/advanced-search";
+import { openTrade } from "../saved/saved-trade";
+import { readEntry, type SavedEntry } from "../saved/entry";
 import { currencyName } from "../trade/listing";
 import { formatPrice, prices } from "../market/prices";
 import { saveSettings, type Settings } from "../options/settings";

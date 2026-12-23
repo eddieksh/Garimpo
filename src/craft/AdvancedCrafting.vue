@@ -19,7 +19,7 @@ import { craftSessions, currentState, newSession, stepsCost, type CraftLog, type
 import { INSTILLING_EMOTIONS, type InstilPassive } from "./instilling";
 import type { ModFamily, ModTier } from "../item/pools";
 import type { UtilityAssumptions } from "./utility-crafting";
-import type { CraftDraft } from "../trade/saved-work";
+import type { CraftDraft } from "../saved/saved-craft";
 
 const props = defineProps<{ item: CopiedItem; units?: string[]; showChances?: boolean; /** The item comes from a saved craft. */ saved?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
