@@ -35,7 +35,7 @@ beforeEach(() => {
   });
 });
 
-const { default: AdvancedTrading } = await import("./AdvancedTrading.vue");
+const { default: AdvancedTrading } = await import("../trade/AdvancedTrading.vue");
 const { default: CraftingView } = await import("../craft/CraftingView.vue");
 const { readItem } = await import("../item/item");
 const { CRAFT_FAMILIES } = await import("../craft/methods");

@@ -10,7 +10,7 @@ const shown: { over: Item | null; item: Item | null } = { over: null, item: null
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import AppIcon from "../ui/AppIcon.vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
-import SavedList from "../trade/SavedList.vue";
+import SavedList from "../saved/SavedList.vue";
 import { modData } from "../data/mod-data";
 import { t } from "../i18n/i18n";
 import { prices, valueLabel } from "../market/prices";
