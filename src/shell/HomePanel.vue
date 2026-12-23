@@ -3,7 +3,8 @@
 import { computed, onMounted } from "vue";
 import { followedRows, marketRows, movers, percent, sparkline, tone } from "../market/rows";
 import { uniques } from "../market/uniques";
-import { divineInExalted, hunter, priceText, refreshMarket } from "../hunter/service";
+import { hunter, refreshMarket } from "../hunter/service";
+import { divineInExalted, priceText } from "../market/price-text";
 import { formatPrice, prices } from "../market/prices";
 import { NAMES_KEY } from "../options/keys";
 import type { Settings } from "../options/settings";

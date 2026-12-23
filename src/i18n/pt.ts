@@ -150,7 +150,7 @@ export const PT: Record<string, string> = {
   "{pay} {currency} for {get}": "{pay} {currency} por {get}",
   "In stock": "Em estoque",
   "Search again": "Buscar de novo",
-  "This seller can't be visited from here: open the exchange on the trade site.": "Não dá para visitar este vendedor daqui: abra a troca no site de trocas.",
+  "This seller can't be visited from here: open the search on the trade site.": "Não dá para visitar este vendedor daqui: abra a busca no site de trocas.",
   "A unique's lines ticked at first": "Linhas de um único marcadas no início",
   "Granted skills": "Habilidades concedidas",
   "Stack of {n}": "Pilha de {n}",

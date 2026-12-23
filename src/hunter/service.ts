@@ -8,10 +8,11 @@ import { debugLog } from "../shell/debug";
 import { currencyName } from "../trade/listing";
 import { toListing } from "../trade/offers";
 import { modData } from "../data/mod-data";
+import { priceText } from "../market/price-text";
 import { formatPrice, prices, refreshPrices } from "../market/prices";
 import { saveSettings, type Settings } from "../options/settings";
 import { checkAlerts } from "../market/alerts";
-import { marketRows, percent, shortPrice } from "../market/rows";
+import { marketRows, percent } from "../market/rows";
 import { refreshUniques, uniques } from "../market/uniques";
 import { t } from "../i18n/i18n";
 import { currencyValue, judge, limitOf, watchQuery, WATCHES_MAX, type Deal } from "./hunter";
@@ -37,12 +38,6 @@ const PRICES_EVERY = 10 * 60 * 1000;
 export function refreshMarket(settings: Settings, force = false) {
   return Promise.all([refreshPrices({ ...settings.prices, enabled: true }, force), refreshUniques(settings.prices, force)]);
 }
-
-export const divineInExalted = (): number | undefined => {
-  const units = prices.snapshot?.units;
-  return units?.divine && units.exalted ? units.divine / units.exalted : undefined;
-};
-export const priceText = (exalted: number) => shortPrice(exalted, divineInExalted(), formatPrice);
 
 /** What to search now; empty while off or while the prices aren't known. */
 export function wanted(settings: Settings | null): { league: string; watches: { id: string; query: object }[] } {

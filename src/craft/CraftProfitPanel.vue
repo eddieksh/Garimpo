@@ -4,7 +4,8 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { currencyValue } from "../hunter/hunter";
-import { divineInExalted, priceText, refreshMarket } from "../hunter/service";
+import { refreshMarket } from "../hunter/service";
+import { divineInExalted, priceText } from "../market/price-text";
 import { profitOf, readingOf, readProjects, withReading, type Amount, type CraftProject, type Market } from "./profit";
 import { sparkline } from "../market/rows";
 import { buildQuery } from "../trade/advanced-search";

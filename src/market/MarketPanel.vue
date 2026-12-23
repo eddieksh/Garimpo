@@ -8,7 +8,8 @@ import { filterRows, followedRows, isSame, marketRows, percent, sparkline, toggl
 import { withAlert, type PriceAlert } from "./alerts";
 import PriceAlertEditor from "./PriceAlertEditor.vue";
 import { uniques } from "./uniques";
-import { priceText, refreshMarket } from "../hunter/service";
+import { refreshMarket } from "../hunter/service";
+import { priceText } from "./price-text";
 import { prices } from "./prices";
 import { saveSettings, type Settings } from "../options/settings";
 import { t } from "../i18n/i18n";

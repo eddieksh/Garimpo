@@ -30,9 +30,9 @@ const { readItem } = await import("../item/item");
 const { uniques } = await import("../market/uniques");
 const { prices } = await import("../market/prices");
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-async function open(copied: string) {
+async function open(copied: string, league = "Standard") {
   const root = new ViewNode("root");
-  const app = createViewApp(TradePanel as Component, { item: readItem(copied), league: "Standard" });
+  const app = createViewApp(TradePanel as Component, { item: readItem(copied), league });
   const problems: string[] = [];
   app.config.warnHandler = (message) => problems.push(message);
   app.config.errorHandler = (error) => problems.push(String(error));
@@ -57,6 +57,13 @@ it("searches once, leaves mirrored items out, and warns about odd currencies", a
   expect(searches()[1].filters.trade_filters.filters.price).toEqual({ option: "exalted_divine" });
   expect(root.all("p", "fixed").length).toBe(0);
   expect(problems).toEqual([]);
+  close();
+});
+
+it("nothing is searched before the league is known, and the panel says why", async () => {
+  const { root, close } = await open(rareGloves, "");
+  expect(searches()).toEqual([]);
+  expect(root.all("p", "error")).toHaveLength(1);
   close();
 });
 

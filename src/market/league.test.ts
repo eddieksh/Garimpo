@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ref } from "vue";
-import tradePanel from "../trade/TradePanel.vue?raw";
 import marketView from "./MarketView.vue?raw";
 
 const { invoke } = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -95,7 +94,6 @@ describe("the league searched", () => {
 });
 
 it("nothing is searched before the league is known", () => {
-  expect(tradePanel).toContain("if (found.value.searchable && props.league) return false;");
   const sellers = marketView.slice(marketView.indexOf("async function loadSellers()"));
   expect(sellers.indexOf("if (!props.league)")).toBeLessThan(sellers.indexOf('"trade_exchange"'));
   expect(marketView).toContain("props.league && exchangeUrl(");

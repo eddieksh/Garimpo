@@ -2,7 +2,7 @@
 // The price alert of one followed item: the price to tell at, in Exalted or Divine Orbs.
 import { computed, ref } from "vue";
 import { alertAt, type PriceAlert } from "./alerts";
-import { divineInExalted } from "../hunter/service";
+import { divineInExalted } from "./price-text";
 import { t } from "../i18n/i18n";
 
 const props = defineProps<{ price: number; alert?: PriceAlert }>();
