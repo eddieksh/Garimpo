@@ -5,7 +5,7 @@
 - The source is reorganised, one folder per feature, and Garimpo's own code replaces, part by part, the code it started from: the item reader, the languages, the map check, instilling, the log, the game data updates. See CREDITOS.md for what remains.
 - Portuguese and English. French and Spanish are gone, in the interface as in the items read: the game has to be in English.
 - Garimpo has its own identity on the computer (io.github.eddieksh.garimpo). Settings, saved searches and the trade site's login come along at the first start; the old folder is left as it was.
-- The game's data is rebuilt every day in this repository, and downloaded from it.
+- The game's data is built in this repository, and downloaded from it.
 - Ready for the Microsoft Store: a package of its own (loja/), in which Windows updates Garimpo and starts it with the session.
 - A few texts that were still in English are translated.
 

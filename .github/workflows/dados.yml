@@ -1,10 +1,8 @@
-# The game's data, rebuilt every day: a patch of the game needs no new version of Garimpo, which
-# downloads src/data/mod-data.json from here (src/data/mod-data.ts).
+# The game's data, rebuilt when someone clicks "Run workflow" (Actions > Dados do jogo), and saved in
+# this repository: a patch of the game needs no new version of Garimpo, which downloads src/data/mod-data.json from here (src/data/mod-data.ts).
 name: Dados do jogo
 
 on:
-  schedule:
-    - cron: "17 14 * * *"
   workflow_dispatch:
 
 permissions:

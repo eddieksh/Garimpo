@@ -22,7 +22,7 @@ export const RELEASE_NOTES: ReleaseNotes[] = [
         items: [
           { en: "A large part of Garimpo is written anew: the reading of items, the map check, instilling, the languages and the updates of the game's data.", pt: "Boa parte do Garimpo foi reescrita: a leitura dos itens, a verificação de mapas, o instilling, os idiomas e a atualização dos dados do jogo." },
           { en: "Your settings, saved searches and login came along. There is nothing to set again.", pt: "Suas configurações, buscas salvas e o login vieram junto. Não precisa configurar nada de novo." },
-          { en: "The game's data now comes from Garimpo's own page, rebuilt every day.", pt: "Os dados do jogo agora vêm da página do próprio Garimpo, refeitos todo dia." },
+          { en: "The game's data now comes from Garimpo's own page.", pt: "Os dados do jogo agora vêm da página do próprio Garimpo." },
           { en: "Portuguese and English only. The game has to be in English.", pt: "Só em português e inglês. O jogo precisa estar em inglês." },
         ],
       },
