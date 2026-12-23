@@ -1,0 +1,37 @@
+/* What the parts of the craft simulator have in common. All of them are in a ".craft". */
+.craft { container-type: inline-size; color: #c0cdca; }
+.craft h3 { margin: 0.5rem 0 0.2rem; color: #ffcf70; font-size: 0.95em; }
+.craft :is(h4, h5) { margin: 0.45rem 0 0.15rem; color: #9db0b0; font-size: 0.8em; letter-spacing: 0.05em; text-transform: uppercase; }
+.craft p { margin: 0.2rem 0; font-size: 0.85em; line-height: 1.35; }
+.craft :is(ul, ol) { margin: 0; padding: 0; }
+.craft ul { list-style: none; }
+.craft .hint { color: #9db0b0; font-size: 0.8em; }
+.craft .warn { color: #f2b84b; }
+.craft .bad { color: #ff8a7a; }
+.craft .total { color: #eaf0ea; }
+.craft .price { color: #f2b84b; font-size: 0.9em; font-weight: 400; white-space: nowrap; }
+.craft .kind { display: inline-block; padding: 0 0.35em; border: 1px solid #887448; border-radius: 3px; color: #ffcf70; font-size: 0.8em; white-space: nowrap; }
+
+.craft button,
+.craft input:is([type="number"], [type="search"]) { padding: 0.2rem 0.6rem; border: 1px solid #2b3d42; border-radius: 4px; background: #17262a; color: #c0cdca; font: inherit; }
+.craft button { box-sizing: border-box; cursor: pointer; }
+.craft button:hover:not(:disabled) { border-color: #f2b84b; }
+.craft button:disabled { cursor: default; }
+.craft :is(button, input):focus-visible { outline: 2px solid #f2b84b; outline-offset: 1px; }
+.craft input:is([type="number"], [type="search"]) { box-sizing: border-box; color: #eaf0ea; }
+.craft input[type="number"] { width: 4.5em; }
+.craft label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85em; cursor: pointer; }
+.craft .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.4rem 0; }
+.craft .buttons label { font-size: 1em; }
+.craft .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45em; width: 100%; margin-top: 0.15rem; padding: 0.15rem 0.4rem; color: var(--can-roll, #c0cdca); font-size: 0.88em; text-align: left; }
+.craft .apply { margin-top: 0.3rem; border-color: #6fd08c; background: #1d4034; color: #6fd08c; font-size: 0.85em; font-weight: 600; }
+.craft .buttons .apply { margin-top: 0; font-size: 1em; }
+.craft .apply:disabled { opacity: 0.5; }
+.craft :is(.method, .name, .omen) img { flex: none; width: 1.6em; height: 1.6em; object-fit: contain; }
+
+/* Whether a method works. */
+.craft .sign { flex: none; width: 1em; color: #9db0b0; font-weight: 700; text-align: center; }
+.craft .sign.yes { color: #6fd08c; }
+.craft .sign.maybe { color: #f2b84b; }
+.craft .sign.no { color: #ff8a7a; }
+.craft p.sign { font-weight: 400; }
