@@ -480,7 +480,7 @@ fn keys_that_hold(settings: &Settings, anchor: &Anchor) -> Vec<Binding> {
 /// As hotkeys.rs has it: the copy lets go of keys the user still holds, and the game never sees a mouse
 /// button used as a shortcut.
 fn is_held(key: &Binding) -> bool {
-    if key.is_mouse() { crate::hotkeys::action_button_held() } else { crate::hotkeys::key_held(key.vk as u16) }
+    crate::hotkeys::key_held(key.vk as u16)
 }
 
 // ---- Closing

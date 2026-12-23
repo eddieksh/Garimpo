@@ -118,7 +118,7 @@ fn send(steps: &[Step]) {
 
 pub(crate) fn key(code: VIRTUAL_KEY, up: bool) -> INPUT {
     let flags = if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) };
-    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: code, dwFlags: flags, ..Default::default() } } }
+    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: code, dwFlags: flags, dwExtraInfo: crate::hotkeys::OURS, ..Default::default() } } }
 }
 
 /// The first line of any item, in English, the one language read (src/item/item.ts).

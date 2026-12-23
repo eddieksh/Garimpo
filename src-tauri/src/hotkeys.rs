@@ -1,742 +1,514 @@
-//! Configurable shortcuts: keyboard keys (RegisterHotKey, via the global-shortcut
-//! plugin) and mouse buttons (low-level mouse hook). The crafting shortcuts are only
-//! active while the game (or the overlay) is in front, and keep their key from other apps
-//! then: one press makes one action in the game (the item copy), never two.
-//! "Open the Garimpo window" acts nowhere in the game, so its key is only watched, never
-//! reserved: it still reaches the game and other apps (Exiled Exchange's F5, a browser…).
+//! The shortcuts: keys and mouse buttons alike, seen in one place, before the game sees them.
+//!
+//! Windows shows every key to those who ask first (a "hook"), and each may keep it. Garimpo keeps the
+//! press that is one of its shortcuts, where it is one: the game must not also cast a skill with it. All
+//! the rest goes by untouched. A press does one thing, however long it is held.
+//!
+//! Windows waits for the hook at every key typed, in any program: it only looks things up. What is a
+//! shortcut right now is worked out elsewhere, ten times a second (`refresh`).
 
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{LazyLock, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
+use tauri::{AppHandle, Emitter};
 use windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
-use windows::Win32::UI::Input::KeyboardAndMouse::{VK_CONTROL, VK_MENU, VK_SHIFT};
+use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_CONTROL, VK_LBUTTON, VK_MBUTTON, VK_MENU, VK_RBUTTON, VK_SHIFT, VK_XBUTTON1, VK_XBUTTON2};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetMessageW, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, SetWindowsHookExW,
-    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_LBUTTONDOWN,
-    WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
-    WM_MOUSEHWHEEL, WM_MOUSEWHEEL,
+    CallNextHookEx, GetMessageW, HHOOK, KBDLLHOOKSTRUCT, LLKHF_INJECTED, MSG, MSLLHOOKSTRUCT, PostThreadMessageW, SetWindowsHookExW, UnhookWindowsHookEx,
+    WH_KEYBOARD_LL, WH_MOUSE_LL, WM_APP, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL, WM_MOUSEWHEEL,
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
 };
 
-use crate::names_key;
-use crate::{debug, overlay};
-use crate::settings::{self, Binding};
-use crate::win::{is_game_focused, is_key_down};
+use crate::names_key::{self, NamesKey};
+use crate::settings::{self, Binding, Settings, Shortcuts};
+use crate::win::{self, is_key_down};
+use crate::{Trade, debug, labels, overlay};
+
+/// On the keys Garimpo itself sends (item_copy.rs), which are not the user's. Those of a mouse's own
+/// software are, though Windows says of both that no keyboard made them.
+pub const OURS: usize = 0x6761_7269;
+/// Held, a key comes again every few hundredths of a second, after half a second or one at first. Later
+/// than this, it was let go unseen (the lock screen), and is a new press.
+const FORGOTTEN: Duration = Duration::from_millis(1500);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
-    ModCheck,
-    /// Mod check whose overlay stays open when the mouse moves away.
-    ModCheckSticky,
-    CloseOverlay,
-    ShowWindow,
-    Notepad,
-    /// Mod check that opens Advanced Crafting in the overlay (a simulation: nothing is crafted).
-    AdvancedCrafting,
-    /// Mod check that opens Advanced Trading in the overlay, with or without an item.
-    AdvancedTrading,
-    /// Mod check that shows the price check in the overlay.
-    TradeSearch,
-    /// Mod check that opens the item's search on the trade site, in the browser.
-    TradeSite,
-    /// Chat command /hideout (opt-in, against GGG's one-action rule: see chat_command.rs).
-    Hideout,
-    /// Reads the modifiers on screen (OCR); sends nothing to the game.
+    /// Copies the item under the mouse, and shows it; `sticky`: until it is closed.
+    Item { sticky: bool, show: Trade },
     ScreenRead,
-    /// Mod check that opens the comparison with the user's saved gear.
-    Compare,
-    /// Deal hunter: travels to the hideout of the offer on screen (one press, one request).
+    CloseOverlay,
     BuyOffer,
-    /// Deal hunter: puts the offer on screen away.
     DismissOffer,
+    Hideout,
+    Notepad,
+    ShowWindow,
 }
 
-/// Keyboard shortcuts currently registered, with their action.
+impl Action {
+    /// Opening the window does nothing in the game: the key goes on to whatever else it is for.
+    fn is_shared(self, key: &Binding) -> bool {
+        self == Self::ShowWindow && !key.is_mouse()
+    }
+}
+
+// ---- Which are shortcuts now
+
+/// What decides it, besides the settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Scene {
+    game_in_front: bool,
+    overlay_in_front: bool,
+    overlay_shown: bool,
+    offer_shown: bool,
+}
+
+/// In order: when two actions have the same key, the first one gets it. Escape, for one, puts away an
+/// offer, then the overlay.
+fn shortcuts(settings: &Settings, scene: Scene) -> Vec<(Binding, Action)> {
+    let playing = scene.game_in_front || scene.overlay_in_front;
+    let item = |sticky, show| Action::Item { sticky, show };
+    let of = |keys: &Shortcuts| {
+        [
+            (playing && scene.offer_shown, &keys.buy_offer, Action::BuyOffer),
+            (playing && scene.offer_shown, &keys.dismiss_offer, Action::DismissOffer),
+            (playing, &keys.mod_check, item(false, Trade::No)),
+            (playing, &keys.mod_check_sticky, item(true, Trade::No)),
+            (playing, &keys.trade_search, item(true, Trade::Panel)),
+            (playing, &keys.trade_site, item(false, Trade::Site)),
+            (playing, &keys.compare, item(true, Trade::Compare)),
+            (playing, &keys.advanced_crafting, item(true, Trade::Craft)),
+            (playing, &keys.advanced_trading, item(true, Trade::Advanced)),
+            (playing && settings.screen_read, &keys.screen_read, Action::ScreenRead),
+            // Typed in the game's chat: only when it is the game that would get it.
+            (scene.game_in_front && settings.chat_commands, &keys.hideout, Action::Hideout),
+            (playing && scene.overlay_shown, &keys.close_overlay, Action::CloseOverlay),
+            (true, &keys.notepad, Action::Notepad),
+            (true, &keys.show_window, Action::ShowWindow),
+        ]
+        .into_iter()
+        .filter(|(now, key, _)| *now && key.is_set())
+        .map(|(_, key, action)| (key.clone(), action))
+        .collect::<Vec<_>>()
+    };
+    [of(&settings.shortcuts), of(&settings.alt_shortcuts)].concat()
+}
+
+static ACTIVE: Mutex<Vec<(Binding, Action)>> = Mutex::new(Vec::new());
+
+fn active() -> MutexGuard<'static, Vec<(Binding, Action)>> {
+    ACTIVE.lock().unwrap_or_else(|broken| broken.into_inner())
+}
+
+/// Works out the shortcuts there are now. pulse.rs calls it.
+pub fn refresh(app: &AppHandle) {
+    static BEFORE: Mutex<Option<Scene>> = Mutex::new(None);
+    let scene = Scene {
+        game_in_front: win::is_game_focused(),
+        overlay_in_front: overlay::is_focused(app),
+        overlay_shown: overlay::is_visible(app),
+        offer_shown: crate::hunter::showing(),
+    };
+    let now = shortcuts(&settings::current(app), scene);
+    *active() = now;
+    let before = BEFORE.lock().unwrap_or_else(|broken| broken.into_inner()).replace(scene);
+    if before == Some(scene) {
+        return;
+    }
+    debug::line(format!("[keys] {scene:?}"));
+    if scene.game_in_front && !before.is_some_and(|before| before.game_in_front) {
+        ask_again();
+    }
+}
+
+/// For the recording of a problem.
+pub fn log_registered(_app: &AppHandle) {
+    let list: Vec<String> = active().iter().map(|(key, action)| format!("{} ({action:?})", key.label)).collect();
+    debug::line(format!("[keys] shortcuts now: {}", list.join(", ")));
+}
+
+// ---- What is held
+
+struct Held {
+    last: Instant,
+    /// A shortcut kept from the other programs: its repeats are too.
+    kept: bool,
+}
+
+/// By Windows' number for the key, or the mouse button.
 #[derive(Default)]
-pub struct Registered(Mutex<Vec<(Shortcut, Action)>>);
-
-/// None: a mouse button, or a key the plugin doesn't know (the ! of an AZERTY keyboard, the < of
-/// European ones…), handled by the keyboard hook.
-fn to_shortcut(binding: &Binding) -> Option<Shortcut> {
-    if binding.is_mouse() || !binding.is_set() {
-        return None;
-    }
-    let mut text = String::new();
-    for modifier in ["Ctrl", "Alt", "Shift"] {
-        if binding.has(modifier) {
-            text.push_str(&modifier.to_uppercase());
-            text.push('+');
-        }
-    }
-    text.push_str(&binding.code.to_uppercase());
-    text.parse().ok()
+struct Keys {
+    held: HashMap<u32, Held>,
+    /// Let go by the item copy, for the game, while the user still holds them.
+    let_go: HashSet<u32>,
 }
 
-/// Bindings that should be active right now, with their action.
-fn active_bindings(app: &AppHandle) -> Vec<(Binding, Action)> {
-    let current = settings::current(app);
-    let in_game = is_game_focused() || overlay::is_focused(app);
-    let mut active = Vec::new();
-    // The main keys, then the alternate ones: both do the same.
-    for shortcuts in [current.shortcuts, current.alt_shortcuts] {
-        // An offer on screen: before the others, which may share its keys (Escape closes the overlay too).
-        if in_game && crate::hunter::showing() {
-            active.push((shortcuts.buy_offer, Action::BuyOffer));
-            active.push((shortcuts.dismiss_offer, Action::DismissOffer));
-        }
-        if in_game {
-            active.push((shortcuts.mod_check, Action::ModCheck));
-            active.push((shortcuts.mod_check_sticky, Action::ModCheckSticky));
-            active.push((shortcuts.trade_search, Action::TradeSearch));
-            active.push((shortcuts.trade_site, Action::TradeSite));
-            active.push((shortcuts.compare, Action::Compare));
-            active.push((shortcuts.advanced_crafting, Action::AdvancedCrafting));
-            active.push((shortcuts.advanced_trading, Action::AdvancedTrading));
-            if current.screen_read {
-                active.push((shortcuts.screen_read, Action::ScreenRead));
-            }
-        }
-        // Chat commands: only when turned on, and only to the game itself (the chat is there).
-        if current.chat_commands && is_game_focused() {
-            active.push((shortcuts.hideout, Action::Hideout));
-        }
-        if in_game && overlay::is_visible(app) {
-            active.push((shortcuts.close_overlay, Action::CloseOverlay));
-        }
-        // Works anywhere, not only in the game. A key is watched by `watch_show_window_key`
-        // (never reserved); a mouse button goes through the mouse hook.
-        active.push((shortcuts.notepad, Action::Notepad));
-        if shortcuts.show_window.is_set() && shortcuts.show_window.is_mouse() {
-            active.push((shortcuts.show_window, Action::ShowWindow));
-        }
-    }
-    active.retain(|(binding, _)| binding.is_set());
-    active
+#[derive(Debug, Default, PartialEq)]
+struct Answer {
+    act: Option<Action>,
+    /// Not for the other programs.
+    keep: bool,
+    /// The user did something to the page the price labels are on: they may be wrong from now on.
+    touches_page: bool,
 }
 
-pub fn run_action(app: &AppHandle, action: Action) {
-    match action {
-        Action::ModCheck => crate::on_mod_check(app, false, crate::Trade::No),
-        Action::ModCheckSticky => crate::on_mod_check(app, true, crate::Trade::No),
-        Action::TradeSearch => crate::on_mod_check(app, true, crate::Trade::Panel),
-        Action::TradeSite => crate::on_mod_check(app, false, crate::Trade::Site),
-        Action::Compare => crate::on_mod_check(app, true, crate::Trade::Compare),
-        Action::AdvancedCrafting => crate::on_mod_check(app, true, crate::Trade::Craft),
-        Action::AdvancedTrading => crate::on_mod_check(app, true, crate::Trade::Advanced),
-        Action::ScreenRead => crate::on_screen_read(app),
-        Action::Hideout => {
-            debug::line("[chat] /hideout pressed");
-            std::thread::spawn(|| {
-                if let Err(e) = crate::chat_command::send("/hideout") {
-                    debug::line(format!("[chat] /hideout failed: {e}"));
-                }
-            });
+impl Keys {
+    fn down(&mut self, key: u32, now: Instant, shortcut: impl FnOnce() -> Option<(Action, bool)>) -> Answer {
+        if let Some(held) = self.held.get_mut(&key)
+            && now.duration_since(held.last) <= FORGOTTEN
+        {
+            held.last = now;
+            return Answer { keep: held.kept, ..Answer::default() };
         }
-        Action::BuyOffer => crate::hunter::buy(app),
-        Action::DismissOffer => crate::hunter::dismiss(app),
-        Action::CloseOverlay => overlay::hide(app),
-        Action::Notepad => {
-            crate::tray::show_main_window(app);
-            let _ = app.emit_to("main", "open-notepad", ());
-        }
-        Action::ShowWindow => crate::tray::show_main_window(app),
+        let found = shortcut();
+        let kept = found.is_some_and(|(_, shared)| !shared);
+        self.held.insert(key, Held { last: now, kept });
+        let act = found.map(|(action, _)| action);
+        Answer { act, keep: kept, touches_page: act != Some(Action::ScreenRead) && !is_modifier(key) }
+    }
+
+    /// True: its press was kept, so nobody else knows of it.
+    fn up(&mut self, key: u32) -> bool {
+        self.let_go.remove(&either_side(key));
+        self.held.remove(&key).is_some_and(|held| held.kept)
     }
 }
 
-/// Called by the global-shortcut plugin when a registered key is pressed.
-pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
-    let action = app.state::<Registered>().0.lock().unwrap().iter().find(|(s, _)| s == shortcut).map(|(_, a)| *a);
-    debug::line(format!("[keys] shortcut received: {shortcut} -> {action:?}"));
-    if let Some(action) = action {
-        run_action(app, action);
+/// Ctrl, Alt and Shift come with their side; a shortcut has neither.
+fn either_side(key: u32) -> u32 {
+    match key {
+        0xA0..=0xA5 => 0x10 + (key - 0xA0) / 2,
+        _ => key,
     }
 }
 
-/// Keeps the registered keyboard shortcuts in sync with focus and settings.
-pub fn sync_keyboard_shortcuts(app: AppHandle) {
-    let mut last_front = String::new();
-    let mut attempts = Attempts::default();
-    let mut outside_was_focused = false;
-    loop {
-        overlay::dismiss_without_game(&app);
-        crate::hunter::tick(&app);
-        crate::dock::tick(&app);
-        crate::game_exit::tick(&app, crate::win::find_game_window().is_some());
-        let outside_focused = !crate::win::foreground_is_ours();
-        // Already put away (in the floating bar): nothing to close, it keeps its view.
-        let main_shown = || app.get_webview_window(crate::tray::MAIN_LABEL).is_some_and(|w| w.is_visible().unwrap_or(true));
-        if outside_focused && !outside_was_focused && main_shown() {
-            let _ = app.emit_to("main", "outside-focused", ());
-        }
-        outside_was_focused = outside_focused;
-        if debug::on() {
-            let front = front_window(&app);
-            if front != last_front {
-                debug::line(format!("[focus] in front: {front}"));
-                last_front = front;
-            }
-        } else {
-            last_front.clear();
-        }
-        let mut desired: Vec<(Shortcut, Action)> = Vec::new();
-        for (binding, action) in active_bindings(&app) {
-            if let Some(s) = to_shortcut(&binding)
-                && !desired.iter().any(|(d, _)| *d == s)
-            {
-                desired.push((s, action));
-            }
-        }
-        let state = app.state::<Registered>();
-        if attempts.due(&desired, &state.0, Instant::now()) {
-            let shortcuts = app.global_shortcut();
-            reconcile(
-                &state.0,
-                &desired,
-                |shortcut, action| {
-                    let freed = shortcuts.unregister(shortcut).is_ok();
-                    if freed {
-                        debug::line(format!("[keys] freed {shortcut} ({action:?}): other apps get this key again"));
-                    }
-                    freed
-                },
-                |shortcut, action| match shortcuts.register(shortcut) {
-                    Ok(()) => {
-                        attempts.succeeded(shortcut);
-                        debug::line(format!(
-                            "[keys] reserved {shortcut} ({action:?}): other apps don't get this key while it is reserved ({})",
-                            reserve_reason(&app, action)
-                        ));
-                        true
-                    }
-                    Err(e) => {
-                        if attempts.first_failure(shortcut, e.to_string()) {
-                            crate::log::line(format!("[hotkeys] cannot register {action:?}: {e}"));
-                            debug::line(format!("[keys] CANNOT reserve {shortcut} ({action:?}): {e} (another app may hold this key)"));
-                        }
-                        false
-                    }
-                },
-            );
-        }
-        std::thread::sleep(Duration::from_millis(100));
+/// Alone, these do nothing to a page. The last two are the Windows keys.
+fn is_modifier(key: u32) -> bool {
+    matches!(either_side(key), 0x10..=0x12 | 0x5B | 0x5C)
+}
+
+static KEYS: LazyLock<Mutex<Keys>> = LazyLock::new(Mutex::default);
+
+fn keys() -> MutexGuard<'static, Keys> {
+    KEYS.lock().unwrap_or_else(|broken| broken.into_inner())
+}
+
+/// By the user: Windows only knows of what reached it. Ctrl, Alt and Shift: either one.
+pub fn key_held(key: u16) -> bool {
+    let known = {
+        let keys = keys();
+        let key = u32::from(key);
+        keys.let_go.contains(&key) || keys.held.get(&key).is_some_and(|held| held.kept)
+    };
+    known || is_key_down(VIRTUAL_KEY(key))
+}
+
+/// The item copy is about to let go of this key.
+pub fn released_by_copy(key: u16) {
+    // Without the hook, nothing would tell when the user lets go of it.
+    if HOOK_THREAD.load(Ordering::SeqCst) != 0 {
+        keys().let_go.insert(u32::from(key));
     }
 }
 
-// ---- Mouse buttons -------------------------------------------------------
-
-static HOOK_APP: OnceLock<AppHandle> = OnceLock::new();
-/// One pending physical release bit per captured mouse button.
-static SWALLOW_UP: AtomicU32 = AtomicU32::new(0);
-
-/// True while a mouse button bound to a shortcut is held. Windows doesn't see a swallowed
-/// button as down, so the hook keeps track of it.
-pub fn action_button_held() -> bool {
-    SWALLOW_UP.load(Ordering::SeqCst) != 0
-}
-
-fn modifiers_match(binding: &Binding) -> bool {
-    matches_modifiers(binding, is_key_down(VK_CONTROL), is_key_down(VK_MENU), is_key_down(VK_SHIFT))
-}
-
-unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0
-        && let Some(app) = HOOK_APP.get()
-    {
-        // SAFETY: for WH_MOUSE_LL, lparam points to an MSLLHOOKSTRUCT.
-        let info = unsafe { &*(lparam.0 as *const MSLLHOOKSTRUCT) };
-        let msg = wparam.0 as u32;
-        let x_button = || if (info.mouseData >> 16) & 0xFFFF == 1 { "MouseBack" } else { "MouseForward" };
-        let button = match msg {
-            WM_LBUTTONDOWN => Some("MouseLeft"),
-            WM_RBUTTONDOWN => Some("MouseRight"),
-            WM_MBUTTONDOWN => Some("MouseMiddle"),
-            WM_XBUTTONDOWN => Some(x_button()),
-            _ => None,
-        };
-        let injected = info.flags & LLMHF_INJECTED != 0;
-        if !injected && matches!(msg, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
-            crate::labels::note_input();
-        }
-        if !injected {
-            if let Some(button) = button {
-                let action = active_bindings(app)
-                    .into_iter()
-                    .find(|(b, _)| b.code == button && modifiers_match(b))
-                    .map(|(_, a)| a);
-                if action != Some(Action::ScreenRead) {
-                    crate::labels::note_input();
-                }
-                if let Some(action) = action {
-                    debug::line(format!("[keys] mouse button {button} -> {action:?} (the click is kept from other apps)"));
-                    SWALLOW_UP.fetch_or(mouse_bit(button), Ordering::SeqCst);
-                    let app = app.clone();
-                    std::thread::spawn(move || run_action(&app, action));
-                    return LRESULT(1);
-                }
-            } else {
-                let button = match msg {
-                    WM_LBUTTONUP => "MouseLeft", WM_RBUTTONUP => "MouseRight",
-                    WM_MBUTTONUP => "MouseMiddle", WM_XBUTTONUP => x_button(), _ => "",
-                };
-                let bit = mouse_bit(button);
-                if SWALLOW_UP.fetch_and(!bit, Ordering::SeqCst) & bit != 0 {
-                    return LRESULT(1);
-                }
-            }
-        }
-    }
-    // SAFETY: forwarding the hook call unchanged.
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
-}
-
-/// "Open the Garimpo window" on a keyboard key: the key state is read every few milliseconds,
-/// like any app checking whether a key is held, so the key keeps working everywhere else.
-/// One press opens the window once (holding the key doesn't repeat it).
-pub fn watch_show_window_key(app: AppHandle) {
-    let mut bindings: Vec<Binding> = Vec::new();
-    let mut refreshed = Instant::now() - Duration::from_secs(1);
-    let mut was_down = false;
-    loop {
-        std::thread::sleep(Duration::from_millis(20));
-        // The settings are read twice a second, not at each poll.
-        if refreshed.elapsed() >= Duration::from_millis(500) {
-            let current = settings::current(&app);
-            bindings = [current.shortcuts.show_window, current.alt_shortcuts.show_window]
-                .into_iter()
-                .filter(|b| b.is_set() && !b.is_mouse())
-                .collect();
-            refreshed = Instant::now();
-        }
-        // Down: one of the keys (main or alternate) with its modifiers.
-        let pressed = bindings.iter().find(|b| {
-            is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(b.vk as u16)) && modifiers_match(b)
-        });
-        let down = pressed.is_some();
-        if let Some(b) = pressed.filter(|_| !was_down) {
-            debug::line(format!("[keys] {} seen: opening the Garimpo window (the key still reaches other apps)", b.label));
-            let app = app.clone();
-            std::thread::spawn(move || run_action(&app, Action::ShowWindow));
-        }
-        was_down = down;
-    }
-}
-
-/// Why a shortcut is reserved now (for the problem recording).
-fn reserve_reason(app: &AppHandle, action: Action) -> &'static str {
-    match action {
-        Action::Notepad => "the notepad shortcut is configured",
-        Action::ShowWindow => "a mouse button, always",
-        Action::BuyOffer | Action::DismissOffer => "an offer of the deal hunter is on screen",
-        Action::CloseOverlay => "the overlay is shown and the game is in front",
-        Action::Hideout => "chat commands are turned on and the game is in front",
-        _ if overlay::is_focused(app) => "the overlay is in front",
-        _ => "the game is in front",
-    }
-}
-
-/// Which kind of window is in front: never its title (it could be anything personal).
-fn front_window(app: &AppHandle) -> String {
-    let fg = crate::win::foreground();
-    if crate::win::find_game_window().is_some_and(|g| g.0 as isize == fg) {
-        let size = crate::win::game_client_rect().map(|r| format!(", client area {}x{}", r.width, r.height)).unwrap_or_default();
-        return format!("the game{size}");
-    }
-    if overlay::is_focused(app) {
-        return "the Garimpo overlay".into();
-    }
-    if let Some(main) = app.get_webview_window("main")
-        && main.hwnd().is_ok_and(|h| h.0 as isize == fg)
-    {
-        return "the Garimpo window".into();
-    }
-    let game = if crate::win::find_game_window().is_some() { "running" } else { "not found" };
-    format!("another window (game window {game})")
-}
-
-/// Writes the shortcuts reserved right now, and the mouse bindings, to the problem recording.
-pub fn log_registered(app: &AppHandle) {
-    let registered = app.state::<Registered>().0.lock().unwrap().clone();
-    let list = registered.iter().map(|(s, a)| format!("{s} ({a:?})")).collect::<Vec<_>>().join(", ");
-    debug::line(format!("[keys] reserved now: {}", if list.is_empty() { "none".into() } else { list }));
-}
-
-/// Keys Garimpo released for the item copy (Alt, the shortcut's key) while the user still held
-/// them: Windows then thinks them up, so they count as held until the keyboard really releases
-/// them. Only kept while the keyboard hook runs (it sees that release).
-static RELEASED_BY_COPY: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
-/// The game's key that shows the items' names: only watched, the game gets it as usual.
-static NAMES: Mutex<names_key::NamesKey> = Mutex::new(names_key::NamesKey::new());
-static KEYBOARD_HOOK: AtomicBool = AtomicBool::new(false);
-/// Shortcut keys still held after their action: their key repeats are kept from the game until
-/// they're released (Ctrl let go first, the repeats of D would move the character).
-static SWALLOW_REPEATS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
-
-/// Ctrl, Alt, Shift: the keyboard says which side (0xA0–0xA5), the bindings say neither.
-fn either_side(vk: u32) -> u32 {
-    match vk {
-        0xA0 | 0xA1 => 0x10,
-        0xA2 | 0xA3 => 0x11,
-        0xA4 | 0xA5 => 0x12,
-        _ => vk,
-    }
-}
-
-/// A key the player pressed that may close or change the page under the price labels: any but Ctrl,
-/// Alt, Shift and Windows, the repeats of a shortcut key still held, and the screen read's own key.
-fn touches_page(vk: u32, held_shortcut: bool, screen_read: bool) -> bool {
-    !matches!(either_side(vk), 0x10..=0x12 | 0x5B | 0x5C) && !held_shortcut && !screen_read
-}
-
-unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 && matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN) {
-        // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
-        let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        if info.flags.0 & LLKHF_INJECTED.0 == 0 {
-            let slot = &SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize];
-            if info.vkCode == names_key::NAMES_KEY
-                && NAMES.lock().unwrap_or_else(|e| e.into_inner()).down(Instant::now())
-                && let Some(app) = HOOK_APP.get().cloned()
-            {
-                crate::labels::names_key_pressed();
-                std::thread::spawn(move || crate::on_names_shown(&app));
-            }
-            if let Some(app) = HOOK_APP.get() {
-                let pressed: Vec<_> = active_bindings(app)
-                    .into_iter()
-                    .filter(|(binding, _)| binding.vk == info.vkCode && !binding.is_mouse() && modifiers_match(binding))
-                    .map(|(binding, action)| (to_shortcut(&binding), action))
-                    .collect();
-                if touches_page(info.vkCode, slot.load(Ordering::SeqCst), pressed.iter().any(|(_, action)| *action == Action::ScreenRead)) {
-                    crate::labels::note_input();
-                }
-                let matched = pressed.iter().any(|(shortcut, _)| {
-                    shortcut.is_some_and(|shortcut| app.state::<Registered>().0.lock().unwrap().iter().any(|(s, _)| *s == shortcut))
-                });
-                // A key the plugin can't register: acts from here and is kept from the game, as a mouse button.
-                let hooked = pressed.iter().find(|(shortcut, _)| shortcut.is_none()).map(|(_, action)| *action);
-                if let Some(action) = hooked.filter(|_| !matched && arm_press(slot, true)) {
-                    debug::line(format!("[keys] key {:#x} -> {action:?} (kept from other apps)", info.vkCode));
-                    let app = app.clone();
-                    std::thread::spawn(move || run_action(&app, action));
-                    return LRESULT(1);
-                }
-                // The first down still reaches RegisterHotKey. Only subsequent physical
-                // downs are swallowed, independently of modifier release and copy timing.
-                if arm_press(slot, matched) {
-                    return unsafe { CallNextHookEx(None, code, wparam, lparam) };
-                }
-            }
-        }
-        if info.flags.0 & LLKHF_INJECTED.0 == 0 && SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].load(Ordering::SeqCst) {
-            // A repeat of a shortcut key still held: kept from the game (nothing is sent).
-            return LRESULT(1);
-        }
-    }
-    if code >= 0 && matches!(wparam.0 as u32, WM_KEYUP | WM_SYSKEYUP) {
-        // SAFETY: for WH_KEYBOARD_LL, lparam points to a KBDLLHOOKSTRUCT.
-        let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        if info.flags.0 & LLKHF_INJECTED.0 == 0 {
-            RELEASED_BY_COPY[(either_side(info.vkCode) & 0xFF) as usize].store(false, Ordering::SeqCst);
-            SWALLOW_REPEATS[(info.vkCode & 0xFF) as usize].store(false, Ordering::SeqCst);
-            if info.vkCode == names_key::NAMES_KEY {
-                NAMES.lock().unwrap_or_else(|e| e.into_inner()).up();
-            }
-        }
-    }
-    // SAFETY: passes the event on unchanged (only watched, never kept from other apps).
-    unsafe { CallNextHookEx(None, code, wparam, lparam) }
-}
-
-/// A new copy: forget the keys released by the last one.
 pub fn forget_released_keys() {
-    RELEASED_BY_COPY.iter().for_each(|k| k.store(false, Ordering::SeqCst));
+    keys().let_go.clear();
 }
 
-/// The item copy released this key while the user held it.
-pub fn released_by_copy(vk: u16) {
-    if KEYBOARD_HOOK.load(Ordering::SeqCst) {
-        RELEASED_BY_COPY[(vk & 0xFF) as usize].store(true, Ordering::SeqCst);
-    }
-}
+// ---- Listening
 
-/// Whether the user holds this key down (Ctrl, Alt, Shift: either side), released by the copy or not.
-pub fn key_held(vk: u16) -> bool {
-    is_key_down(windows::Win32::UI::Input::KeyboardAndMouse::VIRTUAL_KEY(vk))
-        || RELEASED_BY_COPY[(vk & 0xFF) as usize].load(Ordering::SeqCst)
-}
+static APP: OnceLock<AppHandle> = OnceLock::new();
+/// Windows' number for the thread that listens; 0: none does.
+static HOOK_THREAD: AtomicU32 = AtomicU32::new(0);
 
-/// Installs the low-level mouse and keyboard hooks on their own thread (they need a message loop).
-pub fn start_mouse_hook(app: AppHandle) {
-    let _ = HOOK_APP.set(app);
+/// The thread is only there to listen: Windows calls it for each key, wherever it is typed.
+pub fn start(app: AppHandle) {
+    let _ = APP.set(app);
     std::thread::spawn(|| {
-        // SAFETY: installs global low-level hooks; the message loop below keeps them alive.
-        unsafe {
-            match SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_proc), None, 0) {
-                Ok(_) => KEYBOARD_HOOK.store(true, Ordering::SeqCst),
-                Err(e) => crate::log::line(format!("[hotkeys] keyboard hook failed: {e}")),
+        let mut hooks = listen();
+        if hooks.is_empty() {
+            return;
+        }
+        // SAFETY: takes nothing.
+        HOOK_THREAD.store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
+        let mut message = MSG::default();
+        // SAFETY: `message` is written to. The hooks are this thread's own.
+        while unsafe { GetMessageW(&mut message, None, 0, 0) }.as_bool() {
+            if message.message == WM_APP {
+                let old = std::mem::replace(&mut hooks, listen());
+                old.into_iter().for_each(|hook| drop(unsafe { UnhookWindowsHookEx(hook) }));
             }
-            if let Err(e) = SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_proc), None, 0) {
-                crate::log::line(format!("[hotkeys] mouse hook failed: {e}"));
-                return;
-            }
-            let mut msg = MSG::default();
-            while GetMessageW(&mut msg, None, 0, 0).as_bool() {}
         }
     });
 }
 
-fn mouse_bit(button: &str) -> u32 {
-    match button {
-        "MouseLeft" => 1, "MouseRight" => 2, "MouseMiddle" => 4,
-        "MouseBack" => 8, "MouseForward" => 16, _ => 0,
+fn listen() -> Vec<HHOOK> {
+    let hook = |name, made: windows::core::Result<HHOOK>| made.inspect_err(|error| crate::log::line(format!("Shortcuts: no {name} ({error})."))).ok();
+    // SAFETY: both functions are here for as long as the program is.
+    let made = unsafe { [hook("keys", SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_keyboard), None, 0)), hook("mouse", SetWindowsHookExW(WH_MOUSE_LL, Some(on_mouse), None, 0))] };
+    made.into_iter().flatten().collect()
+}
+
+/// Windows stops asking, and says nothing, once an answer took too long: a computer busy starting the
+/// game is enough. And the last to ask is told first. So Garimpo asks anew when the game comes in front.
+fn ask_again() {
+    let thread = HOOK_THREAD.load(Ordering::SeqCst);
+    if thread != 0 {
+        // SAFETY: numbers only.
+        let _ = unsafe { PostThreadMessageW(thread, WM_APP, WPARAM(0), LPARAM(0)) };
     }
 }
 
-/// Arming happens only in the physical down hook, never in a delayed action worker.
-fn arm_press(slot: &AtomicBool, matched: bool) -> bool {
-    matched && !slot.swap(true, Ordering::SeqCst)
+const KEPT: LRESULT = LRESULT(1);
+
+unsafe extern "system" fn on_keyboard(code: i32, message: WPARAM, about: LPARAM) -> LRESULT {
+    if code >= 0 {
+        // SAFETY: what Windows gives with a key, for the time of this call.
+        let (key, flags, from) = unsafe {
+            let about = &*(about.0 as *const KBDLLHOOKSTRUCT);
+            (about.vkCode, about.flags, about.dwExtraInfo)
+        };
+        let by_hand = !flags.contains(LLKHF_INJECTED);
+        if from != OURS {
+            match message.0 as u32 {
+                WM_KEYDOWN | WM_SYSKEYDOWN => {
+                    if by_hand && key == names_key::NAMES_KEY {
+                        names_shown();
+                    }
+                    if pressed(key) {
+                        return KEPT;
+                    }
+                }
+                WM_KEYUP | WM_SYSKEYUP => {
+                    if by_hand && key == names_key::NAMES_KEY {
+                        names_key().up();
+                    }
+                    // Goes on even when its press was kept: a key let go twice harms nothing, and one never
+                    // let go is stuck.
+                    keys().up(key);
+                }
+                _ => {}
+            }
+        }
+    }
+    // SAFETY: as it came.
+    unsafe { CallNextHookEx(None, code, message, about) }
+}
+
+unsafe extern "system" fn on_mouse(code: i32, message: WPARAM, about: LPARAM) -> LRESULT {
+    if code >= 0 {
+        // SAFETY: what Windows gives with the mouse, for the time of this call.
+        let (data, from) = unsafe {
+            let about = &*(about.0 as *const MSLLHOOKSTRUCT);
+            (about.mouseData >> 16, about.dwExtraInfo)
+        };
+        let side = if data == 1 { VK_XBUTTON1 } else { VK_XBUTTON2 };
+        let (button, down) = match message.0 as u32 {
+            WM_LBUTTONDOWN => (Some(VK_LBUTTON), true),
+            WM_RBUTTONDOWN => (Some(VK_RBUTTON), true),
+            WM_MBUTTONDOWN => (Some(VK_MBUTTON), true),
+            WM_XBUTTONDOWN => (Some(side), true),
+            WM_LBUTTONUP => (Some(VK_LBUTTON), false),
+            WM_RBUTTONUP => (Some(VK_RBUTTON), false),
+            WM_MBUTTONUP => (Some(VK_MBUTTON), false),
+            WM_XBUTTONUP => (Some(side), false),
+            _ => (None, false),
+        };
+        if matches!(message.0 as u32, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
+            labels::note_input();
+        }
+        if let Some(button) = button.filter(|_| from != OURS) {
+            let button = u32::from(button.0);
+            // A button has no repeats: one that is down again was let go unseen.
+            let kept = if down { keys().held.remove(&button); pressed(button) } else { keys().up(button) };
+            if kept {
+                return KEPT;
+            }
+        }
+    }
+    // SAFETY: as it came.
+    unsafe { CallNextHookEx(None, code, message, about) }
+}
+
+/// True: nobody else gets it.
+fn pressed(key: u32) -> bool {
+    // Before `keys()` is taken, which this looks at too.
+    let held = [VK_CONTROL, VK_MENU, VK_SHIFT].map(|modifier| key_held(modifier.0));
+    let answer = keys().down(key, Instant::now(), || find(&active(), key, held));
+    if answer.touches_page {
+        labels::note_input();
+    }
+    if let (Some(action), Some(app)) = (answer.act, APP.get()) {
+        debug::line(format!("[keys] {action:?}"));
+        let app = app.clone();
+        std::thread::spawn(move || run(&app, action));
+    }
+    answer.keep
+}
+
+/// `held`: Ctrl, Alt, Shift. All those of the shortcut, and no other. Tells whether the key is shared.
+fn find(active: &[(Binding, Action)], key: u32, held: [bool; 3]) -> Option<(Action, bool)> {
+    active.iter().find(|(binding, _)| binding.vk == key && ["Ctrl", "Alt", "Shift"].map(|name| binding.has(name)) == held).map(|(binding, action)| (*action, action.is_shared(binding)))
+}
+
+fn names_key() -> MutexGuard<'static, NamesKey> {
+    static NAMES: Mutex<NamesKey> = Mutex::new(NamesKey::new());
+    NAMES.lock().unwrap_or_else(|broken| broken.into_inner())
+}
+
+/// The key that shows the names of the items on the ground: the game's own, only watched.
+fn names_shown() {
+    if let Some(app) = APP.get().filter(|_| names_key().down(Instant::now())) {
+        labels::names_key_pressed();
+        std::thread::spawn(|| crate::on_names_shown(app));
+    }
+}
+
+fn run(app: &AppHandle, action: Action) {
+    match action {
+        Action::Item { sticky, show } => crate::on_mod_check(app, sticky, show),
+        Action::ScreenRead => crate::on_screen_read(app),
+        Action::CloseOverlay => overlay::hide(app),
+        Action::BuyOffer => crate::hunter::buy(app),
+        Action::DismissOffer => crate::hunter::dismiss(app),
+        Action::Hideout => {
+            if let Err(error) = crate::chat_command::send("/hideout") {
+                debug::line(format!("[chat] /hideout: {error}"));
+            }
+        }
+        Action::ShowWindow => crate::tray::show_main_window(app),
+        Action::Notepad => {
+            crate::tray::show_main_window(app);
+            let _ = app.emit_to(crate::tray::MAIN_LABEL, "open-notepad", ());
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn physical_press_owns_repeats_until_release() {
-        for vk in [0x44, 0x56, 0x70] {
-            let keys: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
-            let key = &keys[vk];
-            assert!(arm_press(key, true)); // Ctrl/Alt/Shift + configured key
-            assert!(!arm_press(key, false)); // modifier released first
-            assert!(key.load(Ordering::SeqCst)); // repeat remains swallowed
-            key.store(false, Ordering::SeqCst); // physical up, even after focus changes
-            assert!(!arm_press(key, false)); // ordinary next press must pass
-            assert!(!key.load(Ordering::SeqCst));
-            assert!(arm_press(key, true)); // rapid second shortcut press
-            assert!(!arm_press(key, true)); // held repeat never starts another action
-        }
+    const V: u32 = 0x56;
+    const ESCAPE: u32 = 0x1B;
+    const PLAYING: Scene = Scene { game_in_front: true, overlay_in_front: false, overlay_shown: false, offer_shown: false };
+    const ITEM: Action = Action::Item { sticky: false, show: Trade::No };
+    const ALT: [bool; 3] = [false, true, false];
+    const NONE: [bool; 3] = [false; 3];
+
+    fn at(ms: u64) -> Instant {
+        static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+        *START + Duration::from_millis(ms)
+    }
+    fn actions(settings: &Settings, scene: Scene) -> Vec<Action> {
+        shortcuts(settings, scene).into_iter().map(|(_, action)| action).collect()
     }
 
     #[test]
-    fn independent_primary_and_alternate_keys() {
-        let primary = AtomicBool::new(false);
-        let alternate = AtomicBool::new(false);
-        assert!(arm_press(&primary, true));
-        assert!(arm_press(&alternate, true));
-        primary.store(false, Ordering::SeqCst);
-        assert!(alternate.load(Ordering::SeqCst));
-        assert!(!arm_press(&primary, false));
+    fn one_press_acts_once_and_its_repeats_reach_nobody() {
+        let mut keys = Keys::default();
+        assert_eq!(keys.down(V, at(0), || Some((ITEM, false))), Answer { act: Some(ITEM), keep: true, touches_page: true });
+        // Alt was let go first: V alone, for Windows, and still the same press.
+        for ms in [500, 530, 560] {
+            assert_eq!(keys.down(V, at(ms), || panic!("not a new press")), Answer { keep: true, ..Answer::default() });
+        }
+        assert!(keys.up(V));
+        assert_eq!(keys.down(V, at(600), || None), Answer { act: None, keep: false, touches_page: true });
+        assert!(!keys.up(V));
     }
 
     #[test]
-    fn mouse_releases_are_independent_including_x_buttons() {
-        let pending = AtomicU32::new(0);
-        for button in ["MouseLeft", "MouseRight", "MouseMiddle", "MouseBack", "MouseForward"] {
-            pending.fetch_or(mouse_bit(button), Ordering::SeqCst);
-        }
-        for button in ["MouseForward", "MouseLeft", "MouseBack", "MouseMiddle", "MouseRight"] {
-            let bit = mouse_bit(button);
-            assert_ne!(pending.fetch_and(!bit, Ordering::SeqCst) & bit, 0);
-            assert_eq!(pending.fetch_and(!bit, Ordering::SeqCst) & bit, 0);
-        }
-        assert_eq!(pending.load(Ordering::SeqCst), 0);
-        assert_eq!(mouse_bit("ordinary"), 0);
-    }
-}
-
-/// How long before Windows is asked again for a key it refused (another app holds it).
-const RETRY: Duration = Duration::from_secs(5);
-
-/// When the reservations were last tried, and the refusals already written to the log.
-struct Attempts<K, A> {
-    last: Option<(Instant, Vec<(K, A)>)>,
-    failures: Vec<(K, String)>,
-}
-
-impl<K, A> Default for Attempts<K, A> {
-    fn default() -> Self {
-        Self { last: None, failures: Vec::new() }
-    }
-}
-
-impl<K: Copy + PartialEq, A: Copy + PartialEq> Attempts<K, A> {
-    /// True when the wanted shortcuts changed, or when some are still refused and it's time to try again.
-    fn due(&mut self, desired: &[(K, A)], registered: &Mutex<Vec<(K, A)>>, now: Instant) -> bool {
-        let due = match &self.last {
-            Some((_, wanted)) if wanted != desired => true,
-            Some((at, _)) if now.duration_since(*at) < RETRY => false,
-            _ => {
-                let registered = registered.lock().unwrap();
-                registered.len() != desired.len() || desired.iter().any(|d| !registered.contains(d))
-            }
-        };
-        if due {
-            self.last = Some((now, desired.to_vec()));
-        }
-        due
-    }
-
-    /// True the first time this key is refused for this reason (until it works again).
-    fn first_failure(&mut self, key: K, error: String) -> bool {
-        if self.failures.iter().any(|(k, e)| *k == key && *e == error) {
-            return false;
-        }
-        self.failures.retain(|(k, _)| *k != key);
-        self.failures.push((key, error));
-        true
-    }
-
-    fn succeeded(&mut self, key: K) {
-        self.failures.retain(|(k, _)| *k != key);
-    }
-}
-
-/// Keep unchanged reservations and retain only successful registrations. The lock is never held
-/// during a registration (it waits for the main thread, and the keyboard hook needs the lock).
-/// Only the sync thread changes the list. A key is listed before it is asked for, so the hook
-/// catches its repeats from the very first press; it is taken off the list if refused.
-fn reconcile<K: Copy + PartialEq, A: Copy>(
-    registered: &Mutex<Vec<(K, A)>>, desired: &[(K, A)],
-    mut unregister: impl FnMut(K, A) -> bool, mut register: impl FnMut(K, A) -> bool,
-) {
-    let before = registered.lock().unwrap().clone();
-    for (key, action) in before {
-        if !desired.iter().any(|(k, _)| *k == key) && unregister(key, action) {
-            registered.lock().unwrap().retain(|(k, _)| *k != key);
-        }
-    }
-    for &(key, action) in desired {
-        {
-            let mut list = registered.lock().unwrap();
-            if let Some((_, old_action)) = list.iter_mut().find(|(k, _)| *k == key) {
-                *old_action = action;
-                continue;
-            }
-            list.push((key, action));
-        }
-        if !register(key, action) {
-            registered.lock().unwrap().retain(|(k, _)| *k != key);
-        }
-    }
-}
-
-#[cfg(test)]
-mod registration_tests {
-    use super::*;
-
-    #[test]
-    fn changing_alternative_keeps_primary_reserved_and_retries_failures() {
-        let registered = Mutex::new(vec![(1, 10), (2, 20)]);
-        let mut freed = Vec::new();
-        let mut added = Vec::new();
-        reconcile(&registered, &[(1, 11), (3, 30)],
-            |key, _| { freed.push(key); true },
-            |key, _| {
-                // Not locked meanwhile, and already known to the keyboard hook.
-                assert!(registered.try_lock().unwrap().contains(&(3, 30)));
-                added.push(key);
-                false
-            });
-        assert_eq!(freed, vec![2]); // primary must never have a capture gap
-        assert_eq!(added, vec![3]);
-        assert_eq!(*registered.lock().unwrap(), vec![(1, 11)]); // failed registration is not active
-        reconcile(&registered, &[(1, 11), (3, 30)], |_, _| panic!("unchanged key freed"), |_, _| true);
-        assert_eq!(*registered.lock().unwrap(), vec![(1, 11), (3, 30)]);
-        reconcile(&registered, &[], |_, _| true, |_, _| panic!("registered outside focus"));
-        assert!(registered.lock().unwrap().is_empty());
+    fn a_key_let_go_unseen_is_not_stuck() {
+        let mut keys = Keys::default();
+        keys.down(V, at(0), || Some((ITEM, false)));
+        assert_eq!(keys.down(V, at(5000), || Some((ITEM, false))).act, Some(ITEM));
+        assert!(!keys.down(V, at(9000), || None).keep);
     }
 
     #[test]
-    fn a_refused_key_is_retried_slowly_and_logged_once() {
-        let registered = Mutex::new(Vec::new());
-        let mut attempts = Attempts::default();
-        let start = Instant::now();
-        let (mut tries, mut logged) = (0, 0);
-        // One minute of the sync loop (every 100 ms) with a key another app holds.
-        for tick in 0..600 {
-            if attempts.due(&[(1, 10)], &registered, start + Duration::from_millis(100 * tick)) {
-                reconcile(&registered, &[(1, 10)], |_, _| true, |key, _| {
-                    tries += 1;
-                    logged += usize::from(attempts.first_failure(key, "held".into()));
-                    false
-                });
-            }
-        }
-        assert_eq!((tries, logged), (12, 1));
-        // Another reason is logged; after a success, the same one is too.
-        assert!(attempts.first_failure(1, "other".into()));
-        attempts.succeeded(1);
-        assert!(attempts.first_failure(1, "other".into()));
-        // A change in the wanted shortcuts doesn't wait, nor does it repeat once all are reserved.
-        let now = start + Duration::from_secs(60);
-        assert!(attempts.due(&[(2, 20)], &registered, now));
-        registered.lock().unwrap().push((2, 20));
-        assert!(!attempts.due(&[(2, 20)], &registered, now + RETRY * 2));
+    fn keys_are_held_each_on_its_own() {
+        let mut keys = Keys::default();
+        keys.down(V, at(0), || Some((ITEM, false)));
+        keys.down(5, at(10), || Some((Action::ScreenRead, false)));
+        assert!(keys.up(V));
+        assert!(keys.up(5) && !keys.up(5));
     }
-}
 
-fn matches_modifiers(binding: &Binding, ctrl: bool, alt: bool, shift: bool) -> bool {
-    binding.has("Ctrl") == ctrl && binding.has("Alt") == alt && binding.has("Shift") == shift
-}
+    #[test]
+    fn what_the_copy_lets_go_is_held_until_either_side_is_up() {
+        let mut keys = Keys::default();
+        keys.let_go.insert(0x12);
+        keys.up(V);
+        assert!(keys.let_go.contains(&0x12));
+        keys.up(0xA5);
+        assert!(keys.let_go.is_empty());
+    }
 
-#[cfg(test)]
-mod sequence_tests {
-    use super::*;
     #[test]
-    fn configured_combinations_and_ordinary_input() {
-        for (code, vk) in [("KeyD", 0x44), ("KeyV", 0x56), ("F7", 0x76)] {
-            for modifiers in [vec!["Ctrl"], vec!["Alt"], vec!["Ctrl", "Shift"], vec!["Alt", "Shift"], vec![]] {
-                let binding = Binding { code: code.into(), vk, modifiers: modifiers.iter().map(|m| (*m).into()).collect(), label: String::new() };
-                assert!(to_shortcut(&binding).is_some());
-                let (ctrl, alt, shift) = (binding.has("Ctrl"), binding.has("Alt"), binding.has("Shift"));
-                let key = AtomicBool::new(false);
-                assert!(arm_press(&key, matches_modifiers(&binding, ctrl, alt, shift)));
-                assert!(!arm_press(&key, matches_modifiers(&binding, false, false, false)));
-                assert!(key.load(Ordering::SeqCst));
-                key.store(false, Ordering::SeqCst);
-                // Outside active focus / for an unrelated key, no match may arm capture.
-                assert!(!arm_press(&key, false));
-                assert!(!key.load(Ordering::SeqCst));
-                assert!(!matches_modifiers(&binding, !ctrl, alt, shift));
-                assert!(!matches_modifiers(&binding, ctrl, !alt, shift));
-            }
+    fn a_key_that_opens_the_window_goes_on_to_the_others() {
+        let mut settings = Settings::default();
+        settings.shortcuts.show_window = Binding { code: "F5".into(), vk: 0x74, modifiers: vec![], label: "F5".into() };
+        let active = shortcuts(&settings, Scene::default());
+        assert_eq!(find(&active, 0x74, NONE), Some((Action::ShowWindow, true)));
+        let mut keys = Keys::default();
+        assert!(!keys.down(0x74, at(0), || find(&active, 0x74, NONE)).keep);
+        assert_eq!(keys.down(0x74, at(500), || find(&active, 0x74, NONE)), Answer::default(), "held, it opens once");
+        // A mouse button is kept: the click would land somewhere.
+        settings.shortcuts.show_window = Binding { code: "MouseBack".into(), vk: 5, modifiers: vec![], label: String::new() };
+        assert_eq!(find(&shortcuts(&settings, Scene::default()), 5, NONE), Some((Action::ShowWindow, false)));
+    }
+
+    #[test]
+    fn a_shortcut_is_its_modifiers_and_no_other() {
+        let active = shortcuts(&Settings::default(), PLAYING);
+        assert_eq!(find(&active, V, ALT), Some((ITEM, false)));
+        for held in [NONE, [true, true, false], [false, true, true], [true, false, false]] {
+            assert_eq!(find(&active, V, held), None, "{held:?}");
         }
     }
+
     #[test]
-    fn only_the_players_other_keys_touch_the_page() {
-        // Escape, Tab, I, F5, a digit, Caps Lock.
-        for vk in [0x1B, 0x09, 0x49, 0x74, 0x31, 0x14] {
-            assert!(touches_page(vk, false, false));
-        }
-        // Ctrl, Alt and Shift (either side), Windows.
-        for vk in (0x10..=0x12).chain(0xA0..=0xA5).chain([0x5B, 0x5C]) {
-            assert!(!touches_page(vk, false, false));
-        }
-        assert!(!touches_page(0x42, false, true)); // the screen read's own press…
-        assert!(!touches_page(0x42, true, false)); // …and its repeats, Alt released first
+    fn nothing_is_taken_from_other_programs() {
+        assert_eq!(actions(&Settings::default(), Scene { overlay_shown: true, offer_shown: true, ..Scene::default() }), []);
     }
-    /// The key reserved is the key typed (`vk`), which the hook and the held-key checks compare.
+
     #[test]
-    fn the_reserved_key_is_the_one_typed() {
-        use tauri_plugin_global_shortcut::Code;
-        let binding = |code: &str, vk| Binding { code: code.into(), vk, modifiers: vec!["Alt".into()], label: String::new() };
-        assert_eq!(to_shortcut(&binding("KeyA", 0x41)).unwrap().key, Code::KeyA);
-        assert_eq!(to_shortcut(&binding("Semicolon", 0xBA)).unwrap().key, Code::Semicolon);
-        // Unknown to the plugin: left to the keyboard hook.
-        assert!(to_shortcut(&binding("Oem8", 0xDF)).is_none());
-        assert!(to_shortcut(&binding("IntlBackslash", 0xE2)).is_none());
+    fn escape_is_the_games_own_when_there_is_nothing_to_close() {
+        let settings = Settings::default();
+        let escape = |scene| find(&shortcuts(&settings, scene), ESCAPE, NONE).map(|(action, _)| action);
+        assert_eq!(escape(PLAYING), None);
+        assert_eq!(escape(Scene { overlay_shown: true, ..PLAYING }), Some(Action::CloseOverlay));
+        assert_eq!(escape(Scene { overlay_shown: true, offer_shown: true, ..PLAYING }), Some(Action::DismissOffer));
     }
+
     #[test]
-    fn delayed_worker_cannot_rearm_a_released_key() {
-        let key = AtomicBool::new(false);
-        assert!(arm_press(&key, true));
-        key.store(false, Ordering::SeqCst); // very fast release before worker starts
-        // Copy no longer writes the capture flag. Its late execution cannot swallow
-        // the next ordinary press, unlike the former unconditional worker store.
-        assert!(!arm_press(&key, false));
-        assert!(!key.load(Ordering::SeqCst));
-        assert!(arm_press(&key, true)); // next physical shortcut, without a time debounce
+    fn chat_and_screen_reading_wait_to_be_turned_on() {
+        let mut settings = Settings::default();
+        (settings.chat_commands, settings.screen_read) = (false, false);
+        let has = |settings: &Settings, scene| [Action::Hideout, Action::ScreenRead].map(|action| actions(settings, scene).contains(&action));
+        assert_eq!(has(&settings, PLAYING), [false, false]);
+        (settings.chat_commands, settings.screen_read) = (true, true);
+        assert_eq!(has(&settings, PLAYING), [true, true]);
+        assert_eq!(has(&settings, Scene { game_in_front: false, overlay_in_front: true, ..PLAYING }), [false, true], "the overlay has no chat");
+    }
+
+    #[test]
+    fn the_second_keys_do_the_same() {
+        let mut settings = Settings::default();
+        settings.alt_shortcuts.mod_check = Binding { code: "MouseBack".into(), vk: 5, modifiers: vec!["Ctrl".into()], label: String::new() };
+        assert_eq!(find(&shortcuts(&settings, PLAYING), 5, [true, false, false]), Some((ITEM, false)));
+    }
+
+    #[test]
+    fn only_what_may_change_the_page_touches_it() {
+        let touches = |key, action: Option<Action>| Keys::default().down(key, at(0), || action.map(|a| (a, false))).touches_page;
+        for key in [ESCAPE, 0x09, 0x49, 0x74, 1, 2] {
+            assert!(touches(key, None), "{key:#x}");
+        }
+        for key in [0x10, 0x11, 0x12, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5, 0x5B, 0x5C] {
+            assert!(!touches(key, None), "{key:#x}");
+        }
+        assert!(!touches(0x42, Some(Action::ScreenRead)));
     }
 }

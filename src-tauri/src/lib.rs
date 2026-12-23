@@ -19,6 +19,7 @@ mod overlay;
 mod names_key;
 mod note_overlay;
 mod played;
+mod pulse;
 mod prices;
 mod saved;
 mod session;
@@ -37,7 +38,6 @@ use serde::Serialize;
 pub const USER_AGENT: &str = concat!("Garimpo/", env!("CARGO_PKG_VERSION"));
 
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_global_shortcut::ShortcutState;
 
 /// Event sent to the frontend after each mod check.
 #[derive(Clone, Serialize)]
@@ -84,7 +84,7 @@ impl Drop for Busy {
 
 /// `sticky`: the overlay doesn't close when the mouse moves away (Escape or a click outside do).
 /// What a mod check is for, besides showing the item.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Trade {
     No,
     /// The price check in the overlay (stays open, to tick what to search).
@@ -321,22 +321,12 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main_window(app)))
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(
-            tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, shortcut, event| {
-                    if event.state() == ShortcutState::Pressed {
-                        hotkeys::on_shortcut(app, shortcut);
-                    }
-                })
-                .build(),
-        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(tray::on_window_event)
         .manage(overlay::OverlayState::default())
         .manage(settings::SettingsState::default())
-        .manage(hotkeys::Registered::default())
         .invoke_handler(tauri::generate_handler![
             note_overlay::read_note,
             note_overlay::move_note,
@@ -421,11 +411,9 @@ pub fn run() {
             // Loaded here unless a window already asked for them (see SettingsState).
             settings::current(&handle);
             note_overlay::start(handle.clone());
-            hotkeys::start_mouse_hook(handle.clone());
             hot_corner::start(handle.clone());
-            let watch = handle.clone();
-            std::thread::spawn(move || hotkeys::watch_show_window_key(watch));
-            std::thread::spawn(move || hotkeys::sync_keyboard_shortcuts(handle));
+            hotkeys::start(handle.clone());
+            pulse::start(handle);
             Ok(())
         })
         .run(tauri::generate_context!())
