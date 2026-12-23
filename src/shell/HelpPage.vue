@@ -1,0 +1,195 @@
+<script setup lang="ts">
+import AppIcon from "../ui/AppIcon.vue";
+// Help page of the main window ("?" in the title bar): each feature, its shortcut (as set in the
+// options) and how to use it, in a few steps.
+import type { IconName } from "../ui/icons";
+import { computed } from "vue";
+import { t } from "../i18n/i18n";
+import type { Binding, Settings } from "../options/settings";
+
+const props = defineProps<{ settings: Settings | null }>();
+const emit = defineEmits<{ openOptions: [] }>();
+
+interface Section {
+  icon: IconName;
+  title: string;
+  /** The feature's shortcut, if it has one. */
+  key?: Binding;
+  steps: string[];
+}
+
+/** "Alt + V", or a placeholder when the shortcut isn't set. */
+const keyLabel = (b?: Binding) => (b?.code ? b.label : t("(no key set)"));
+
+const sections = computed<Section[]>(() => {
+  const s = props.settings;
+  const k = s?.shortcuts;
+  const mod = keyLabel(k?.modCheck);
+  const list: (Section | false)[] = [
+    { icon: "palette", title: "Theme", steps: [t("Choose Garimpo (default) or Minimal in Options > Language and window. The theme is saved for all windows; screen note styles and item colors are preserved.")] },
+    { icon: "notebook-pen", title: "Notepad", key: k?.notepad, steps: ["Give each note a title to recognize it in Notepad (untitled notes show as Note 1, Note 2…); tick Show title on screen note to add it as a header on the screen note. Choose plain text, bullets or tasks with a priority per line. Show screen note keeps it visible; while the main menu is focused, drag it to move it, or drag its edges or bottom-right corner to resize it (each note keeps its own size). Otherwise the whole note is locked and clicks pass through. Edit tasks and style in Notepad, or double-click an unlocked screen note to open it there; Hide screen note, the × on an unlocked screen note, or Delete removes it from the screen; only Delete, once confirmed, erases it from Notepad.","Open Notepad from the main window or assign its shortcut in Options → Shortcuts; no key is assigned by default.","Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.","Copy puts the exact saved text on the clipboard. You can prepare regex rules with poe.re; Notepad never runs regex automatically or sends text to the game."].map(step => t(step)) },
+    {
+      icon: "bell", title: "Price alert",
+      steps: [t("The bell of an item in Market sets a price alert: Garimpo tells you once, over the game, when the price gets there. Prices are read about once an hour.")],
+    },
+    {
+      icon: "map", title: "Maps",
+      steps: [
+        "Maps shows your session: maps finished, maps an hour, average time and deaths, read from the game's log.",
+        "In Maps, copy the waystone search and paste it in the stash: it leaves out what you marked as brick or dangerous in Map check.",
+      ].map((step) => t(step)),
+    },
+    {
+      icon: "coins", title: "Wealth",
+      steps: [
+        "Send /played sends the existing command once and waits up to 5 seconds for Client.txt. Wealth returns with success or an error while the game remains in front; Refresh stays a separate click.",
+        "Closing, minimizing or leaving Wealth cancels the automatic return. Switching to another application prevents focus being taken: reopen Wealth manually to see the result. A late answer never reopens it or sends another command.",
+        "The history keeps the last 200 readings of each league, on this PC only. Past that, the oldest reading of that league is removed; other leagues keep theirs.",
+      ].map((step) => t(step)),
+    },
+    {
+      icon: "search",
+      title: "Mod check",
+      key: k?.modCheck,
+      steps: [
+        "In game, hover an item and press {key}: the overlay shows its prefixes and suffixes with their tiers, and every modifier that can still roll.",
+        "Click a currency in the bar on the right (Exalted, Chaos, essences, Abyssal bones…) to see what it can add or remove. Some have versions (Greater, Perfect) and omens.",
+        "Your tier rules colour the modifiers: click a modifier to mark its tiers ★ good, ⚠ fair or ⛔ low, for every item or only this item type.",
+      ].map((step) => t(step, { key: mod })),
+    },
+    {
+      icon: "hammer",
+      title: "Reforging (Forgemarks, Bloodvials)",
+      steps: [
+        "In the mod check, click the Reforging icon in the currency bar: only the materials your item can use show.",
+        "Pick Forgemark, Greater, Perfect, Upgrading or Bloodmark: the modifiers you can mark are struck through, and the lists show what reforging can turn them into.",
+      ].map((step) => t(step)),
+    },
+    {
+      icon: "hammer",
+      title: "Advanced Crafting",
+      key: k?.advancedCrafting,
+      steps: [
+        "Open it with the hammer button on an item, with the Advanced Crafting button of its price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts.",
+        "Open a family or search a method. ✓ works on the item as it is now, ? depends on something the copy doesn't say, ✗ doesn't work and says why.",
+        "Pick a method, its omens, then the result: the simulated item changes and the next methods follow it. Undo last step, Reset to the copied item, and the total cost are beside it.",
+        "When a method removes or changes a modifier, click that modifier on the item to mark it, then pick the result that takes its place. Click it again to unmark it.",
+        "An amulet: open Instilling, search a passive skill by name or effect, or place three Liquid Emotions in order to see what they give. Its emotions and their total price are shown, then Add this step puts it on the simulated amulet, in the place of the one already there.",
+        "What the steps added or changed on the simulated item is in a brighter blue, with a tag: Added, Upgraded, Rerolled… The modifiers of the copied item keep their colour.",
+        "Saved crafts, at the top: Save keeps the item, every step and what you marked, under a name. Open one to go on with it, without copying the item again; its cost follows the current prices. With no item under the cursor, the shortcut opens this list.",
+        "It is a simulation: nothing is done in the game. Where the rules, the chances or the results aren't known, it says so and stops instead of guessing.",
+      ].map((step) => t(step)),
+    },
+    {
+      icon: "search",
+      title: "Advanced Trading",
+      key: k?.advancedTrading,
+      steps: [
+        "Open it with the Advanced Trading button of a price check, or with its own shortcut: it has none until you choose one in Options → Shortcuts. With no item under the cursor, the shortcut opens an empty search.",
+        "Fill the sections as on the trade site, or type in Find a filter or a modifier. The item's own value is beside a filter: click it to search at least that. Active filters are listed at the top: click one to remove it.",
+        "Modifiers go in groups: And, Not, If, Count or a weighted sum. Untick a modifier, a group or a section to keep it without applying it.",
+        "Press Search: 10 listings come, then 10 more on each click, up to the 100 the trade site gives. Bulk exchange searches currency and other items sold in quantity.",
+        "Saved trades, at the top: Save keeps the whole form under a name. Open one to fill the form again; nothing is searched until you press Search. The league is the one of your options, unless you had chosen another one in the form.",
+        "Trade site opens the same search in your browser. Live search and weighted sums only work there, with your login.",
+      ].map((step) => t(step)),
+    },
+    {
+      icon: "coins",
+      title: "Price check",
+      key: k?.tradeSearch,
+      steps: [
+        "Hover an item and press {key}: its modifiers show as rows, the best ones already ticked.",
+        "Untick a row, move a slider or type a value, then search: the cheapest offers show in the overlay.",
+        "Currency, runes, essences, fragments…: their poe.ninja price with the last 7 days, and the exchange's sellers.",
+      ].map((step) => t(step, { key: keyLabel(k?.tradeSearch) })),
+    },
+    {
+      icon: "globe",
+      title: "Trade site",
+      key: k?.tradeSite,
+      steps: [t("Hover an item and press {key}: the same search opens on the official trade site, in your browser.", { key: keyLabel(k?.tradeSite) })],
+    },
+    {
+      icon: "map",
+      title: "Map check",
+      key: k?.modCheck,
+      steps: [
+        "Hover a waystone or a tablet and press {key}: it opens on its map check.",
+        "Click a modifier to mark it ⛔ brick (your build can't run it), ⚠ dangerous or ★ wanted: the banner then tells you at a glance if the map is safe.",
+      ].map((step) => t(step, { key: mod })),
+    },
+    {
+      icon: "user",
+      title: "Build profiles and backup",
+      steps: [
+        "Options → Build profiles: one profile per character, each with its own map marks and tier rules.",
+        "Options → Backup: export your settings, or only your profiles to share them with a friend. Your trade login is left out unless you choose otherwise.",
+        "Your saved crafts and trades are exported with the settings. Imported, they are added to the ones already there.",
+      ].map((step) => t(step)),
+    },
+    !!s?.screenRead && {
+      icon: "eye",
+      title: "Screen read (experimental)",
+      key: k?.screenRead,
+      steps: [
+        "Items on the ground: press Alt, the game's own key that shows their names, and currency, uniques and exceptional bases get the icon of a currency and their value; {key} does the same. “min.” is the lowest price asked on the trade site, “≈” poe.ninja's estimate, “up to” an unidentified unique's dearest possibility. Rare and magic items have no market price. The game must be in English.",
+        "Runeshape tome: open it and press {key}: each reward's price shows beside its line. The prices go as soon as you press a key, click or scroll, and after 10 seconds at most. Press {key} again to read the page again.",
+        "Well of Souls: check your item first ({mod}), then press {key} on the options offered: each one's tier shows.",
+        "It reads the screen with Windows OCR, only when you press the key: a line may now and then be missed or misread.",
+      ].map((step) => t(step, { key: keyLabel(k?.screenRead), mod })),
+    },
+    !!s?.chatCommands && {
+      icon: "house",
+      title: "Go to hideout",
+      key: k?.hideout,
+      steps: [t("Press {key}: /hideout is typed in the game chat.", { key: keyLabel(k?.hideout) })],
+    },
+    {
+      icon: "panels-top-left",
+      title: "The overlay",
+      steps: [
+        "It closes when you click next to it, move the mouse away (hold {keep} to keep it), press {close} or leave the game.",
+        "The pin keeps it open: then move it and resize it from its edges.",
+        "The × at the top right closes it, pinned or not. Other pinned overlays stay open.",
+        "Every shortcut can be changed in Options → Shortcuts, with a key or a mouse button.",
+        "To have Garimpo quit with the game, tick Quit Garimpo when Path of Exile 2 closes in Options (off by default; it waits 10 seconds after the game closes).",
+      ].map((step) => t(step, { keep: keyLabel(k?.keepOpen), close: keyLabel(k?.closeOverlay) })),
+    },
+  ];
+  return list.filter((x): x is Section => !!x);
+});
+</script>
+
+<template>
+  <section class="help-page">
+    <h1>{{ t("Help") }}</h1>
+    <article v-for="sec in sections" :key="sec.title">
+      <h2>
+        <AppIcon class="icon" :name="sec.icon" /> {{ t(sec.title) }}
+        <kbd v-if="sec.key?.code">{{ sec.key.label }}</kbd>
+      </h2>
+      <ol>
+        <li v-for="(step, i) in sec.steps" :key="i">{{ step }}</li>
+      </ol>
+    </article>
+    <p class="more">
+      <button class="link" @click="emit('openOptions')">{{ t("Open the options") }}</button>
+    </p>
+  </section>
+</template>
+
+<style scoped>
+.help-page { color: #9db0b0; }
+h1 { font-size: 1.25rem; color: #f2b84b; margin: 0 0 0.6rem; }
+article { margin-bottom: 0.9rem; }
+h2 { display: flex; align-items: center; gap: 0.45rem; font-size: 1.02rem; color: #eaf0ea; margin: 0 0 0.3rem; }
+.icon { width: 1.4em; text-align: center; }
+kbd {
+  font-family: inherit; font-size: 0.8em; font-weight: 600; color: #f2b84b;
+  border: 1px solid #46626a; border-bottom-width: 2px; border-radius: 4px; padding: 0 0.4em; background: #17262a;
+}
+ol { margin: 0; padding-left: 2.6rem; }
+li { margin: 0.15rem 0; line-height: 1.4; }
+.link { background: none; border: none; padding: 0; color: #f2b84b; cursor: pointer; font-size: inherit; }
+.link:hover { text-decoration: underline; }
+</style>

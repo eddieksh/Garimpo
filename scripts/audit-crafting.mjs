@@ -20,7 +20,7 @@ const currentOmens = new Set(read(path.join(dir, "catalog-Ritual.json")).items.m
 const omenRows = ["# Omen inventory", "", "Economy presence is not proof of drop availability. Legacy definitions are deliberately retained.", "", "| Omen | In current economy catalogue | Effect in bundled data |", "|---|---|---|"];
 for (const [name, effect] of Object.entries(data.omens).sort(([a], [b]) => a < b ? -1 : 1)) omenRows.push(`| ${name} | ${currentOmens.has(name) ? "yes" : "no — not evidence of removal"} | ${effect || "No effect supplied"} |`);
 fs.writeFileSync(path.join(dir, "omen-inventory.md"), omenRows.join("\n"));
-const i18n = fs.readFileSync("src/i18n.ts", "utf8");
+const i18n = fs.readFileSync("src/i18n/i18n.ts", "utf8");
 const start = i18n.indexOf("const FR:");
 const dictionary = i18n.slice(start, i18n.indexOf("\n};", start));
 const keys = [...dictionary.matchAll(/^\s*(?:"((?:[^"\\]|\\.)*)"|([A-Za-z][\w]*)):\s*"/gm)].map(m => m[1] || m[2]);

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { compareEffects, compareTotals } from "./compare-effects";
-import { tradeRows } from "./trade";
-import { modData, readItem } from "../mod-data";
+import { tradeRows } from "../trade/trade";
+import { modData, readItem } from "../data/mod-data";
 const item = (lines: string[]) => ({ ...readItem("Item Class: Gloves\nRarity: Rare\nTest\nLinen Gloves\n--------\nItem Level: 66")!, mods: [{ kind: "prefix" as const, tags: [], lines }] });
 const compare = (a: string[], b: string[]) => compareEffects(item(a), item(b), modData);
 describe("remaining gear effects", () => {

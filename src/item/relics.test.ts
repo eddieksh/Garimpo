@@ -2,7 +2,7 @@
 // (no real copy was at hand): the magic one has the modifiers and values of a reported item, the
 // unique one lists lines of the game data (not checked to be that unique's own).
 import { describe, expect, it } from "vitest";
-import { modData, withRelics } from "../mod-data";
+import { modData, withRelics } from "../data/mod-data";
 import magicRelic from "./fixtures/magic-relic.txt?raw";
 import magicSword from "./fixtures/magic-sword.txt?raw";
 import normalRelic from "./fixtures/normal-relic.txt?raw";
@@ -13,7 +13,7 @@ import { gearSlotsFor } from "./gear-slots";
 import { modTypes, ruleFamilies, scoreSkipped } from "./item-rules";
 import { canBeRare, parseItem, type ParsedItem } from "./parser";
 import { currentModTiers, findBaseName, isRelic } from "./possible-mods";
-import { tradeSearch } from "./trade";
+import { tradeSearch } from "../trade/trade";
 
 const data = modData;
 const read = (text: string): ParsedItem => parseItem(text)!;

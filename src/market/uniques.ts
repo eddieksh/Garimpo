@@ -2,10 +2,10 @@
 // At most once an hour per league; the last ones are kept between launches.
 import { reactive } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import { debugLog } from "../debug";
-import { resolveLeague } from "../prices";
+import { debugLog } from "../shell/debug";
+import { resolveLeague } from "./prices";
 import { readUniques, type Overview, type UniqueSnapshot } from "./unique-prices";
-import type { Settings } from "../settings";
+import type { Settings } from "../options/settings";
 
 /** poe.ninja's lists (must match prices.rs), and each one's part of its page addresses. */
 const LISTS: Record<string, string> = {

@@ -152,7 +152,7 @@ impl Shortcuts {
 }
 
 /// Punctuation keys by virtual-key code. The last two have no code of their own on a QWERTY
-/// keyboard ("Oem8": the ! of an AZERTY one). Same list as src/settings.ts.
+/// keyboard ("Oem8": the ! of an AZERTY one). Same list as src/options/settings.ts.
 const PUNCTUATION: [(u32, &str); 13] = [
     (0xBA, "Semicolon"), (0xBB, "Equal"), (0xBC, "Comma"), (0xBD, "Minus"), (0xBE, "Period"), (0xBF, "Slash"), (0xC0, "Backquote"),
     (0xDB, "BracketLeft"), (0xDC, "Backslash"), (0xDD, "BracketRight"), (0xDE, "Quote"), (0xDF, "Oem8"), (0xE2, "IntlBackslash"),
@@ -835,7 +835,7 @@ impl SettingsState {
 
 /// Applies changes sent by a window (a JSON merge patch, RFC 7396): objects are merged field by
 /// field, lists replaced whole, and null removes a key (a setting then takes its empty value).
-/// Same rules as applyChanges in src/settings.ts.
+/// Same rules as applyChanges in src/options/settings.ts.
 fn merge_json(target: &mut serde_json::Value, changes: serde_json::Value) {
     let serde_json::Value::Object(changes) = changes else {
         *target = changes;

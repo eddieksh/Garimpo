@@ -4,7 +4,7 @@
 name: Update mod data
 
 on:
-  # No daily run in this fork: the app downloads its data from the original project (src/mod-data.ts).
+  # No daily run in this fork: the app downloads its data from the original project (src/data/mod-data.ts).
   workflow_dispatch:
 
 permissions:

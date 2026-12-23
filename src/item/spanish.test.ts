@@ -4,8 +4,8 @@ import bundled from "../data/mod-data.json";
 import type { ModData } from "./possible-mods";
 import { parseItem, isDesecrated } from "./parser";
 import { resolveFrench } from "./french";
-import { readItem } from "../mod-data";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows } from "./trade";
+import { readItem } from "../data/mod-data";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows } from "../trade/trade";
 const data = bundled as unknown as ModData;
 it("reads the exact Spanish advanced clipboard and generates canonical trade filters", () => {
   const item = resolveFrench(parseItem(raw)!, data);

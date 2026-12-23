@@ -1,4 +1,4 @@
-// Writes latest.json, what installed copies read to know about a new version (src/updates.ts).
+// Writes latest.json, what installed copies read to know about a new version (src/shell/updates.ts).
 // First checks the installer's signature against the public key those copies hold (tauri.conf.json):
 // signed with another key, the update would be refused by every one of them.
 // node scripts/latest-json.mjs <folder of the installer> <repository, "owner/name">

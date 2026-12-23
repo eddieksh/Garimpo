@@ -1,5 +1,5 @@
 // The market view's list: uniques and currency-like items together, in Exalted Orbs.
-import type { Trend } from "../prices";
+import type { Trend } from "./prices";
 import type { PriceAlert } from "./alerts";
 import { FEW_LISTINGS, type UniqueSnapshot } from "./unique-prices";
 

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { GAME_TERMS, gameTermParts } from "./game-terms";
-import { language, t } from "../i18n";
+import { language, t } from "../i18n/i18n";
 it("recognizes wrapped terms as one phrase without changing the modifier", () => {
   const text = "16% increased Fire Damage while on Full Energy Shield";
   const parts = gameTermParts(text);

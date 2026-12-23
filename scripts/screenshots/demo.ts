@@ -5,8 +5,8 @@
 import { createApp, nextTick } from "vue";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
-import App from "../../src/App.vue";
-import { applyChanges } from "../../src/settings";
+import App from "../../src/shell/App.vue";
+import { applyChanges } from "../../src/options/settings";
 
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";

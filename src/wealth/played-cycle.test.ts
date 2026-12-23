@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRenderer, h, nextTick, ssrContextKey, type Component } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import WealthPanel from "../components/WealthPanel.vue";
+import WealthPanel from "./WealthPanel.vue";
 import { createPlayedReturn } from "./played-return";
-import type { Settings } from "../settings";
+import type { Settings } from "../options/settings";
 
-vi.mock("../prices", () => ({ prices: { leagues: [], snapshot: null }, loadLeagues: vi.fn(async () => {}), refreshPrices: vi.fn(async () => {}) }));
+vi.mock("../market/prices", () => ({ prices: { leagues: [], snapshot: null }, loadLeagues: vi.fn(async () => {}), refreshPrices: vi.fn(async () => {}) }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 interface Node { text: string; props: Record<string, unknown>; children: Node[]; parent?: Node }
 const node = (text = ""): Node => ({ text, props: {}, children: [] });

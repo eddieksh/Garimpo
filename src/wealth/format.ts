@@ -1,5 +1,5 @@
 // How Wealth writes numbers and times: never more than two decimals.
-import { language } from "../i18n";
+import { language } from "../i18n/i18n";
 
 const two = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 

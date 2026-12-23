@@ -1,7 +1,7 @@
 import { createApp } from "vue";
 import { invoke } from "@tauri-apps/api/core";
-import App from "./App.vue";
-import { applyStartupTheme } from "./theme";
+import App from "./shell/App.vue";
+import { applyStartupTheme } from "./ui/theme";
 
 // Before anything renders: the theme last saved, then App.vue applies the settings once loaded.
 applyStartupTheme();

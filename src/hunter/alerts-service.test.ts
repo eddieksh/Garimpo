@@ -11,7 +11,7 @@ afterAll(() => { vi.unstubAllGlobals(); });
 
 const { reactive, nextTick } = await import("vue");
 const { startHunter } = await import("./service");
-const { prices } = await import("../prices");
+const { prices } = await import("../market/prices");
 const { uniques } = await import("../market/uniques");
 const flush = async () => { await nextTick(); await new Promise((r) => setTimeout(r, 5)); };
 const league = (exalted: number, fetchedAt: number) => ({ league: "Standard", fetchedAt, items: [{ name: "Headhunter", base: "Heavy Belt", exalted, change: -4, days: [], listings: 40, page: "" }] });

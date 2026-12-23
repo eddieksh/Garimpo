@@ -1,6 +1,6 @@
 // Hover text listing every tier of a modifier family: shared by the item view and the price check.
-import { itemModText, t } from "../i18n";
-import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../tooltip";
+import { itemModText, t } from "../i18n/i18n";
+import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../ui/tooltip";
 import type { ParsedItem } from "./parser";
 import type { ModTier } from "./possible-mods";
 

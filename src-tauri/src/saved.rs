@@ -1,6 +1,6 @@
 //! The crafts and trades the user saved by name (Advanced Crafting, Advanced Trading). Kept in their
 //! own file, saved.json beside settings.json, so that a long list never weighs on the settings.
-//! An entry is only stored here: the views make it and read it back (src/item/saved-work.ts). What
+//! An entry is only stored here: the views make it and read it back (src/trade/saved-work.ts). What
 //! this version can't read stays in the file as it is.
 
 use std::fs;

@@ -6,7 +6,7 @@ if (!dir) throw new Error("CEZ_ARTIFACTS_DIR required");
 const read = file => JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
 const data = read("src/data/mod-data.json");
 const utility = read("src/data/utility-crafting.json");
-const currency = fs.readFileSync("src/item/currency.ts", "utf8");
+const currency = fs.readFileSync("src/market/currency.ts", "utf8");
 const omenBlock = currency.split("const OMENS_BY_CURRENCY:")[1].split("};")[0];
 const selectorOmens = new Set([...omenBlock.matchAll(/"([^"]+)"/g)].map(m => `Omen of ${m[1]}`));
 const legacyBlock = currency.split("const LEGACY_OMENS = new Set([")[1].split("]")[0];

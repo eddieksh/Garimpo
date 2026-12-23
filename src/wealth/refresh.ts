@@ -3,7 +3,7 @@ import type { ImageData } from "./glyphs";
 import type { ReadSlot } from "./reader";
 import { addReading, pointsOf, sameLeague, type Archive, type Quote } from "./history";
 import { markOf, previousReading, type PlayedSource } from "./played";
-import { currentLeague, type PriceLeague } from "../prices";
+import { currentLeague, type PriceLeague } from "../market/prices";
 
 /** The league of the options ("" = the current softcore one, as the prices resolve it); "" while unknown. */
 export function wealthLeague(chosen: string | undefined, leagues: PriceLeague[], priced: string | undefined): string {

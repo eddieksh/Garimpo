@@ -1,7 +1,7 @@
 import type { ParsedItem } from "./parser";
 import type { ModData } from "./possible-mods";
 import { ELEMENTS, elementalDps, type Element } from "./weapon";
-import { RESISTANCES, addedElemental, lineResistances, tradeRows, type Resistance } from "./trade";
+import { RESISTANCES, addedElemental, lineResistances, tradeRows, type Resistance } from "../trade/trade";
 
 const number = String.raw`[+-]?\d+(?:\.\d+)?(?:\([+-]?\d+(?:\.\d+)?-[+-]?\d+(?:\.\d+)?\))?`;
 const scalar = new RegExp(`^(${number})(%?)( .+)$`);

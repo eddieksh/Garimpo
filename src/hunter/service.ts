@@ -4,16 +4,16 @@
 import { reactive, watch as follow } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { debugLog } from "../debug";
-import { currencyName } from "../item/listing";
-import { toListing } from "../item/trade-listing";
-import { modData } from "../mod-data";
-import { formatPrice, prices, refreshPrices } from "../prices";
-import { saveSettings, type Settings } from "../settings";
+import { debugLog } from "../shell/debug";
+import { currencyName } from "../trade/listing";
+import { toListing } from "../trade/trade-listing";
+import { modData } from "../data/mod-data";
+import { formatPrice, prices, refreshPrices } from "../market/prices";
+import { saveSettings, type Settings } from "../options/settings";
 import { checkAlerts } from "../market/alerts";
 import { marketRows, percent, shortPrice } from "../market/rows";
 import { refreshUniques, uniques } from "../market/uniques";
-import { t } from "../i18n";
+import { t } from "../i18n/i18n";
 import { currencyValue, judge, limitOf, watchQuery, WATCHES_MAX, type Deal } from "./hunter";
 
 export interface WatchStatus {

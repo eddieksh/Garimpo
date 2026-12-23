@@ -1,6 +1,6 @@
 import { expect,it } from "vitest";
 import { parseItem } from "./parser";
-import { utilityPreview } from "./utility-crafting";
+import { utilityPreview } from "../craft/utility-crafting";
 import gloves from "./fixtures/rare-gloves.txt?raw";
 // Public copy format: https://github.com/Kvan7/Exiled-Exchange-2/issues/836
 const copy=`Item Class: Skill Gems\nRarity: Gem\nCast on Critical\n--------\nLevel: 19\nQuality: +18% (augmented)\n--------\nSockets: G G\n--------\nPlace one or more Skill Gems into this Meta Gem's sockets in the Skills Panel.`;

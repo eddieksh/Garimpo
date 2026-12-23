@@ -3,7 +3,7 @@ import modData from "../data/mod-data.json";
 import { parseItem } from "./parser";
 import { frenchModText, resolveFrench, statKey } from "./french";
 import { currentModTiers, possibleMods, type ModData } from "./possible-mods";
-import { applyCurrency } from "./currency";
+import { applyCurrency } from "../market/currency";
 
 const data = modData as unknown as ModData;
 

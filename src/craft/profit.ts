@@ -1,6 +1,6 @@
 // Craft profit: what a craft costs with today's prices, what its result sells for, and how both
 // move. A craft's result is never certain: `attempts` is the user's own guess of the tries needed.
-import type { Trend } from "../prices";
+import type { Trend } from "../market/prices";
 
 export type Unit = "exalted" | "divine";
 export interface Amount { amount: number; unit: Unit }

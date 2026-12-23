@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { parseItem } from "./parser";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows } from "../trade/trade";
 import type { ModData } from "./possible-mods";
 import data from "../data/mod-data.json";
 import fixture from "./fixtures/distorted-amulet.txt?raw";
