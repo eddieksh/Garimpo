@@ -4,7 +4,8 @@ import AppIcon from "../ui/AppIcon.vue";
 import type { IconName } from "../ui/icons";
 import { computed } from "vue";
 import { t } from "../i18n/i18n";
-import type { Binding, Settings } from "../options/settings";
+import type { Binding } from "../options/keys";
+import type { Settings } from "../options/settings";
 
 const props = defineProps<{ settings: Settings | null }>();
 const emit = defineEmits<{ openOptions: []; openHelp: [] }>();

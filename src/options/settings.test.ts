@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import rust from "../../src-tauri/src/settings.rs?raw";
-import shortcutSettings from "./ShortcutSettings.vue?raw";
-import { DEFAULT_SHORTCUTS, applyChanges, bindingFromKey, bindingFromMouse, changesBetween } from "./settings";
+import rust from "../../src-tauri/src/settings/keys.rs?raw";
+import { DEFAULT_SHORTCUTS, NO_BINDING, NO_SHORTCUTS, bindingFromKey, bindingFromMouse, type Binding, type ShortcutId } from "./keys";
+import { applyChanges, changesBetween } from "./changes";
+import { numberOf } from "./score-levels";
+import { CHAT_SHORTCUTS, SHORTCUTS, takenBy, warnings } from "./shortcut-list";
 
 describe("settings changes", () => {
   const before = { language: "en", overlay: { scale: 1, position: { x: 1, y: 2 } as { x: number; y: number } | null }, hidden: ["a", "b"], gear: { Gloves: "g", Helmets: "h" } as Record<string, string> };
@@ -24,13 +26,43 @@ describe("settings changes", () => {
   });
 });
 
-it("resets and lists every shortcut the app has", () => {
-  const fields = rust.match(/pub struct Shortcuts \{([\s\S]*?)\n\}/)![1]!;
-  const ids = [...fields.matchAll(/pub (\w+): Binding/g)].map((m) => m[1]!.replace(/_(\w)/g, (_, c: string) => c.toUpperCase())).sort();
-  expect(ids).toContain("notepad");
-  expect(Object.keys(DEFAULT_SHORTCUTS).sort()).toEqual(ids);
-  const rows = shortcutSettings.slice(shortcutSettings.indexOf("const ROWS"), shortcutSettings.indexOf("const settings ="));
-  expect([...rows.matchAll(/\bid: "(\w+)"/g)].map((m) => m[1]).sort()).toEqual(ids);
+it("starts each shortcut with the key the app has for it, and shows them all", () => {
+  const list = rust.slice(rust.indexOf("\nshortcuts! {"), rust.indexOf("/// The second keys"));
+  const said = Array.from(list.matchAll(/^    (\w+) = Binding::(?:(none)\(\)|alt\('(.)'\)|plain\("(\w+)", (0x\w+), "(\w+)"\));$/gm), ([, name, none, letter, code, vk, label]) => [
+    name!.replace(/_(.)/g, (_, next: string) => next.toUpperCase()),
+    none ? NO_BINDING : letter ? { code: `Key${letter}`, vk: letter.charCodeAt(0), modifiers: ["Alt"], label: `Alt + ${letter}` } : { code, vk: Number(vk), modifiers: [], label },
+  ]);
+  expect(said.length).toBe(list.match(/ = /g)!.length);
+  expect(Object.fromEntries(said)).toEqual(DEFAULT_SHORTCUTS);
+  expect([...SHORTCUTS, ...CHAT_SHORTCUTS].flatMap(({ shortcuts }) => shortcuts.map(({ id }) => id)).sort()).toEqual(Object.keys(DEFAULT_SHORTCUTS).sort());
+});
+
+describe("keys the user chooses", () => {
+  const shortcut = (id: ShortcutId) => [...SHORTCUTS, ...CHAT_SHORTCUTS].flatMap(({ shortcuts }) => shortcuts).find((one) => one.id === id)!;
+  const key = (code: string, label: string, ...modifiers: Binding["modifiers"]): Binding => ({ code, vk: 1, modifiers, label });
+  const keys = { shortcuts: DEFAULT_SHORTCUTS, altShortcuts: { ...NO_SHORTCUTS, compare: key("KeyG", "Alt + G", "Alt") } };
+  const taken = (id: ShortcutId, wanted: Binding, slot: "shortcuts" | "altShortcuts" = "shortcuts") => takenBy(keys, slot, shortcut(id), wanted)?.id;
+
+  it("are not another shortcut's, by either of its keys", () => {
+    expect(taken("tradeSite", DEFAULT_SHORTCUTS.modCheck)).toBe("modCheck");
+    expect(taken("tradeSite", key("KeyG", "Alt + G", "Alt"))).toBe("compare");
+    expect(taken("compare", key("KeyG", "Alt + G", "Alt"))).toBe("compare");
+    expect(taken("compare", key("KeyG", "Alt + G", "Alt"), "altShortcuts")).toBeUndefined();
+    expect(taken("tradeSite", NO_BINDING)).toBeUndefined();
+  });
+  it("can be the same to close the overlay and an offer, or where one is held", () => {
+    expect(taken("closeOverlay", DEFAULT_SHORTCUTS.dismissOffer)).toBeUndefined();
+    expect(taken("notepad", DEFAULT_SHORTCUTS.dismissOffer)).toBe("closeOverlay");
+    expect(taken("keepOpen", DEFAULT_SHORTCUTS.modCheck)).toBeUndefined();
+    expect(taken("notepad", DEFAULT_SHORTCUTS.keepOpen)).toBeUndefined();
+  });
+  it("come with a warning where they get in the way", () => {
+    const warned = (id: ShortcutId, wanted: Binding) => warnings({ shortcuts: { ...NO_SHORTCUTS, [id]: wanted }, altShortcuts: NO_SHORTCUTS }, shortcut(id));
+    expect(warned("notepad", key("KeyV", "Ctrl + V", "Ctrl"))[0]).toContain("paste");
+    expect(warned("notepad", key("KeyC", "Ctrl + Alt + C", "Ctrl", "Alt"))[0]).toContain("item copy");
+    expect(warned("tradeSite", key("F5", "F5"))[0]).toContain("go to your hideout");
+    for (const fine of [warned("notepad", key("F5", "F5")), warned("tradeSite", key("MouseBack", "Mouse back")), warned("keepOpen", key("KeyV", "V")), warned("tradeSite", DEFAULT_SHORTCUTS.tradeSite)]) expect(fine).toEqual([]);
+  });
 });
 
 describe("recorded shortcuts", () => {
@@ -59,4 +91,8 @@ describe("recorded shortcuts", () => {
     expect(bindingFromKey(press("AltLeft", 0x12, "Alt"), false)).toBeNull();
     expect(bindingFromMouse({ button: 3, ctrlKey: true } as MouseEvent, false)).toEqual({ code: "MouseBack", vk: 5, modifiers: ["Ctrl"], label: "Ctrl + Mouse back" });
   });
+});
+
+it("reads a number typed with a comma or a dot", () => {
+  expect(["300", " 1,5 ", "1.5", "", "  ", "x", "0"].map(numberOf)).toEqual([300, 1.5, 1.5, null, null, null, 0]);
 });

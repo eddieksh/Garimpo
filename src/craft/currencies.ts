@@ -93,7 +93,7 @@ const LIST: [id: CurrencyId, name: string, effect: string, more?: { icon?: strin
 export const CURRENCIES: CurrencyDef[] = LIST.map(([id, name, effect, more = {}]) => ({ id, name, effect, ...more, icon: iconByName(more.icon ?? name) }));
 /** All but the Orb of Chance: which uniques it can't give is said nowhere, so nothing true could be shown. */
 export const AVAILABLE_CURRENCIES = CURRENCIES.filter(({ id }) => id !== "chance");
-/** Shown until the user chooses, as in src-tauri/src/settings.rs: those that only add. */
+/** Shown until the user chooses, as in src-tauri/src/settings/model.rs: those that only add. */
 export const BASIC_CURRENCIES: CurrencyId[] = ["transmute", "aug", "regal", "alch", "exalted"];
 
 export const currencyById = (id: CurrencyId) => CURRENCIES.find((currency) => currency.id === id)!;

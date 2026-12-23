@@ -3,10 +3,11 @@
 // for the active build profile (the same marks as clicking them in the overlay).
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { changesBetween, getSettings, saveSettings, type MapCheck, type Settings } from "./settings";
+import { changesBetween } from "./changes";
+import { getSettings, saveSettings, type MapCheck, type Settings } from "./settings";
 import { modData } from "../data/mod-data";
 import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../maps/map-check";
-import { remembered } from "./options-place";
+import { remembered } from "../shell/remembered";
 import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);

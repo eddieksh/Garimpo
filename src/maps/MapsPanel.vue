@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../data/mod-data";
 import { activeProfile, mapModTexts, markCount } from "./map-check";
 import { SEARCH_LIMIT, stashSearch, TOP_TIER } from "./stash-search";
-import { remembered } from "../options/options-place";
+import { remembered } from "../shell/remembered";
 import { clock, readSession, type LogEvent } from "./session";
 import { parseLogTime } from "../wealth/played";
 import { saveSettings, type Settings } from "../options/settings";

@@ -90,12 +90,10 @@ describe("Portuguese", () => {
     expect(untranslated(texts)).toEqual([]);
   });
   it("has the texts that reach the screen through data", () => {
-    // Keys and mouse buttons have one name in every language of Garimpo.
-    const keyNames = new Set(Array.from(SOURCES["../options/settings.ts"]!.matchAll(/\bcode: "\w+".*?label: "([^"]+)"/g), (m) => m[1]!));
     const texts = [
       ...CRAFT_FAMILIES.map((f) => f.name),
       ...utilityData.catalysts.map((c) => c.effect),
-      ...["craft", "trade", "options", "shell"].flatMap(from).flatMap((code) => properties(code, ["label", "limit", "help"])).filter((text) => !keyNames.has(text)),
+      ...["craft", "trade", "options", "shell"].flatMap(from).flatMap((code) => properties(code, ["label", "limit", "help"])),
       ...[...TRADE_DATA.statGroups, ...TRADE_DATA.items, ...TRADE_DATA.exchange].map((g) => g.label),
       ...TRADE_DATA.filters.flatMap((g) => [g.title, ...g.filters.flatMap((f) => [f.text, f.tip, f.input?.placeholder, ...(f.option?.options.map((o) => o.text) ?? [])])]),
     ].filter((text): text is string => !!text);

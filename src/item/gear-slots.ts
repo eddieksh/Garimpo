@@ -1,6 +1,5 @@
-// "My gear" slots, saved by hand ("This is my gear"): one per armour piece, three rings (the
-// Ritualist's third ring), and two weapon sets with a main hand and an off hand each. Old weapon
-// slots (the weapon's own type) are moved by settings.rs at load: same lists there.
+// The places of what the user wears ("This is my gear"): one for each piece of armour, three rings, for the Ritualist has a
+// third, and two weapon sets.
 
 const TWO_HANDED = new Set(["Two Hand Swords", "Two Hand Axes", "Two Hand Maces", "Quarterstaves", "Staves", "Bows", "Crossbows", "Talismans"]);
 const ONE_HANDED = new Set(["One Hand Swords", "One Hand Axes", "One Hand Maces", "Spears", "Claws", "Daggers", "Flails", "Wands", "Sceptres", "Traps"]);

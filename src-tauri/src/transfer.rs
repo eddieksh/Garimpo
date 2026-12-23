@@ -84,7 +84,7 @@ impl Everything {
             return Err("This file holds no settings.".into());
         }
         let mut next: Settings = serde_json::from_value(self.settings.clone()).map_err(|_| "This file's settings can't be read.")?;
-        next.migrate_keys();
+        next.catch_up();
         if next.trade.account.is_empty() {
             next.trade.account.clone_from(&here.trade.account);
         }

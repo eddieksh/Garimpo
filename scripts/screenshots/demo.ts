@@ -6,7 +6,7 @@ import { createApp, nextTick } from "vue";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { emit } from "@tauri-apps/api/event";
 import App from "../../src/shell/App.vue";
-import { applyChanges } from "../../src/options/settings";
+import { applyChanges } from "../../src/options/changes";
 
 const params = new URLSearchParams(location.search);
 const view = params.get("view") ?? "overlay";
@@ -136,7 +136,6 @@ const settings = {
   dock: { enabled: true, folded: params.get("folded") === "1", top: 0.27 },
   overlay: { scale: Number(params.get("scale") ?? 1), position: null, opacity: 0.96, hiddenSections: (params.get("hide") ?? "").split(",").filter(Boolean), twoColumns: params.get("columns") !== "1", currencyBar: params.get("currencies") !== "0", pinnedStays: true, strikeRemoved: params.get("strike") !== "0" },
   theme: params.get("theme") ?? "garimpo",
-  themeMigrated: true,
   language: params.get("lang") ?? "en",
   showChances: true,
   // &marks=1: a few waystone mods marked, and a second profile.
@@ -210,9 +209,6 @@ const settings = {
       k === "modCheck" && params.get("alt") ? { code: "Mouse4", vk: 0x05, modifiers: [], label: "Mouse Back" } : { code: "", vk: 0, modifiers: [], label: "None" },
     ]),
   ),
-  optionsOrder: [],
-  optionsCollapsed: [],
-  optionsHidden: [],
   checkUpdates: true,
   quitWithGame: false,
   lastUpdateCheck: Math.floor(Date.now() / 1000),

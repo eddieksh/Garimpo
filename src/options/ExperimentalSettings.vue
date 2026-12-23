@@ -2,7 +2,8 @@
 // Features still being tested (marked beta).
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Changes, type Settings } from "./settings";
+import { getSettings, saveSettings, type Settings } from "./settings";
+import type { Changes } from "./changes";
 import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);

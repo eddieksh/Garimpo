@@ -2,7 +2,8 @@
 // How the overlay looks: text size, background opacity and which parts of the item view it shows.
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { applyChanges, DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, type Changes, type ItemSection, type Settings } from "./settings";
+import { applyChanges, type Changes } from "./changes";
+import { DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, type ItemSection, type Settings } from "./settings";
 import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);

@@ -5,6 +5,7 @@ import { followedRows, marketRows, movers, percent, sparkline, tone } from "../m
 import { uniques } from "../market/uniques";
 import { divineInExalted, hunter, priceText, refreshMarket } from "../hunter/service";
 import { formatPrice, prices } from "../market/prices";
+import { NAMES_KEY } from "../options/keys";
 import type { Settings } from "../options/settings";
 import type { Place } from "./places";
 import { t } from "../i18n/i18n";
@@ -38,7 +39,7 @@ const keys = computed(() => {
     { name: "Mod check", key: k.modCheck },
     { name: "Price check", key: k.tradeSearch },
     { name: "Trade site", key: k.tradeSite },
-    ...(props.settings.screenRead ? [{ name: "Value of the items on the ground", key: props.settings.groundOnAlt ? { code: "AltLeft", label: "Alt" } : k.screenRead }] : []),
+    ...(props.settings.screenRead ? [{ name: "Value of the items on the ground", key: props.settings.groundOnAlt ? NAMES_KEY : k.screenRead }] : []),
     { name: "Travel to the offer", key: k.buyOffer },
   ];
 });
