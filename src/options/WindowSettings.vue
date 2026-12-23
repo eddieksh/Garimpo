@@ -66,8 +66,7 @@ onUnmounted(() => unlisten?.());
     <p class="help">{{ t("Changes all windows immediately. Screen note styles and item colors stay yours.") }}</p>
     <h2>{{ t("Language") }}</h2>
     <LanguagePicker />
-    <p v-if="settings.language === 'es'" class="help">{{ t("The names of items, currencies and modifiers stay in English for now.") }}</p>
-    <p class="help">{{ t("Items copied from a French game client are read too, whatever this setting.") }}</p>
+    <p class="help">{{ t("The game has to be in English: that is how its items are read.") }}</p>
 
     <h2 class="next">{{ t("Startup and window") }}</h2>
     <label class="check startup">

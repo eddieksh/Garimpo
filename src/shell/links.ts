@@ -1,4 +1,5 @@
-// Public links of the project.
 export const REPO_URL = "https://github.com/eddieksh/Garimpo";
-/** Garimpo is a fork: the project it comes from, credited in About. */
-export const ORIGINAL_URL = "https://github.com/andyanthoine/LazyPoe2";
+/** Whose work Garimpo builds on, and under which licences. */
+export const CREDITS_URL = `${REPO_URL}/blob/main/CREDITOS.md`;
+/** Rebuilt by .github/workflows/dados.yml. */
+export const DATA_URL = "https://raw.githubusercontent.com/eddieksh/Garimpo/main/src/data/mod-data.json";

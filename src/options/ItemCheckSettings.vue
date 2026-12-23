@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readItem } from "../item/item";
 import AppIcon from "../ui/AppIcon.vue";
 // Item check: on/off, how rules apply (global, global with exceptions by item type, or by item
 // type only), and every equipment modifier with its tier thresholds for the active build profile
@@ -6,14 +7,13 @@ import AppIcon from "../ui/AppIcon.vue";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { applyChanges, getSettings, saveSettings, type Changes, type FrameSpot, type ListingLook, type ScoreLevel, type Settings } from "./settings";
-import { modData, readItem } from "../data/mod-data";
-import { frenchModText } from "../item/french";
+import { modData } from "../data/mod-data";
 import { activeProfile, withProfile } from "../maps/map-check";
 import { DEFAULT_SKIP, NO_RULES, UNIQUE_TYPE, itemVerdict, scoreSkipped, scoreTypes, listingLook, verdictColor, rangeLabel, ruleClasses, ruleFamilies, withRule, type ItemRules, type RuleMode, type RuleRanges } from "../item/item-rules";
 import TierMarks from "../item/TierMarks.vue";
 import { WEAPON_SLOTS, inactiveSlot, slotTitle } from "../item/gear-slots";
 import { remembered } from "./options-place";
-import { language, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);
 const search = remembered("items.search", "");
@@ -28,7 +28,6 @@ const profile = computed(() => activeProfile(check.value));
 const rules = computed<ItemRules>(() => profile.value.items ?? NO_RULES);
 const classes = computed(() => ruleClasses(modData));
 const families = computed(() => ruleFamilies(modData));
-const shown = (text: string) => (language.value === "fr" ? frenchModText(text, modData.fr) : text);
 
 const MODES: { id: RuleMode; label: string; help: string }[] = [
   { id: "global", label: "Global", help: "One rule per modifier, for every item." },
@@ -55,7 +54,7 @@ const rows = computed(() => {
       const own = rules.value.rules.find((r) => r.type === f.type && r.itemClass === scope.value);
       // In exceptions mode, a type without its own rule follows the global one.
       const inherited = !own && scope.value && rules.value.mode === "exceptions" ? rules.value.rules.find((r) => r.type === f.type && r.itemClass === "") : undefined;
-      return { ...f, label: shown(f.text), own, inherited };
+      return { ...f, label: f.text, own, inherited };
     })
     .filter((f) => (!onlyRuled.value || f.own) && words.every((w) => f.label.toLowerCase().includes(w)));
 });

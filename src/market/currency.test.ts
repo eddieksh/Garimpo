@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
-import { parseItem, type ParsedItem } from "../item/parser";
+import { readItem, type CopiedItem } from "../item/item";
 import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods, type ModData } from "../item/possible-mods";
 import { applyCurrency, combineOutcomes, CURRENCIES, gradesFor, omensFor } from "./currency";
 
 const data = modData as unknown as ModData;
-const gloves = parseItem(rareGloves)!;
+const gloves = readItem(rareGloves)!;
 it("does not offer discontinued omens for new crafts, retaining legacy definitions", () => {
   expect(omensFor("regal")).toEqual([]);
   expect(omensFor("alch")).toEqual([]);
@@ -15,12 +15,12 @@ it("does not offer discontinued omens for new crafts, retaining legacy definitio
   expect(omensFor("regal", undefined, true).map(o => o.name)).toContain("Omen of Dextral Coronation");
 });
 /** The gloves with their mods removed, at another rarity. */
-const asRarity = (rarity: string, keep: number): ParsedItem => ({
+const asRarity = (rarity: string, keep: number): CopiedItem => ({
   ...gloves,
   rarity,
   mods: gloves.mods.filter((m) => m.kind === "prefix").slice(0, keep),
 });
-const run = (item: ParsedItem, id: Parameters<typeof applyCurrency>[2], grade: "normal" | "greater" | "perfect" = "normal") =>
+const run = (item: CopiedItem, id: Parameters<typeof applyCurrency>[2], grade: "normal" | "greater" | "perfect" = "normal") =>
   applyCurrency(item, possibleMods(item, data)!, id, grade);
 
 describe("applyCurrency", () => {
@@ -52,7 +52,7 @@ describe("applyCurrency", () => {
   });
 
   it("flasks and charms can't become Rare", () => {
-    const flask = parseItem(
+    const flask = readItem(
       [
         "Item Class: Mana Flasks",
         "Rarity: Magic",
@@ -221,12 +221,12 @@ describe("currencies that don't add an affix", () => {
 });
 
 describe("essences, desecration and omens", () => {
-  const ctxFor = (item: ParsedItem) => ({
+  const ctxFor = (item: CopiedItem) => ({
     desecrated: desecratedMods(item, data),
     essences: data.essences,
     itemClass: data.bases[possibleMods(item, data)!.baseName].itemClass,
   });
-  const withCtx = (item: ParsedItem, id: Parameters<typeof applyCurrency>[2], grade = "normal" as const, omens: string[] = []) =>
+  const withCtx = (item: CopiedItem, id: Parameters<typeof applyCurrency>[2], grade = "normal" as const, omens: string[] = []) =>
     applyCurrency(item, possibleMods(item, data)!, id, grade, { ...ctxFor(item), omens });
 
   it("alloys replace a removable modifier with the class-specific guaranteed result", () => {
@@ -246,7 +246,7 @@ describe("essences, desecration and omens", () => {
   });
 
   it("liquid emotions use the jewel base and keep ancient and regular crafts separate", () => {
-    const jewel = (baseType: string): ParsedItem => ({ ...gloves, name: "Test Jewel", baseType, itemClass: "Jewels", rarity: "Rare" });
+    const jewel = (baseType: string): CopiedItem => ({ ...gloves, name: "Test Jewel", baseType, itemClass: "Jewels", rarity: "Rare" });
     const ruby = withCtx(jewel("Ruby"), "emotion");
     expect(ruby.error).toBeUndefined();
     expect(ruby.destructive).toBe(true);
@@ -314,7 +314,7 @@ describe("essences, desecration and omens", () => {
 
 describe("destructive currencies", () => {
   it("flags the Chaos Orb, not the Exalted Orb", () => {
-    const gloves = parseItem(rareGloves)!;
+    const gloves = readItem(rareGloves)!;
     const possible = possibleMods(gloves, modData as unknown as ModData)!;
     expect(applyCurrency(gloves, possible, "chaos", "normal", {}).destructive).toBe(true);
     expect(applyCurrency(gloves, possible, "exalted", "normal", {}).destructive).toBeFalsy();
@@ -324,7 +324,7 @@ describe("destructive currencies", () => {
 describe("rare crossbow with one free prefix and one free suffix", () => {
   it("lets an Exalted Orb add from the whole pool", async () => {
     const text = (await import("../item/fixtures/rare-crossbow.txt?raw")).default;
-    const crossbow = parseItem(text)!;
+    const crossbow = readItem(text)!;
     const possible = possibleMods(crossbow, modData as unknown as ModData)!;
     const out = applyCurrency(crossbow, possible, "exalted", "normal", {});
     expect(out.error).toBeUndefined();
@@ -337,7 +337,7 @@ describe("magic two-hand sword, both affixes taken", () => {
   it("lists what a Regal Orb and an Orb of Alchemy can add", async () => {
     const text = (await import("../item/fixtures/magic-sword.txt?raw")).default;
     const data = modData as unknown as ModData;
-    const sword = parseItem(text)!;
+    const sword = readItem(text)!;
     const possible = possibleMods(sword, data)!;
     const fresh = possibleMods({ ...sword, mods: [] }, data)!;
     const combined = combineOutcomes(
@@ -349,8 +349,8 @@ describe("magic two-hand sword, both affixes taken", () => {
 });
 
 describe("reforging (Forgemarks, Bloodvials)", () => {
-  const ctx = (item: ParsedItem, itemClass = "Gloves") => ({ itemClass, bloodforged: bloodforgedMods(item, data) });
-  const reforge = (item: ParsedItem, grade: Parameters<typeof applyCurrency>[3], itemClass = "Gloves") =>
+  const ctx = (item: CopiedItem, itemClass = "Gloves") => ({ itemClass, bloodforged: bloodforgedMods(item, data) });
+  const reforge = (item: CopiedItem, grade: Parameters<typeof applyCurrency>[3], itemClass = "Gloves") =>
     applyCurrency(item, possibleMods(item, data)!, "reforge", grade, ctx(item, itemClass));
 
   it("only offers the materials of the item's kind", () => {

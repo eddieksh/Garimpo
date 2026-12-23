@@ -8,7 +8,7 @@ import normalRelic from "../item/fixtures/normal-relic.txt?raw";
 import uniqueBelt from "../item/fixtures/unique-belt.txt?raw";
 import { anvilRecipes, CATALOGUE, CRAFT_FAMILIES, craftContext, craftMethods, methodOmens, methodStatus, methodTargets, omenTargets, searchMethods } from "./craft-catalogue";
 import { CURRENCIES, LEGACY_OMENS, omensFor, REFORGE_MATERIALS } from "../market/currency";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 import { SPECIALISED_CURRENCIES } from "./specialised-crafting";
 import { thaumaturgicFluxes, utilityData } from "./utility-crafting";
@@ -17,10 +17,10 @@ const data = modData as unknown as ModData;
 const methods = craftMethods(data);
 const byName = new Map(methods.map((m) => [m.name, m]));
 const method = (name: string) => byName.get(name)!;
-const status = (name: string, text: string, omens: string[] = []) => methodStatus(method(name), craftContext(parseItem(text)!, data, omens));
+const status = (name: string, text: string, omens: string[] = []) => methodStatus(method(name), craftContext(readItem(text)!, data, omens));
 
 it("only offers a gem what works on gems", () => {
-  const gem = craftContext(parseItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G")!, data);
+  const gem = craftContext(readItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G")!, data);
   const works = methods.filter((m) => ["yes", "maybe"].includes(methodStatus(m, gem).state));
   expect(new Set(works.map((m) => m.family))).toEqual(new Set(["gems", "special"]));
   expect(methodStatus(method("Vaal Orb"), gem)).toMatchObject({ state: "info" });
@@ -65,7 +65,7 @@ describe("every crafting method can be reached", () => {
   it("never offers what GGG removed as a current method", () => {
     const removed = methods.filter((m) => m.family === "removed");
     expect(removed.map((m) => m.name).sort()).toEqual([...LEGACY_OMENS, "Omen of Recombination"].sort());
-    for (const m of removed) expect(methodStatus(m, craftContext(parseItem(rareGloves)!, data)).state).toBe("info");
+    for (const m of removed) expect(methodStatus(m, craftContext(readItem(rareGloves)!, data)).state).toBe("info");
     for (const m of methods) expect(methodOmens(m).filter((o) => LEGACY_OMENS.has(o.name))).toEqual([]);
   });
   it("says what every entry does or why it isn't simulated", () => {
@@ -78,7 +78,7 @@ describe("every crafting method can be reached", () => {
 describe("whether a method works on the item", () => {
   it("gives a reason each time it doesn't, on every kind of item", () => {
     for (const text of [rareGloves, magicSword, normalFlask, normalRelic, uniqueBelt]) {
-      const ctx = craftContext(parseItem(text)!, data);
+      const ctx = craftContext(readItem(text)!, data);
       expect(methods.filter((m) => { const s = methodStatus(m, ctx); return (s.state === "no" || s.state === "info") && !s.reason; }).map((m) => m.name)).toEqual([]);
     }
   });

@@ -1,21 +1,21 @@
 import { expect,it } from "vitest";
-import { parseItem } from "./parser";
+import { readItem } from "./item";
 import { utilityPreview } from "../craft/utility-crafting";
 import gloves from "./fixtures/rare-gloves.txt?raw";
 // Public copy format: https://github.com/Kvan7/Exiled-Exchange-2/issues/836
 const copy=`Item Class: Skill Gems\nRarity: Gem\nCast on Critical\n--------\nLevel: 19\nQuality: +18% (augmented)\n--------\nSockets: G G\n--------\nPlace one or more Skill Gems into this Meta Gem's sockets in the Skills Panel.`;
 it("models Skill Gem level, quality and support sockets independently of equipment sockets",()=>{
-  const gem=parseItem(copy)!;
+  const gem=readItem(copy)!;
   expect(gem.gem).toEqual({kind:"skill",level:19,supportSockets:2});
   expect(gem.augmentSockets).toBeUndefined();
-  expect(parseItem(copy.replace("Item Class: Skill Gems\n",""))!.gem?.supportSockets).toBe(2);
+  expect(readItem(copy.replace("Item Class: Skill Gems\n",""))!.gem?.supportSockets).toBe(2);
   expect(utilityPreview(gem,undefined,"Perfect Jeweller's Orb").nextSockets).toBe(5);
   expect(utilityPreview(gem,undefined,"Greater Jeweller's Orb").nextSockets).toBe(4);
   expect(utilityPreview(gem,undefined,"Lesser Jeweller's Orb").nextSockets).toBe(3);
   expect(utilityPreview({...gem,gem:{kind:"skill",supportSockets:3}},undefined,"Lesser Jeweller's Orb").eligible).toBe(false);
 });
 it("Prism adds five quality clamped to twenty, rejecting supports and corruption",()=>{
-  const gem=parseItem(copy)!;
+  const gem=readItem(copy)!;
   expect(utilityPreview(gem,undefined,"Gemcutter's Prism").nextQuality).toBe(20);
   expect(utilityPreview({...gem,quality:0},undefined,"Gemcutter's Prism").nextQuality).toBe(5);
   expect(utilityPreview({...gem,quality:20},undefined,"Gemcutter's Prism").eligible).toBe(false);
@@ -24,7 +24,7 @@ it("Prism adds five quality clamped to twenty, rejecting supports and corruption
   expect(utilityPreview({...gem,gem:undefined},undefined,"Gemcutter's Prism").eligible).toBe(false);
 });
 it("Infusers enforce class, maximum starting quality and the extra-ten ceiling without weights",()=>{
-  const item=parseItem(gloves)!;
+  const item=readItem(gloves)!;
   expect(utilityPreview({...item,quality:19},"Gloves","Vaal Armourer's Infuser").eligible).toBe(false);
   const result=utilityPreview(item,"Gloves","Vaal Armourer's Infuser");
   expect(result.qualityRange).toEqual([21,30]);

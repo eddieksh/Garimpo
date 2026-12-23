@@ -2,10 +2,10 @@
 // its defences or weapon DPS), pre-ticked by tier, and the official trade site search they make.
 // Only a link: the browser runs the search, so Garimpo sends no request to the trade site itself.
 
-import { classLabel, statKey } from "../item/french";
-import type { Defences, ParsedItem } from "../item/parser";
+import { classLabel, statKey } from "../item/stat-text";
+import type { Defences, CopiedItem } from "../item/item";
 import { findBaseName, isRelic, type ModData, type TradeStatIds } from "../item/possible-mods";
-import { ELEMENTS, weaponDps, type Element, type Range } from "../item/weapon";
+import { ELEMENTS, weaponDps, type Element, type Hit } from "../item/damage";
 import type { SaleType } from "../options/settings";
 import { gemQuery } from "./gem-trade";
 import { needsOwnBase, statLines } from "./price-stats";
@@ -46,9 +46,9 @@ export interface TradeOptions {
 export type SearchRarity = "any" | "normal" | "magic" | "rare";
 export type RarityFilter = "none" | "item";
 /** The rarity searched at first, as the options say. */
-export const startRarity = (item: ParsedItem, filter: RarityFilter | undefined): SearchRarity => (filter === "item" ? itemRarity(item) : "any");
+export const startRarity = (item: CopiedItem, filter: RarityFilter | undefined): SearchRarity => (filter === "item" ? itemRarity(item) : "any");
 /** The rarity searched at first: the item's own. */
-export const itemRarity = (item: ParsedItem): SearchRarity =>
+export const itemRarity = (item: CopiedItem): SearchRarity =>
   item.rarity === "Normal" ? "normal" : item.rarity === "Magic" ? "magic" : item.rarity === "Rare" ? "rare" : "any";
 export type UniqueTicks = "rolled" | "all" | "none";
 export type StartTicks = "settings" | "all" | "none";
@@ -336,18 +336,18 @@ export const RESISTANCES = [...ELEMENTS, "chaos"] as const;
 export type Resistance = (typeof RESISTANCES)[number];
 
 /** A line's stat in English, without its numbers nor what the game adds after it ("(rune)"…). */
-function englishStat(line: string, data: ModData): string {
+function englishStat(line: string): string {
   const bare = line
-    .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
-    .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-  return data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare);
+    .replace(/\s*[—–-]\s*Unscalable Value$/i, "")
+    .replace(/\s*\((?:implicit|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
+  return statKey(bare);
 }
 
 /** The elemental hits an item's lines add ("Adds 9 to 15 Fire Damage"), summed by element. */
-export function addedElemental(item: ParsedItem, data: ModData): Partial<Record<Element, Range>> {
-  const out: Partial<Record<Element, Range>> = {};
+export function addedElemental(item: CopiedItem): Partial<Record<Element, Hit>> {
+  const out: Partial<Record<Element, Hit>> = {};
   for (const line of [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants]) {
-    const element = /^adds # to # (fire|cold|lightning) damage$/.exec(englishStat(line, data))?.[1] as Element | undefined;
+    const element = /^adds # to # (fire|cold|lightning) damage$/.exec(englishStat(line))?.[1] as Element | undefined;
     // The values, without their ranges: "Adds 9(5-9) to 9(9-15) Fire Damage".
     const [low, high] = (line.replace(/\([^)]*\)/g, "").match(/\d+/g) ?? []).map(Number);
     if (element && high !== undefined) out[element] = [(out[element]?.[0] ?? 0) + low, (out[element]?.[1] ?? 0) + high];
@@ -356,18 +356,18 @@ export function addedElemental(item: ParsedItem, data: ModData): Partial<Record<
 }
 
 /** The resistances a line gives ("all Elemental Resistances": the three elements), none for any other line. */
-export function lineResistances(line: string, data: ModData): { resistance: Resistance; value: number }[] {
-  const ids = pseudoTargets(englishStat(line, data), false).map((p) => p.id);
+export function lineResistances(line: string): { resistance: Resistance; value: number }[] {
+  const ids = pseudoTargets(englishStat(line), false).map((p) => p.id);
   const value = lineValue(line).value ?? 0;
   return RESISTANCES.filter((r) => ids.includes(`pseudo.pseudo_total_${r}_resistance`)).map((resistance) => ({ resistance, value }));
 }
 
 /** The item as rows to tick, nothing ticked yet (see `presetPicks`). */
-export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
+export function tradeRows(item: CopiedItem, data: ModData): TradeRows {
   // A magic item's name line wraps its base ("Swift Urn Relic of Saturating"): never searched as a
   // base. On the others, that line is the base itself, even one the data doesn't know yet.
   const known = findBaseName(item, data) ?? tradeBaseName(item.baseType, data);
-  const plain = item.rarity !== "Magic" && item.language === "en" ? item.baseType.replace(/^Superior /, "") : "";
+  const plain = item.rarity !== "Magic" ? item.baseType.replace(/^Superior /, "") : "";
   const base = known ?? (plain || item.baseType);
   const resolved = !!(known || plain);
   const relic = isRelic(item, data);
@@ -392,13 +392,13 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
       mod.kind === "implicit" ? "implicit" : mod.kind === "prefix" || mod.kind === "suffix" || mod.kind === "unique" ? mod.kind : undefined;
     if (!group) return;
     const joined = mod.lines.join(" ");
-    const modLines = data.es?.toEnglish[statKey(joined)] || data.fr?.toEnglish[statKey(joined)] ? [joined] : mod.lines;
+    const modLines = mod.lines.length > 1 && data.trade?.[statKey(joined)] ? [joined] : mod.lines;
     modLines.forEach((line, l) => {
       // "(implicit)", "(rune)"…, and " — Unscalable Value" (a unique's fixed line): added by the game.
       const bare = line
-        .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
-        .replace(/\s*\((?:implicit|implicite|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
-      const english = data.es?.toEnglish[statKey(bare)] ?? data.fr?.toEnglish[statKey(bare)] ?? statKey(bare).replace(/\u2019/g, "'");
+        .replace(/\s*[—–-]\s*Unscalable Value$/i, "")
+        .replace(/\s*\((?:implicit|rune|enchant|crafted|fractured|desecrated|augmented)\)$/i, "");
+      const english = statKey(bare).replace(/\u2019/g, "'");
       const { id, sign, alts } = relic ? relicStatId(english, data) : statId(english, /^allocates /.test(english) ? "explicit" : group === "implicit" ? "implicit" : "explicit", localStat(english), data);
       const { value, range } = lineValue(line);
       if (!id) unknown.push(line);
@@ -419,7 +419,7 @@ export function tradeRows(item: ParsedItem, data: ModData): TradeRows {
   // Keys: the line's place in its own list (compare-effects.ts finds the lines again with them).
   const extra = (prefix: string, group: "skill" | "rune", list: string[] | undefined, kind: "explicit" | "rune") =>
     (list ?? []).forEach((line, l) => {
-      const english = data.es?.toEnglish[statKey(line)] ?? data.fr?.toEnglish[statKey(line)] ?? statKey(line).replace(/’/g, "'");
+      const english = statKey(line).replace(/’/g, "'");
       const { id, sign } = relic ? relicStatId(english, data) : statId(english, kind, localStat(english), data);
       const { value } = lineValue(line);
       if (!id) return unknown.push(line);
@@ -557,7 +557,7 @@ export function rowPick(r: TradeRow, checked: boolean, percent: number, unique: 
 // --- Search ------------------------------------------------------------------------------------
 
 /** The trade site search for the ticked rows. */
-export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: ParsedItem): object {
+export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions, item: CopiedItem): object {
   if(item.gem)return gemQuery(item,SALE_TYPES.some(s=>s.id===options.saleType)?options.saleType:DEFAULT_TRADE_OPTIONS.saleType);
   const filters: object[] = [];
   const either: object[] = [];
@@ -599,7 +599,7 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
 }
 
 /** The search with the "similar" preset (Alt + F before the panel, tests). */
-export function tradeSearch(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): { query: object; found: TradeRows } {
+export function tradeSearch(item: CopiedItem, data: ModData, options: Partial<TradeOptions> = {}): { query: object; found: TradeRows } {
   const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
   opts.rarity ??= startRarity(item, opts.rarityFilter);
   const found = tradeRows(item, data);

@@ -1,13 +1,14 @@
+import { readItem } from "../item/item";
 import { describe, expect, it } from "vitest";
 import raw from "../data/instilling.json";
-import { modData, readItem } from "../data/mod-data";
+import { modData } from "../data/mod-data";
 import distorted from "../item/fixtures/distorted-amulet.txt?raw";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { TRADE_DATA } from "../trade/advanced-trade";
 import { craftContext, craftMethods, INSTILLING, methodStatus, searchMethods } from "./craft-catalogue";
 import { INSTIL_REPLACES, newSession, startCraft, type CraftState } from "./craft-simulation";
 import {
-  emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, isRavenTouched, localInstilled, otherOrders, readInstilled, searchPassives, withEmotions,
+  emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, isRavenTouched, otherOrders, readInstilled, searchPassives, withEmotions,
 } from "./instilling";
 
 const passive = (name: string) => INSTIL_PASSIVES.find((p) => p.name === name)!;
@@ -50,10 +51,8 @@ describe("the recipes", () => {
 });
 
 describe("finding a passive", () => {
-  it("by name, by effect, in the three languages, names first", () => {
+  it("by name, by effect, names first", () => {
     expect(searchPassives(INSTIL_PASSIVES, "cataclysm")[0]).toMatchObject({ name: "Cataclysm", emotions: ["Liquid Envy", "Concentrated Liquid Suffering", "Concentrated Liquid Isolation"] });
-    expect(searchPassives(INSTIL_PASSIVES, "secours auxiliaire").map((p) => p.name)).toEqual(["Succour"]);
-    expect(searchPassives(INSTIL_PASSIVES, "socorro").map((p) => p.name)).toEqual(["Succour"]);
     expect(searchPassives(INSTIL_PASSIVES, "aftershock molten").map((p) => p.name)).toContain("Cataclysm");
     expect(searchPassives(INSTIL_PASSIVES, "zzzz")).toEqual([]);
     expect(searchPassives(INSTIL_PASSIVES, "devastation").filter((p) => p.name === "Devastation")).toHaveLength(2);
@@ -73,18 +72,14 @@ describe("finding a passive", () => {
 });
 
 describe("reading an instilled passive", () => {
-  it("from the item's enchantment, whatever its language or apostrophe", () => {
+  it("from the item's enchantment, whatever its apostrophe", () => {
     expect(instilledOn(readItem(amulet("Allocates Succour (enchant)\n--------\n"))!)).toMatchObject([{ index: 0, name: "Succour", passives: [{ name: "Succour" }] }]);
-    expect(readInstilled("Attribue Secours auxiliaire")!.passives.map((p) => p.name)).toEqual(["Succour"]);
-    expect(readInstilled("Asigna Socorro")!.passives.map((p) => p.name)).toEqual(["Succour"]);
     expect(readInstilled("Allocates Zarokh’s Gift")!.passives.map((p) => p.name)).toEqual(["Zarokh's Gift"]);
-    expect(localInstilled("Allocates Succour", "fr")).toBe("Attribue Secours auxiliaire");
     expect(readInstilled("+10 to Strength")).toBeUndefined();
   });
   it("tells homonyms and names it doesn't know, without failing", () => {
     expect(readInstilled("Allocates Strike True")!.passives).toHaveLength(2);
     expect(readInstilled("Allocates Something New")).toEqual({ name: "Something New", passives: [] });
-    expect(localInstilled("Allocates Something New", "fr")).toBeUndefined();
   });
   it("leaves the passives a Distorted Amulet allocates by itself", () => {
     const item = readItem(distorted)!;

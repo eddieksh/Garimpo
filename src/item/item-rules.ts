@@ -4,10 +4,10 @@
 // tier in no range is not coloured.
 // Rules are global, global with exceptions by item type, or by item type only (the user's choice).
 
-import { classLabel } from "./french";
+import { classLabel } from "./stat-text";
 import { t } from "../i18n/i18n";
 import { canSpawn, findBaseName, isRelic, type ModData, type ModDef } from "./possible-mods";
-import type { ParsedItem } from "./parser";
+import type { CopiedItem } from "./item";
 
 export type RuleMode = "global" | "exceptions" | "perType";
 
@@ -158,7 +158,7 @@ export function ruleKey(text: string): string {
 const displayText = (text: string) => text.replace(/[+-]?\(?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\)?/g, "#").replace(/\n/g, " / ");
 
 /** The rule key of each of the item's modifiers, when its name is known (advanced copy). */
-export function modTypes(item: ParsedItem, data: ModData): (string | undefined)[] {
+export function modTypes(item: CopiedItem, data: ModData): (string | undefined)[] {
   // The rules are about gear: a relic's "increased Movement Speed" isn't the boots' one.
   if (isRelic(item, data)) return item.mods.map(() => undefined);
   const baseName = findBaseName(item, data);
@@ -172,7 +172,7 @@ export function modTypes(item: ParsedItem, data: ModData): (string | undefined)[
 }
 
 /** Each modifier's points on this item, by the profile's rules (undefined: no points), and their sum. */
-export function itemScore(item: ParsedItem, data: ModData, rules: ItemRules | undefined): { total: number; parts: (number | undefined)[] } {
+export function itemScore(item: CopiedItem, data: ModData, rules: ItemRules | undefined): { total: number; parts: (number | undefined)[] } {
   const types = modTypes(item, data);
   const parts = item.mods.map((mod, i) => {
     const type = types[i];
@@ -255,7 +255,7 @@ export function scoreTypes(data: ModData): string[] {
 }
 
 export function itemVerdict(
-  item: ParsedItem,
+  item: CopiedItem,
   data: ModData,
   rules: ItemRules | undefined,
   levels: { min: number | null; max?: number | null; label: string; color?: string; listing?: string }[],
@@ -267,7 +267,7 @@ export function itemVerdict(
 }
 
 /** Each modifier's grade on this item, by the profile's rules (undefined: no rule, or no tier). */
-export function itemGrades(item: ParsedItem, data: ModData, rules: ItemRules | undefined): (Grade | undefined)[] {
+export function itemGrades(item: CopiedItem, data: ModData, rules: ItemRules | undefined): (Grade | undefined)[] {
   const types = modTypes(item, data);
   return item.mods.map((mod, i) => {
     const type = types[i];

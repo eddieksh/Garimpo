@@ -4,7 +4,7 @@ import AppIcon from "../ui/AppIcon.vue";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { loadLeagues, prices, refreshPrices } from "../market/prices";
-import { gameName, language, t } from "../i18n/i18n";
+import { language, t } from "../i18n/i18n";
 import type { Settings } from "../options/settings";
 import icons from "./icons.json";
 import { readCurrency } from "./reader";
@@ -70,7 +70,7 @@ const read = computed(() => tabs.value.filter((t) => last.value?.readings[t.id])
 const rows = (point: Point, tabId: string) =>
   sortRows(
     Object.entries(point.readings[tabId]?.counts ?? {}).map(([name, count]) => ({
-      name, label: gameName(name), count, icon: icon(name), each: unitPrice(point, name, "exalted"), value: slotValue(point, tabId, name),
+      name, label: name, count, icon: icon(name), each: unitPrice(point, name, "exalted"), value: slotValue(point, tabId, name),
     })),
     view.value.sort,
     language.value,

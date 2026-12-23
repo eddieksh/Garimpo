@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import { desecratedMods, type ModData } from "../item/possible-mods";
 import { matchNames, unpricedRewards, matchScreen, ranges, similarity, skeleton, values, type ScreenLine, noteAnchor, inList } from "./screen-read";
 import rareCrossbow from "../item/fixtures/rare-crossbow.txt?raw";
@@ -22,7 +22,7 @@ describe("screen read", () => {
   });
 
   it("finds the modifiers and their tier among the lines read, OCR slips included", () => {
-    const item = parseItem(rareCrossbow)!;
+    const item = readItem(rareCrossbow)!;
     const families = desecratedMods(item, data)!;
     const all = [...families.prefixes, ...families.suffixes];
     // A real tier of a family the crossbow can get, written as the game would show it.
@@ -45,14 +45,14 @@ describe("screen read", () => {
   });
 
   it("ignores lines that are no modifier", () => {
-    const item = parseItem(rareCrossbow)!;
+    const item = readItem(rareCrossbow)!;
     const families = desecratedMods(item, data)!;
     expect(matchScreen([line("Support Garimpo", 0), line("Inventory", 30)], [...families.prefixes, ...families.suffixes])).toEqual([]);
   });
 
   it("reads the Well of Souls' three options, a lord modifier above the item level included", () => {
     // Seen in game: an ilvl 61 Bloodletting Dagger offered Kurgal's level 65 Cost Efficiency.
-    const dagger = parseItem(
+    const dagger = readItem(
       ["Item Class: Daggers", "Rarity: Rare", "Hypnotic Scratch", "Bloodletting Dagger", "--------", "Item Level: 61", "--------", "Unrevealed Desecrated Suffix"].join("\n"),
     )!;
     const pool = desecratedMods({ ...dagger, itemLevel: 100 }, data)!;
@@ -68,7 +68,7 @@ describe("screen read", () => {
   });
 
   it("lists desecration-only modifiers above the item level, as the game offers them", () => {
-    const dagger = parseItem(
+    const dagger = readItem(
       ["Item Class: Daggers", "Rarity: Rare", "Hypnotic Scratch", "Bloodletting Dagger", "--------", "Item Level: 61"].join("\n"),
     )!;
     const pool = desecratedMods(dagger, data)!;
@@ -82,7 +82,7 @@ describe("screen read", () => {
     let checked = 0;
     for (const [name, base] of Object.entries(data.bases)) {
       const item = (level: number) =>
-        parseItem([`Item Class: ${base.itemClass}`, "Rarity: Rare", "Test", name, "--------", `Item Level: ${level}`].join("\n"));
+        readItem([`Item Class: ${base.itemClass}`, "Rarity: Rare", "Test", name, "--------", `Item Level: ${level}`].join("\n"));
       const low = item(1);
       const high = item(100);
       if (!low || !high) continue;

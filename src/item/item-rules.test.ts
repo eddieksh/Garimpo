@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SKIP, scoreTypes, scoreSkipped } from "./item-rules";
 import modData from "../data/mod-data.json";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
-import { parseItem } from "./parser";
+import { readItem } from "./item";
 import type { ModData } from "./possible-mods";
 import { autoScore, gradeOf, listingScore, ruleKey, tierScore, verdict, itemGrades, modTypes, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRules } from "./item-rules";
 
 const data = modData as unknown as ModData;
-const gloves = parseItem(rareGloves)!;
+const gloves = readItem(rareGloves)!;
 
 describe("item rules", () => {
   it("grades a tier by the range it falls in; none: no colour", () => {

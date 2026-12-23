@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import { possibleMods, type ModData, type ModFamily } from "../item/possible-mods";
 import { chaosChances, familyChances, familyKey, formatChance, tierShares } from "./chances";
 
@@ -34,7 +34,7 @@ describe("chances", () => {
   });
 
   it("uses the poe2db weights of real items, summing to 100 %", () => {
-    const possible = possibleMods(parseItem(rareGloves)!, modData as unknown as ModData)!;
+    const possible = possibleMods(readItem(rareGloves)!, modData as unknown as ModData)!;
     const families = [...possible.prefixes, ...possible.suffixes];
     const c = familyChances(families)!;
     expect(c).not.toBeNull();
@@ -48,7 +48,7 @@ describe("item classes poe2db has no weights for", () => {
     const { weightsEstimated } = await import("../item/possible-mods");
     const text = (await import("../item/fixtures/magic-sword.txt?raw")).default;
     const data = modData as unknown as ModData;
-    const possible = possibleMods(parseItem(text)!, data)!;
+    const possible = possibleMods(readItem(text)!, data)!;
     expect(weightsEstimated(possible.baseName, data)).toBe(true);
     expect(familyChances([...possible.prefixes, ...possible.suffixes])).not.toBeNull();
   });

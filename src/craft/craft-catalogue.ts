@@ -18,7 +18,7 @@ import {
   type Grade,
 } from "../market/currency";
 import { INSTIL_PASSIVES, INSTILLING_EMOTIONS, isRavenTouched } from "./instilling";
-import { isSimpleCopy, maxAffixes, type ParsedItem } from "../item/parser";
+import { lacksDetails, affixLimit, type CopiedItem } from "../item/item";
 import {
   bloodforgedMods,
   canSpawn,
@@ -201,7 +201,7 @@ const order = (name: string) => (/^(Lesser|Gnawed|Diluted) /.test(name) ? 0 : /^
 // --- An item, and what each method does to it ---------------------------------------------------
 
 export interface CraftContext {
-  item: ParsedItem;
+  item: CopiedItem;
   data: ModData;
   baseName?: string;
   itemClass?: string;
@@ -215,7 +215,7 @@ export interface CraftContext {
 }
 
 /** The possible modifiers of an item, without the families its simulated modifiers already take. */
-export function craftContext(item: ParsedItem, data: ModData, omens: string[] = [], assumptions: UtilityAssumptions = {}): CraftContext {
+export function craftContext(item: CopiedItem, data: ModData, omens: string[] = [], assumptions: UtilityAssumptions = {}): CraftContext {
   const relic = isRelic(item, data);
   const baseName = findBaseName(item, data);
   const possible = relic ? undefined : withoutSimulated(possibleMods(item, data), item, data);
@@ -227,7 +227,7 @@ export function craftContext(item: ParsedItem, data: ModData, omens: string[] = 
     blocked: relic ? say("Crafting isn't shown for relics.") : material ? say("This is a material, not an item to craft. Copy a piece of gear, a jewel, a flask, a Waystone, a tablet or a skill gem.") : undefined,
     unsure: item.unidentified && item.rarity !== "Normal"
       ? say("This item is unidentified: identify it and copy it again to simulate its modifiers.")
-      : isSimpleCopy(item) && !item.gem && ["Magic", "Rare"].includes(item.rarity)
+      : lacksDetails(item) && !item.gem && ["Magic", "Rare"].includes(item.rarity)
         ? say("This copy doesn't say which modifiers are prefixes or suffixes, so their crafts can't be simulated.")
         : undefined,
     currency: {
@@ -245,7 +245,7 @@ export function craftContext(item: ParsedItem, data: ModData, omens: string[] = 
 
 /** A modifier of the simulated item: its family, when the game data names it, and what a step did
  *  to it (a text for t()); none on the copied item's own modifiers. */
-export type SimulatedMod = ParsedItem["mods"][number] & { family?: string; change?: string };
+export type SimulatedMod = CopiedItem["mods"][number] & { family?: string; change?: string };
 const groupCache = new WeakMap<ModData, Map<string, Set<string>>>();
 /** Modifier groups of a family ("two modifiers can't share a group"). */
 function familyGroups(type: string, data: ModData): Set<string> {
@@ -265,12 +265,12 @@ export function familiesClash(a: string, b: string, data: ModData): boolean {
   return [...familyGroups(b, data)].some((g) => groups.has(g));
 }
 /** The family of each prefix and suffix, when the game data names it. */
-export function modFamilies(item: ParsedItem, data: ModData): (string | undefined)[] {
+export function modFamilies(item: CopiedItem, data: ModData): (string | undefined)[] {
   const base = data.bases[findBaseName(item, data) ?? ""];
   const pool = base ? [...data.mods, ...data.desecrated, ...(data.bloodforged ?? [])].filter((d) => canSpawn(d, base)) : [];
   return (item.mods as SimulatedMod[]).map((m) => (m.kind !== "prefix" && m.kind !== "suffix" ? undefined : (m.family ?? pool.find((d) => d.kind === m.kind && d.name === m.name)?.type)));
 }
-function withoutSimulated<T extends PossibleMods | undefined>(possible: T, item: ParsedItem, data: ModData): T {
+function withoutSimulated<T extends PossibleMods | undefined>(possible: T, item: CopiedItem, data: ModData): T {
   const taken = (item.mods as SimulatedMod[]).flatMap((m) => m.family ?? []);
   if (!possible || !taken.length) return possible;
   const free = (f: { type: string }) => !taken.some((type) => familiesClash(type, f.type, data));
@@ -372,7 +372,7 @@ export type ModSide = "prefix" | "suffix" | "unknown";
 export function freeSlots(ctx: CraftContext, side: ModSide): number | undefined {
   const { item } = ctx;
   if (side === "unknown" || ctx.blocked || ctx.unsure || !["Magic", "Rare"].includes(item.rarity)) return undefined;
-  return Math.max(0, maxAffixes({ ...item, rarity: "Rare" }) - item.mods.filter((m) => m.kind === side).length);
+  return Math.max(0, affixLimit({ ...item, rarity: "Rare" }) - item.mods.filter((m) => m.kind === side).length);
 }
 
 /** What a method works on, when the data names it: read without an item too. */
@@ -398,7 +398,7 @@ export function searchMethods(methods: CraftMethod[], query: string, translate: 
   if (!words.length) return methods;
   return methods.filter((m) => {
     const family = CRAFT_FAMILIES.find((f) => f.id === m.family)!.name;
-    const passives = m.engine.by === "instilling" ? INSTIL_PASSIVES.flatMap((p) => [p.name, p.fr, p.es]) : [];
+    const passives = m.engine.by === "instilling" ? INSTIL_PASSIVES.map((p) => p.name) : [];
     const text = [m.name, translate(m.name), family, m.effect, ...methodTargets(m).map((t) => t.text), ...passives].join("\n").toLowerCase();
     return words.every((w) => text.includes(w));
   });

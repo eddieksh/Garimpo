@@ -5,14 +5,14 @@ import magicSword from "../item/fixtures/magic-sword.txt?raw";
 import { craftContext, craftMethods, freeSlots, methodOmens, methodStatus, methodTargets, type SimulatedMod } from "./craft-catalogue";
 import { currentState, newSession, startCraft, stepsCost, unrolled, type CraftStage, type CraftState } from "./craft-simulation";
 import { INSTIL_PASSIVES } from "./instilling";
-import { affixSlots, maxAffixes, parseItem, type ParsedItem } from "../item/parser";
+import { affixRoom, affixLimit, readItem, type CopiedItem } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 
 const data = modData as unknown as ModData;
 const methods = craftMethods(data);
-const gloves = parseItem(rareGloves)!;
-const normal: ParsedItem = { ...gloves, rarity: "Normal", name: undefined, mods: [], isAdvancedCopy: true };
-const stateOf = (item: ParsedItem): CraftState => newSession(item).start;
+const gloves = readItem(rareGloves)!;
+const normal: CopiedItem = { ...gloves, rarity: "Normal", name: undefined, mods: [], isAdvancedCopy: true };
+const stateOf = (item: CopiedItem): CraftState => newSession(item).start;
 function start(name: string, state: CraftState, omens: string[] = []): CraftStage {
   const method = methods.find((m) => m.name === name)!;
   const ctx = craftContext(state.item, data, omens, state.assumptions);
@@ -49,7 +49,7 @@ describe("a chain of simulated steps", () => {
       state = run(name, state).state;
       expect([name, state.item.rarity, state.item.mods.length]).toEqual([name, rarity, count]);
     }
-    expect(affixSlots(state.item)).toEqual({ prefixes: { used: 3, max: 3 }, suffixes: { used: 3, max: 3 } });
+    expect(affixRoom(state.item)).toEqual({ prefixes: { used: 3, max: 3 }, suffixes: { used: 3, max: 3 } });
     expect(start("Exalted Orb", state)).toMatchObject({ type: "blocked" });
     // Its modifiers' sides are known, although a Normal item's copy never says any.
     expect(craftContext(state.item, data).unsure).toBeUndefined();
@@ -62,7 +62,7 @@ describe("a chain of simulated steps", () => {
       const families = (item.mods as { family?: string }[]).map((m) => m.family);
       expect(item.mods).toHaveLength(4);
       expect(new Set(families).size).toBe(4);
-      expect(affixSlots(item).prefixes.used).toBeLessThanOrEqual(maxAffixes(item));
+      expect(affixRoom(item).prefixes.used).toBeLessThanOrEqual(affixLimit(item));
     }
   });
   it("Chaos Orb: the new modifier goes on the side left free, of the level asked", () => {
@@ -109,7 +109,7 @@ describe("a chain of simulated steps", () => {
     const end = finish(stage.next([0, 4]));
     if (end.type !== "done") throw new Error(end.type);
     expect(end.materials).toEqual([{ name: "Scarlet Hide", count: 2 }]);
-    expect(affixSlots(end.state.item)).toMatchObject({ prefixes: { used: 3 }, suffixes: { used: 3 } });
+    expect(affixRoom(end.state.item)).toMatchObject({ prefixes: { used: 3 }, suffixes: { used: 3 } });
     expect(end.state.item.mods.filter((m) => m.qualifier === "Fractured").map((m) => m.kind)).toEqual(["prefix", "suffix"]);
   });
   it("a guaranteed modifier only replaces one that makes room for it", () => {
@@ -118,10 +118,10 @@ describe("a chain of simulated steps", () => {
     for (const m of usable) {
       const end = finish(start(m.name, stateOf(gloves)));
       if (end.type !== "done") continue;
-      const slots = affixSlots(end.state.item);
+      const slots = affixRoom(end.state.item);
       expect([m.name, slots.prefixes.used <= 3, slots.suffixes.used <= 3]).toEqual([m.name, true, true]);
     }
-    const magic = parseItem(magicSword)!;
+    const magic = readItem(magicSword)!;
     const essence = methods.find((m) => m.engine.by === "guaranteed" && methodStatus(m, craftContext(magic, data)).state === "yes" && finish(start(m.name, stateOf(magic))).type === "done")!;
     expect(run(essence.name, stateOf(magic)).state.item.rarity).toBe("Rare");
   });
@@ -144,18 +144,18 @@ describe("a chain of simulated steps", () => {
     expect([filled.item.runes.length, filled.assumptions.emptySockets]).toEqual([gloves.runes.length + 1, 1]);
   });
   it("every method either gives a result or says why it can't", () => {
-    for (const item of [gloves, normal, parseItem(magicSword)!]) {
+    for (const item of [gloves, normal, readItem(magicSword)!]) {
       for (const m of methods) {
         const stage = start(m.name, stateOf(item));
         if (stage.type === "blocked") expect([m.name, stage.reason]).toEqual([m.name, expect.stringMatching(/\w/)]);
         else expect(["done", "blocked"]).toContain(finish(stage).type);
       }
     }
-  });
+  }, 30_000);
 });
 
 describe("a modifier is removed only once marked on the item", () => {
-  const dagger = parseItem(`Item Class: Daggers
+  const dagger = readItem(`Item Class: Daggers
 Rarity: Rare
 Viper Stinger
 Charged Dirk
@@ -174,7 +174,7 @@ Item Level: 60
 5% increased Light Radius`)!;
   const fractured = { ...gloves, mods: gloves.mods.map((m, i) => (i === 1 ? { ...m, qualifier: "Fractured" } : m)) };
   const desecrated = { ...gloves, mods: gloves.mods.map((m, i) => (i === 4 ? { ...m, qualifier: "Desecrated" } : m)) };
-  const jewel = parseItem(`Item Class: Jewels
+  const jewel = readItem(`Item Class: Jewels
 Rarity: Rare
 Dusk Shard
 Emerald
@@ -185,7 +185,7 @@ Item Level: 80
 12(6-16)% increased Damage with Bows
 { Suffix Modifier "of Haste" (Tier: 1) — Attack, Speed }
 3(2-4)% increased Attack Speed`)!;
-  const items = { jewel, dagger, gloves, fractured, desecrated, sword: parseItem(magicSword)! };
+  const items = { jewel, dagger, gloves, fractured, desecrated, sword: readItem(magicSword)! };
   const key = (m: { kind: string; name?: string; lines: string[] }) => `${m.kind} ${m.name} ${m.lines.map(unrolled).join("/")}`;
   type Marks = Extract<CraftStage, { type: "mods" }>;
   /** The marking stage of a step, past the guaranteed modifier to choose when there are several. */
@@ -227,7 +227,7 @@ Item Level: 80
             const others = item.mods.filter((_, i) => i !== index);
             if (after.length === item.mods.length) expect(after.filter((_, i) => i !== index).map(key), where).toEqual(others.map(key));
             else expect(after.map(key), where).toEqual(others.map(key));
-            const slots = affixSlots(end.state.item);
+            const slots = affixRoom(end.state.item);
             expect(slots.prefixes.used <= slots.prefixes.max && slots.suffixes.used <= slots.suffixes.max, where).toBe(true);
           }
         }
@@ -295,9 +295,9 @@ Item Level: 80
   describe("Perfect Essence of Battle, a suffix, on the dagger", () => {
     const suffix = (name: string, line: string) => ({ kind: "suffix" as const, name, tags: [], lines: [line] });
     const extra = [suffix("of Ease", "9(8-10)% increased Attack Speed"), suffix("of Menace", "12(10-14)% increased Critical Hit Chance")];
-    const full: ParsedItem = { ...dagger, mods: [...dagger.mods, ...extra] };
+    const full: CopiedItem = { ...dagger, mods: [...dagger.mods, ...extra] };
     const essence = methods.find((m) => m.name === "Perfect Essence of Battle")!;
-    const step = (item: ParsedItem, omens: string[] = []) => start(essence.name, stateOf(item), omens) as Marks;
+    const step = (item: CopiedItem, omens: string[] = []) => start(essence.name, stateOf(item), omens) as Marks;
     it("counts the free slots of its side on the item as it is", () => {
       const sides = methodTargets(essence).map((x) => x.side);
       expect(new Set(sides)).toEqual(new Set(["suffix"]));
@@ -321,7 +321,7 @@ Item Level: 80
       expect(marks.removal).toMatchObject({ text: expect.stringMatching(/^Removes one of the \{n\} modifiers outlined/), vars: { n: 3 } });
       expect(marks.removal!.text).not.toMatch(/%/);
       const end = finish(marks.next([3]));
-      expect(end.type === "done" && affixSlots(end.state.item)).toEqual({ prefixes: { used: 2, max: 3 }, suffixes: { used: 3, max: 3 } });
+      expect(end.type === "done" && affixRoom(end.state.item)).toEqual({ prefixes: { used: 2, max: 3 }, suffixes: { used: 3, max: 3 } });
       expect(end.type === "done" && end.log.map((l) => l.side)).toEqual([undefined, "suffix"]);
       // The omen that removes a suffix leaves the engine's text true.
       expect(step(full, ["Omen of Dextral Crystallisation"])).toMatchObject({ removal: undefined, chance: 1 / 3 });

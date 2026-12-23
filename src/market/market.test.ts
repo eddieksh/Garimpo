@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 import { exchangeOffers, exchangeQuery, exchangeUrl, marketName, sortOffers, type Offer } from "./market";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 
 const data = modData as unknown as ModData;
 const stackable = (itemClass: string, rarity: string, name: string, stack = "2/10") =>
-  parseItem(`Item Class: ${itemClass}\nRarity: ${rarity}\n${name}\n--------\nStack Size: ${stack}\n--------\nSome text.`)!;
+  readItem(`Item Class: ${itemClass}\nRarity: ${rarity}\n${name}\n--------\nStack Size: ${stack}\n--------\nSome text.`)!;
 
 describe("market items", () => {
   it("knows currency, essences, soul cores, fragments and liquid emotions by name", () => {
@@ -27,7 +27,7 @@ describe("market items", () => {
   });
 
   it("leaves equipment to the price check", () => {
-    expect(marketName(parseItem(rareGloves)!, data)).toBeUndefined();
+    expect(marketName(readItem(rareGloves)!, data)).toBeUndefined();
   });
 
   it("opens the exchange in the league", () => {

@@ -1,84 +1,79 @@
 import { describe, expect, it } from "vitest";
-import waystone from "../item/fixtures/rare-waystone.txt?raw";
-import waystoneT1 from "../item/fixtures/rare-waystone-t1.txt?raw";
-import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
-import { parseItem } from "../item/parser";
 import modData from "../data/mod-data.json";
-import { isMapItem, mapModTexts, mapLines, mapSummary, nextMark, withMark, withProfile } from "./map-check";
+import gloves from "../item/fixtures/rare-gloves.txt?raw";
+import low from "../item/fixtures/rare-waystone-t1.txt?raw";
+import high from "../item/fixtures/rare-waystone.txt?raw";
+import { readItem } from "../item/item";
+import type { MapProfile } from "../options/settings";
+import { activeProfile, isMapItem, mapLines, mapModTexts, mapSummary, markCount, markOf, nextMark, withMark, withProfile, type Mark } from "./map-check";
 
-const item = parseItem(waystone)!;
-const profile = { name: "Ranger", danger: ["players are periodically cursed with elemental weakness"], wanted: ["#% increased monster damage"] };
+const FIRE = "monsters deal #% of damage as extra fire";
+const ranger: MapProfile = { name: "Ranger", brick: [], danger: ["players are periodically cursed with elemental weakness"], wanted: ["#% increased monster damage"] };
+const map = readItem(high)!;
+const marks = (text: string, profile = ranger) => Object.fromEntries(mapLines(readItem(text)!, profile).map((l) => [l.key, l.mark]));
 
-describe("map check", () => {
-  it("knows waystones and tablets, nothing else", () => {
-    expect(isMapItem(item)).toBe(true);
-    expect(isMapItem(parseItem(rareGloves)!)).toBe(false);
+describe("the stats of a map", () => {
+  it("are read on waystones and tablets only", () => {
+    expect([high, low, high.replace("Class: Waystones", "Class: Tablet"), gloves].map((text) => isMapItem(readItem(text)!))).toEqual([true, true, true, false]);
   });
-
-  it("marks each line by its text, numbers aside", () => {
-    const lines = mapLines(item, profile);
-    expect(lines.map((l) => [l.key, l.mark])).toEqual([
-      ["monsters deal #% of damage as extra fire", undefined],
-      ["#% increased monster damage", "wanted"],
-      ["players are periodically cursed with elemental weakness", "danger"],
-      ["monsters have #% increased stun threshold", undefined],
-      ["monsters have #% increased ailment threshold", undefined],
-    ]);
-    expect(lines[0].text).toBe("Monsters deal 22(20-24)% of Damage as Extra Fire");
+  it("have the mark the profile gives them, whatever their numbers", () => {
+    expect(marks(high)).toEqual({
+      [FIRE]: undefined,
+      "#% increased monster damage": "wanted",
+      "players are periodically cursed with elemental weakness": "danger",
+      "monsters have #% increased stun threshold": undefined,
+      "monsters have #% increased ailment threshold": undefined,
+    });
   });
-
-  it("cycles marks and saves them in the active profile only", () => {
-    expect([nextMark(undefined), nextMark("danger"), nextMark("brick"), nextMark("wanted")]).toEqual(["danger", "brick", "wanted", undefined]);
-    const key = "monsters deal #% of damage as extra fire";
-    const marked = withMark(profile, key, "danger");
-    expect(marked.danger).toContain(key);
-    expect(withMark(marked, key, "wanted")).toMatchObject({ danger: profile.danger, wanted: [...profile.wanted, key], brick: [] });
-    const bricked = withMark(marked, key, "brick");
-    expect(bricked).toMatchObject({ danger: profile.danger, brick: [key] });
-    expect(mapLines(item, bricked)[0].mark).toBe("brick");
-    const other = { name: "Witch", brick: [], danger: [], wanted: [] };
-    const check = withProfile({ enabled: true, active: 1, profiles: [profile, other] }, marked);
-    expect(check.profiles).toEqual([profile, marked]);
+  it("keep their text, without what the game adds after it", () => {
+    const curse = mapLines(readItem(low)!, ranger).find((l) => /temporal chains/.test(l.key))!;
+    expect(low).toContain("Temporal Chains — Unscalable Value");
+    expect(curse.text).toBe("Players are periodically Cursed with Temporal Chains");
   });
-
-  it("summarises the waystone", () => {
-    expect(mapSummary(item)).toEqual([
-      { label: "Waystone Tier", value: "15" },
-      { label: "Revives Available", value: "0" },
-      { label: "Monster Pack Size", value: "+17%" },
-      { label: "Magic Monsters", value: "+29%" },
-      { label: "Item Rarity", value: "+34%" },
-    ]);
-  });
-
-  it("lists every waystone and tablet modifier once, with the keys the marks use", () => {
-    const all = mapModTexts(modData as never);
-    const fire = all.find((m) => m.key === "monsters deal #% of damage as extra fire");
-    expect(fire).toEqual({ key: "monsters deal #% of damage as extra fire", text: "Monsters deal #% of Damage as Extra Fire", group: "waystone" });
-    expect(all.some((m) => m.group === "tablet")).toBe(true);
-    expect(new Set(all.map((m) => m.key)).size).toBe(all.length);
-    // Every line of the fixture is in the list: a mark made in the options matches it.
-    const keys = new Set(all.map((m) => m.key));
-    for (const l of [...mapLines(item, profile), ...mapLines(parseItem(waystoneT1)!, profile)]) expect(keys.has(l.key), l.key).toBe(true);
-  });
-
-  it("matches a fixed-value line the game copies with \" — Unscalable Value\"", () => {
-    const lines = mapLines(parseItem(waystoneT1)!, { name: "Me", danger: ["players are periodically cursed with temporal chains"], wanted: [] });
-    const curse = lines.find((l) => l.key.includes("temporal chains"))!;
-    expect(curse).toMatchObject({ text: "Players are periodically Cursed with Temporal Chains", mark: "danger" });
-  });
-
-  it("reads the copy's odd formats: negative and reversed ranges, French suffix, reminder lines", () => {
-    const text = waystoneT1
-      .replace("Monsters are Evasive", "Monsters are Evasive\n(Evasive monsters have more Evasion)")
-      .replace("10(10-14)% more Monster Life", "-10(-10--8)% maximum Player Resistances\nPlayers gain 24(24-20)% reduced Flask Charges")
-      .replace("Temporal Chains — Unscalable Value", "Temporal Chains — Valeur non modulable");
-    const keys = mapLines(parseItem(text)!, profile).map((l) => l.key);
+  it("leave out reminders, and keep negative and reversed ranges", () => {
+    const odd = high.replace("17(15-19)% increased Monster Damage", "(Damage of monsters, all types)\n-10(-10--8)% maximum Player Resistances\nPlayers gain 24(24-20)% reduced Flask Charges");
+    const keys = Object.keys(marks(odd));
     expect(keys).toContain("#% maximum player resistances");
     expect(keys).toContain("players gain #% reduced flask charges");
-    expect(keys).toContain("players are periodically cursed with temporal chains");
-    expect(keys.some((k) => k.includes("evasive monsters have"))).toBe(false);
-    const listed = new Set(mapModTexts(modData as never).map((m) => m.key));
-    for (const k of keys) expect(listed.has(k), k).toBe(true);
+    expect(keys.filter((k) => /all types/.test(k))).toEqual([]);
   });
+  it("are all in the list of the options, once, under the same key", () => {
+    const list = mapModTexts(modData);
+    const keys = new Set(list.map((s) => s.key));
+    expect(keys.size).toBe(list.length);
+    for (const key of [...Object.keys(marks(high)), ...Object.keys(marks(low))]) expect(keys).toContain(key);
+    expect(list.find((s) => s.key === FIRE)).toEqual({ key: FIRE, group: "waystone", text: "Monsters deal #% of Damage as Extra Fire" });
+    expect(list.map((s) => s.group).lastIndexOf("waystone")).toBeLessThan(list.findIndex((s) => s.group === "tablet"));
+  });
+});
+
+describe("marking a stat", () => {
+  it("goes round: danger, brick, wanted, none", () => {
+    const seen: (Mark | undefined)[] = [nextMark()];
+    while (seen[seen.length - 1]) seen.push(nextMark(seen[seen.length - 1]));
+    expect(seen).toEqual(["danger", "brick", "wanted", undefined]);
+  });
+  it("moves it from one list to another, and leaves the others and the old profile alone", () => {
+    let profile = ranger;
+    for (const mark of ["danger", "brick", "wanted"] as const) {
+      profile = withMark(profile, FIRE, mark);
+      expect(markOf(profile, FIRE)).toBe(mark);
+      expect(markCount(profile)).toBe(3);
+    }
+    expect(withMark(profile, FIRE, undefined)).toEqual(ranger);
+    expect(markCount(ranger)).toBe(2);
+  });
+  it("is saved in the profile in use", () => {
+    const witch: MapProfile = { name: "Witch", brick: [], danger: [], wanted: [] };
+    const check = { enabled: true, active: 1, profiles: [ranger, witch] };
+    const changed = withMark(witch, FIRE, "brick");
+    expect(withProfile(check, changed).profiles).toEqual([ranger, changed]);
+    expect(withProfile({ ...check, active: 9 }, changed).profiles).toEqual([ranger, changed]);
+    expect(withProfile({ ...check, profiles: [] }, changed).profiles).toEqual([changed]);
+    expect(activeProfile({ ...check, active: 9 })).toBe(ranger);
+  });
+});
+
+it("the map's figures", () => {
+  expect(mapSummary(map).map((s) => `${s.label}=${s.value}`)).toEqual(["Waystone Tier=15", "Revives Available=0", "Monster Pack Size=+17%", "Magic Monsters=+29%", "Item Rarity=+34%"]);
 });

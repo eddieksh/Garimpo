@@ -1,5 +1,5 @@
 import data from "../data/utility-crafting.json";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import { specialisedPreview } from "./specialised-crafting";
 import runeforging from "../data/runeforging.json";
 import kalguuran from "../data/kalguuran-skills.json";
@@ -11,9 +11,8 @@ export const utilityData = data;
 export const thaumaturgicFluxes=kalguuran.levels.map(level=>`Thaumaturgic Flux (Level ${level})`);
 const armour = ["Body Armour", "Helmet", "Gloves", "Boots", "TowerShield", "Targe", "CrestShield", "Buckler", "Focus"];
 const martial = ["One Hand Sword", "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "One Hand Mace", "Two Hand Mace", "Claw", "Dagger", "Spear", "Flail", "Warstaff", "Talisman", "Bow", "Crossbow", "TrapTool"];
-const texts = (item: ParsedItem) => item.mods.flatMap(m=>m.lines);
-export function maximumQuality(item: ParsedItem): number | undefined {
-  if (item.language === "fr") return undefined; // Do not silently ignore a translated cap modifier.
+const texts = (item: CopiedItem) => item.mods.flatMap(m=>m.lines);
+export function maximumQuality(item: CopiedItem): number | undefined {
   let cap = 20;
   for (const text of texts(item)) {
     const absolute = /^Maximum Quality is (\d+)%/.exec(text);
@@ -23,7 +22,7 @@ export function maximumQuality(item: ParsedItem): number | undefined {
   }
   return cap;
 }
-export function utilityPreview(item: ParsedItem, itemClass: string | undefined, name: string, assumptions: UtilityAssumptions = {}, baseName=item.baseType): UtilityPreview {
+export function utilityPreview(item: CopiedItem, itemClass: string | undefined, name: string, assumptions: UtilityAssumptions = {}, baseName=item.baseType): UtilityPreview {
   const special=specialisedPreview(item,itemClass,name);
   if(special)return special;
   const no = (limit: string): UtilityPreview => ({eligible:false,effect:"",limit});

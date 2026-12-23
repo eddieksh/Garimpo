@@ -2,6 +2,13 @@
 // currencies and modifiers stay in English: the game data has no Portuguese here.
 
 export const PT: Record<string, string> = {
+  "Not saved.": "Não foi salvo.",
+  "Copies the hovered item and opens every filter of the trade site, filled from it; with no item under the cursor, an empty search. Nothing is searched until you press Search. Not set by default: the button in the price check does the same.": "Copia o item sob o mouse e abre todos os filtros do site de trocas, preenchidos com ele; sem item sob o mouse, uma busca vazia. Nada é buscado até você apertar Buscar. Sem tecla por padrão: o botão na checagem de preço faz o mesmo.",
+  "No file to import.": "Nenhum arquivo para importar.",
+  "Import failed and the previous login could not be restored. Check your saved login in Options.": "A importação falhou e o login anterior não pôde ser restaurado. Confira o login salvo em Opções.",
+  "The game has to be in English: that is how its items are read.": "O jogo precisa estar em inglês: é assim que os itens dele são lidos.",
+  "Free software under the GPL-3.0 licence. It includes code by Andy Anthoine and contributors.": "Software livre, licença GPL-3.0. Inclui código de Andy Anthoine e colaboradores.",
+  "Credits and licences": "Créditos e licenças",
   "Choose title, format and screen style before saving. New notes start with transparent backgrounds. Save plain text, bullets or tasks locally, each with a title; deleting a note asks for confirmation. Pin styled screen notes, with or without their title; drag or resize them while the main menu is focused; otherwise they lock and let clicks pass through.": "Escolha o título, o formato e o estilo na tela antes de salvar. Notas novas começam com fundo transparente. Salve texto simples, listas ou tarefas neste computador, cada um com um título; excluir uma nota pede confirmação. Fixe notas na tela, com ou sem título; arraste ou redimensione enquanto o menu principal está em foco; fora disso, elas ficam travadas e os cliques passam por elas.",
   "Choose title, format and screen style under New text, then choose Save text. Background opacity is always available; new notes start at 0 (transparent background, visible text). Cancel discards unsaved changes. Edit text updates an entry; Delete asks for confirmation, then removes it. Saved entries persist locally on this device.": "Escolha o título, o formato e o estilo na tela em Novo texto e clique em Salvar texto. A opacidade do fundo está sempre disponível; notas novas começam em 0 (fundo transparente, texto visível). Cancelar descarta o que não foi salvo. Editar texto altera uma nota; Excluir pede confirmação e a remove. As notas ficam salvas neste computador.",
   "Delete this note?": "Excluir esta nota?",
@@ -604,7 +611,6 @@ export const PT: Record<string, string> = {
   "Also while the game is in front": "Também enquanto o jogo está na frente",
   "You can also set a shortcut to open the window, under Shortcuts, or click the tray icon.": "Você também pode definir um atalho para abrir a janela, em Atalhos, ou clicar no ícone da bandeja.",
   "Automatic (Windows language)": "Automático (idioma do Windows)",
-  "Items copied from a French game client are read too, whatever this setting.": "Itens copiados de um jogo em francês também são lidos, qualquer que seja esta opção.",
   "Text size": "Tamanho do texto",
   "Background opacity": "Opacidade do fundo",
   "You can also resize a pinned overlay with the mouse: the text size follows.": "Você também pode redimensionar com o mouse um overlay fixado: o texto acompanha.",
@@ -938,7 +944,6 @@ export const PT: Record<string, string> = {
   "Exalted or Divine": "Exalted ou Divine",
   "Small counter templates require a 1080p image.": "Os modelos dos contadores pequenos precisam de uma imagem 1080p.",
   "Sort by this column": "Ordenar por esta coluna",
-  "The names of items, currencies and modifiers stay in English for now.": "Os nomes de itens, moedas e modificadores continuam em inglês por enquanto.",
   "Named Skill/Support rewards may have no poe.ninja economy quote. Their level, quality and sockets affect trade prices. Copy the obtained gem and use Price check for a matching trade search; no trade searches are sent automatically for OCR reward rows.": "Recompensas de habilidade ou suporte com nome podem não ter cotação no poe.ninja. Nível, qualidade e encaixes afetam o preço. Copie a gema obtida e use a Verificação de preço para uma busca equivalente; nenhuma busca é enviada sozinha para as linhas lidas da tela.",
   "Each screen read needs its own key press. The labels hide as soon as you press a key, click or scroll, when you leave the game, and after 10 seconds at most. Press the shortcut again to read the page again.": "Cada leitura da tela precisa de um toque na tecla. As etiquetas somem quando você aperta uma tecla, clica ou rola, quando sai do jogo, e no máximo depois de 10 segundos. Aperte o atalho de novo para reler a página.",
   "Quality, sockets and augments — simulated effects and limits": "Qualidade, encaixes e augments — efeitos e limites simulados",
@@ -1786,8 +1791,6 @@ export const PT: Record<string, string> = {
   "Since {date}": "Desde {date}",
   "Click the star of an item in the market to follow its price here.": "Clique na estrela de um item no mercado para acompanhar o preço aqui.",
   "In the game": "No jogo",
-  "Based on LazyPoe2, by Andy Anthoine and contributors (GPL-3.0).": "Baseado no LazyPoe2, de Andy Anthoine e colaboradores (GPL-3.0).",
-  "Original project": "Projeto original",
   "Watches the trade site for the items you choose and alerts you over the game when one is listed far under its price. The key travels to the seller's hideout: one press, one travel.": "Vigia o site de trocas para os itens que você escolher e avisa por cima do jogo quando um deles é anunciado muito abaixo do preço. A tecla viaja até o hideout do vendedor: um toque, uma viagem.",
   "Prices of the league with their 7-day trend. Follow an item with its star to see on Home how its price moved since.": "Preços da liga com a tendência de 7 dias. Acompanhe um item pela estrela para ver no Início quanto o preço mudou desde então.",
   "Cost of a craft's materials and base against its sale price, with the margin after your own estimate of tries.": "Custo da base e dos materiais de um craft comparado com o preço de venda, com a margem pela sua própria estimativa de tentativas.",

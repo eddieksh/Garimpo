@@ -1,5 +1,6 @@
+import { readItem } from "../item/item";
 import { describe, expect, it } from "vitest";
-import { modData, readItem } from "../data/mod-data";
+import { modData } from "../data/mod-data";
 import { activeOmens, currentState, newSession, startCraft, type CraftSession, type CraftStage } from "../craft/craft-simulation";
 import { craftContext, craftMethods, methodStatus } from "../craft/craft-catalogue";
 import { INSTIL_PASSIVES } from "../craft/instilling";
@@ -53,13 +54,15 @@ describe("saved crafts", () => {
     expect(mainMethod(newSession(session.start.item))).toBe("");
   });
 
+  /** The item's language and its class's name in it: kept then, English only now. */
+  const withoutLanguage = (data: unknown) => JSON.parse(JSON.stringify(data, (key, value) => (key === "language" || key === "itemClassLabel" ? undefined : value)));
   // Written by the code of 0.3.33 itself: an instilled amulet, three steps.
   it("a craft saved with 0.3.33 opens whole, and can be instilled", () => {
     const entry = readEntry(disk(from033))!;
     const back = openCraft(entry.data, entry.version, modData)!;
     expect(back.problems).toEqual([]);
     expect(back.draft.method).toBe("Liquid Envy");
-    expect(disk(packCraft(back.session, back.draft))).toEqual(from033.data);
+    expect(disk(packCraft(back.session, back.draft))).toEqual(withoutLanguage(from033.data));
     expect(currentState(back.session).item.enchants).toHaveLength(2);
     const two = { ...back.session, steps: back.session.steps.slice(0, 2) };
     expect(currentState(step(two, "Instilling")).item.enchants).toEqual([`Allocates ${INSTIL_PASSIVES[0]!.name}`]);

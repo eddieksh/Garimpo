@@ -3,17 +3,17 @@
 // the emotions placed. Choosing one only selects it: the button under it adds the step.
 import { computed, ref, watch } from "vue";
 import { modData } from "../data/mod-data";
-import { gameName, itemModText, language, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { iconByName } from "../market/currency";
 import {
-  emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, otherOrders, passiveName, searchPassives, withEmotions,
+  emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, otherOrders, searchPassives, withEmotions,
   type InstilPassive,
 } from "./instilling";
 import { INSTIL_REPLACES } from "./craft-simulation";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 
 const props = defineProps<{
-  item: ParsedItem;
+  item: CopiedItem;
   /** The replacement is already explained beside the item. */
   told?: boolean;
   /** Prices are shown. */
@@ -29,10 +29,6 @@ const query = ref("");
 const placed = ref<string[]>([]);
 const selected = ref<number | null>(null);
 const shown = ref(PAGE);
-/** The item's language, like its other lines. */
-const lang = computed(() => (props.item.language && props.item.language !== "en" ? props.item.language : language.value));
-const nameOf = (p: InstilPassive) => passiveName(p, lang.value);
-const effectOf = (effect: string) => itemModText(effect, props.item.language);
 /** Homonyms: each one says its effect, and the item only their name. */
 const on = computed(() => instilledOn(props.item));
 const alreadyOn = (p: InstilPassive) => on.value.some((x) => x.passives.length === 1 && x.passives[0]!.skill === p.skill);
@@ -40,7 +36,7 @@ const limit = computed(() => instilledLimit(props.item));
 
 const exact = computed(() => withEmotions(placed.value));
 const reordered = computed(() => otherOrders(placed.value));
-const found = computed(() => searchPassives(placed.value.length === 3 ? [...exact.value, ...reordered.value] : exact.value, query.value, effectOf));
+const found = computed(() => searchPassives(placed.value.length === 3 ? [...exact.value, ...reordered.value] : exact.value, query.value));
 const matches = (p: InstilPassive) => placed.value.every((name, i) => p.emotions[i] === name);
 
 function place(name: string) {
@@ -60,7 +56,7 @@ const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefin
       <h4>{{ t("Instilled now") }}</h4>
       <div v-for="x in on" :key="x.index">
         <p v-if="!x.passives.length"><strong>{{ x.name }}</strong> <span class="hint">{{ t("Not in Garimpo's data: its effect and its emotions aren't known.") }}</span></p>
-        <p v-for="p in x.passives" :key="p.skill"><strong>{{ nameOf(p) }}</strong> <span class="hint">{{ effectOf(p.effect).split("\n").join(" / ") }} · {{ p.emotions.map(gameName).join(" → ") }}</span></p>
+        <p v-for="p in x.passives" :key="p.skill"><strong>{{ p.name }}</strong> <span class="hint">{{ p.effect.split("\n").join(" / ") }} · {{ p.emotions.join(" → ") }}</span></p>
         <p v-if="x.passives.length > 1" class="hint">{{ t("Several passive skills have this name: the item doesn't say which one it has.") }}</p>
       </div>
       <p v-if="on.length >= limit && !told" class="warn">{{ t(INSTIL_REPLACES) }}</p>
@@ -72,13 +68,13 @@ const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefin
     <div class="slots">
       <button v-for="n in 3" :key="n" type="button" class="slot" :disabled="!placed[n - 1]" :title="placed[n - 1] ? t('Click to take it out') : undefined" @click="take(n - 1)">
         <span class="hint">{{ n }}.</span>
-        <template v-if="placed[n - 1]"><img v-if="icon(placed[n - 1]!)" :src="icon(placed[n - 1]!)" alt="" />{{ gameName(placed[n - 1]!) }} <span aria-hidden="true">✕</span></template>
+        <template v-if="placed[n - 1]"><img v-if="icon(placed[n - 1]!)" :src="icon(placed[n - 1]!)" alt="" />{{ placed[n - 1]! }} <span aria-hidden="true">✕</span></template>
         <span v-else class="hint">{{ t("empty") }}</span>
       </button>
     </div>
     <div v-if="placed.length < 3" class="emotions">
       <button v-for="name in INSTILLING_EMOTIONS" :key="name" type="button" class="emotion" @click="place(name)">
-        <img v-if="icon(name)" :src="icon(name)" alt="" loading="lazy" />{{ gameName(name) }}<span v-if="priced" class="price">{{ priceOf(name) }}</span>
+        <img v-if="icon(name)" :src="icon(name)" alt="" loading="lazy" />{{ name }}<span v-if="priced" class="price">{{ priceOf(name) }}</span>
       </button>
     </div>
 
@@ -88,15 +84,15 @@ const icon = (name: string) => (modData.icons[name] ? iconByName(name) : undefin
       <li v-for="p in found.slice(0, shown)" :key="p.skill" :class="{ picked: selected === p.skill }">
         <button type="button" class="passive" :aria-expanded="selected === p.skill" @click="select(p)">
           <span class="head">
-            <strong>{{ nameOf(p) }}</strong>
+            <strong>{{ p.name }}</strong>
             <span v-if="p.only" class="tag">{{ t("Not on the passive tree") }}</span>
             <span v-if="alreadyOn(p)" class="tag">{{ t("Already on the item") }}</span>
             <span v-if="!matches(p)" class="tag">{{ t("Other order") }}</span>
             <span v-if="priced" class="price">{{ costOf(emotionMaterials(p)) || t("price unknown") }}</span>
           </span>
-          <span v-for="(line, i) in effectOf(p.effect).split('\n')" :key="i" class="effect">{{ line }}</span>
+          <span v-for="(line, i) in p.effect.split('\n')" :key="i" class="effect">{{ line }}</span>
           <span class="recipe">
-            <span v-for="(name, i) in p.emotions" :key="i" class="step"><template v-if="i">→ </template><img v-if="icon(name)" :src="icon(name)" alt="" loading="lazy" />{{ gameName(name) }}<span v-if="priced && selected === p.skill" class="price">{{ priceOf(name) || t("no price") }}</span></span>
+            <span v-for="(name, i) in p.emotions" :key="i" class="step"><template v-if="i">→ </template><img v-if="icon(name)" :src="icon(name)" alt="" loading="lazy" />{{ name }}<span v-if="priced && selected === p.skill" class="price">{{ priceOf(name) || t("no price") }}</span></span>
           </span>
         </button>
         <button v-if="selected === p.skill && !alreadyOn(p)" type="button" class="apply" @click="emit('pick', p)">{{ t("Add this step") }}</button>

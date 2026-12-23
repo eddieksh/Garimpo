@@ -2,22 +2,21 @@
 // (no real copy was at hand): the magic one has the modifiers and values of a reported item, the
 // unique one lists lines of the game data (not checked to be that unique's own).
 import { describe, expect, it } from "vitest";
-import { modData, withRelics } from "../data/mod-data";
+import { modData } from "../data/mod-data";
 import magicRelic from "./fixtures/magic-relic.txt?raw";
 import magicSword from "./fixtures/magic-sword.txt?raw";
 import normalRelic from "./fixtures/normal-relic.txt?raw";
 import rareBoots from "./fixtures/rare-boots.txt?raw";
 import uniqueRelic from "./fixtures/unique-relic.txt?raw";
-import { statKey } from "./french";
 import { gearSlotsFor } from "./gear-slots";
 import { modTypes, ruleFamilies, scoreSkipped } from "./item-rules";
-import { canBeRare, parseItem, type ParsedItem } from "./parser";
-import { currentModTiers, findBaseName, isRelic } from "./possible-mods";
+import { canBeRare, readItem, type CopiedItem } from "./item";
+import { currentModTiers, isRelic } from "./possible-mods";
 import { tradeSearch } from "../trade/trade";
 
 const data = modData;
-const read = (text: string): ParsedItem => parseItem(text)!;
-const search = (item: ParsedItem, options = {}) => {
+const read = (text: string): CopiedItem => readItem(text)!;
+const search = (item: CopiedItem, options = {}) => {
   const { query, found } = tradeSearch(item, data, options);
   return { found, query: (query as { query: any }).query };
 };
@@ -58,7 +57,7 @@ describe("relics", () => {
     const mods = data.mods.filter((m) => m.domain === "sanctum_relic");
     expect(mods.length).toBeGreaterThan(100);
     const item = { ...read(magicRelic), mods: mods.map((m) => ({ kind: "prefix" as const, name: m.name, tags: [], lines: m.text.split("\n") })) };
-    expect(search(item as ParsedItem).found.unknown).toEqual([]);
+    expect(search(item as CopiedItem).found.unknown).toEqual([]);
   });
 
   it("searches a reduced line as a negative increased one, at most", () => {
@@ -74,15 +73,6 @@ describe("relics", () => {
     expect(modTypes(item, data)).toEqual([undefined, undefined]);
     expect(canBeRare(item)).toBe(false);
     expect(ruleFamilies(data).some((f) => /sacred water|honour/.test(f.type))).toBe(false);
-  });
-
-  it("stays known with downloaded data made before relics", () => {
-    const old = { ...data, tradeRelics: undefined, bases: {}, mods: [], tradeBases: ["Saw Blade"] };
-    const kept = withRelics(old);
-    expect(findBaseName(read(magicRelic), kept)).toBe("Urn Relic");
-    expect(kept.tradeRelics?.[statKey("5% increased Movement Speed")]).toBe("sanctum.stat_1416455556");
-    expect(kept.tradeBases).toContain("Saw Blade");
-    expect(withRelics(data)).toBe(data);
   });
 });
 

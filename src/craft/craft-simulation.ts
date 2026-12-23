@@ -6,7 +6,7 @@ import type { CraftContext, CraftMethod, MethodStatus, ModSide, SimulatedMod } f
 import { anvilRecipes, craftContext, familiesClash, methodOmens, modFamilies } from "./craft-catalogue";
 import { applyCurrency, filterByLevel, type CurrencyOutcome } from "../market/currency";
 import { emotionMaterials, instilledLimit, instilledLine, instilledOn, type InstilPassive } from "./instilling";
-import { isDesecrated, maxAffixes, type ParsedItem } from "../item/parser";
+import { isDesecrated, affixLimit, type CopiedItem } from "../item/item";
 import { currentModTiers, type AffixKind, type ModFamily, type ModTier } from "../item/possible-mods";
 import { maximumQuality, utilityData, type UtilityAssumptions } from "./utility-crafting";
 
@@ -14,7 +14,7 @@ import { maximumQuality, utilityData, type UtilityAssumptions } from "./utility-
 const say = (text: string) => text;
 
 export interface CraftState {
-  item: ParsedItem;
+  item: CopiedItem;
   /** Entered by the user, never read from the game. */
   assumptions: UtilityAssumptions;
   /** What the simulated item no longer says exactly. */
@@ -46,8 +46,8 @@ export interface CraftSession {
   steps: CraftStep[];
 }
 /** The steps of each item, kept while the overlay shows it (to the price check and back). */
-export const craftSessions = new WeakMap<ParsedItem, CraftSession>();
-export const newSession = (item: ParsedItem): CraftSession => ({ start: { item, assumptions: {}, notes: [] }, steps: [] });
+export const craftSessions = new WeakMap<CopiedItem, CraftSession>();
+export const newSession = (item: CopiedItem): CraftSession => ({ start: { item, assumptions: {}, notes: [] }, steps: [] });
 export const currentState = (session: CraftSession): CraftState => session.steps[session.steps.length - 1]?.state ?? session.start;
 
 /** What the user has to say next about the step being simulated. */
@@ -65,16 +65,16 @@ export type CraftStage =
 
 const isAffix = (m: SimulatedMod): m is SimulatedMod & { kind: AffixKind } => m.kind === "prefix" || m.kind === "suffix";
 const textOf = (mod: SimulatedMod) => mod.lines.join(" / ");
-const without = (item: ParsedItem, indexes: number[]): ParsedItem => ({ ...item, mods: item.mods.filter((_, i) => !indexes.includes(i)) });
+const without = (item: CopiedItem, indexes: number[]): CopiedItem => ({ ...item, mods: item.mods.filter((_, i) => !indexes.includes(i)) });
 const ADDED_MOD = say("Added");
 /** A modifier a step changes: one the simulation added stays "Added". */
 const changed = (mod: SimulatedMod, change: string, more: Partial<SimulatedMod>): SimulatedMod => ({ ...mod, ...more, change: mod.change === ADDED_MOD ? ADDED_MOD : change });
-function withFamily(item: ParsedItem, family: ModFamily, tier: ModTier, qualifier?: string): ParsedItem {
+function withFamily(item: CopiedItem, family: ModFamily, tier: ModTier, qualifier?: string): CopiedItem {
   const mod: SimulatedMod = { kind: family.kind as AffixKind, name: tier.name || undefined, tier: tier.tier, qualifier, tags: [], lines: tier.text.split("\n"), family: family.type, change: ADDED_MOD };
   return { ...item, mods: [...item.mods, mod] };
 }
 /** Free slots of a Rare or Magic item, per side. */
-const room = (item: ParsedItem, kind: AffixKind) => maxAffixes(item) - item.mods.filter((m) => m.kind === kind).length;
+const room = (item: CopiedItem, kind: AffixKind) => affixLimit(item) - item.mods.filter((m) => m.kind === kind).length;
 
 /** "+36(33-41) to maximum Life" → "+(33-41) to maximum Life": the value is rolled again. */
 export const unrolled = (line: string) => line.replace(/-?\d+(?:\.\d+)?\((-?\d+(?:\.\d+)?--?\d+(?:\.\d+)?)\)/g, "($1)");
@@ -102,12 +102,12 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
   if (status.state === "no" || status.state === "info") return blocked(status.reason ?? UNKNOWN_RESULT);
   const { data } = ctx;
   const start = ctx.item;
-  const done = (item: ParsedItem, log: CraftLog[], more: Partial<CraftState> & { count?: number } = {}): CraftStage => {
+  const done = (item: CopiedItem, log: CraftLog[], more: Partial<CraftState> & { count?: number } = {}): CraftStage => {
     const { count, ...changes } = more;
     return { type: "done", state: { ...state, ...changes, item }, log, materials: used(method, status, ctx, count) };
   };
-  const again = (item: ParsedItem) => craftContext(item, data, ctx.currency.omens, state.assumptions);
-  const removed = (item: ParsedItem, index: number): CraftLog => ({ text: say("Removed: {mod}"), mod: textOf(item.mods[index]) });
+  const again = (item: CopiedItem) => craftContext(item, data, ctx.currency.omens, state.assumptions);
+  const removed = (item: CopiedItem, index: number): CraftLog => ({ text: say("Removed: {mod}"), mod: textOf(item.mods[index]) });
   const added = (tier: ModTier): CraftLog => ({ text: say("Added: {mod}"), mod: tier.text.split("\n").join(" / ") });
 
   if (method.engine.by === "instilling") return startInstilling();
@@ -120,7 +120,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
   const { currency, grade } = method.engine;
 
   /** One random modifier on a side with room, of the level the currency needs. */
-  function addRandom(item: ParsedItem, minLevel: number, title: string, next: (item: ParsedItem, tier: ModTier) => CraftStage, more: { vars?: Record<string, number>; only?: AffixKind; qualifier?: string; weighted?: boolean } = {}): CraftStage {
+  function addRandom(item: CopiedItem, minLevel: number, title: string, next: (item: CopiedItem, tier: ModTier) => CraftStage, more: { vars?: Record<string, number>; only?: AffixKind; qualifier?: string; weighted?: boolean } = {}): CraftStage {
     const possible = again(item).possible;
     const side = (kind: AffixKind, families: ModFamily[] | undefined) => (more.only && more.only !== kind) || room(item, kind) <= 0 ? [] : filterByLevel(families ?? [], minLevel);
     return familyStage(title, side("prefix", possible?.prefixes), side("suffix", possible?.suffixes), (family, tier) => next(withFamily(item, family, tier, more.qualifier), tier), more);
@@ -172,7 +172,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     return { ...stage, state: { ...stage.state, item: { ...item, mods: [...mods, ...fresh] } } };
   }
   /** One modifier removed, among the ones the engine gives; the ones that leave no valid result can't be marked. */
-  function removeOne(o: CurrencyOutcome, next: (item: ParsedItem, index: number) => CraftStage, more: { title?: string; random?: boolean } = {}): CraftStage {
+  function removeOne(o: CurrencyOutcome, next: (item: CopiedItem, index: number) => CraftStage, more: { title?: string; random?: boolean } = {}): CraftStage {
     const open = (o.removable ?? []).map((index) => {
       const after = next(without(start, [index]), index);
       return { index, blocked: after.type === "blocked" ? after.reason : undefined };
@@ -181,7 +181,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
   }
   const ADDED = say("Which modifier was added?");
   /** A Magic item's name holds its base's: a Rare one keeps the base alone. */
-  function upgraded(rarity: string): ParsedItem {
+  function upgraded(rarity: string): CopiedItem {
     // A Normal item's copy has no modifier: the simulated ones all have a known side.
     return { ...start, rarity, ...(start.rarity === "Normal" ? { isAdvancedCopy: true } : {}), ...(start.rarity === "Magic" ? { baseType: ctx.baseName ?? start.baseType, baseLabel: undefined } : {}) };
   }
@@ -212,7 +212,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     case "alch": {
       if (start.mods.some((m) => m.qualifier?.includes("Fractured"))) return blocked(UNKNOWN_RESULT);
       const empty = { ...upgraded("Rare"), mods: start.mods.filter((m) => !isAffix(m)) };
-      const add = (item: ParsedItem, n: number, log: CraftLog[]): CraftStage =>
+      const add = (item: CopiedItem, n: number, log: CraftLog[]): CraftStage =>
         n > 4 ? done(item, log) : addRandom(item, 0, say("Modifier {n} of 4: which one was added?"), (after, tier) => add(after, n + 1, [...log, added(tier)]), { vars: { n } });
       return add(empty, 1, start.mods.flatMap((m, i) => (isAffix(m) ? [removed(start, i)] : [])));
     }
@@ -273,7 +273,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         // Revealing uses no bone.
         return familyStage(REVEALED, outcome.prefixes, outcome.suffixes, (family, tier) => done(withFamily(item, family, tier, "Desecrated"), [{ text: say("Revealed: {mod}"), mod: added(tier).mod }], { count: 0 }), { weighted: false });
       }
-      const reveal = (item: ParsedItem, o: CurrencyOutcome, log: CraftLog[]) =>
+      const reveal = (item: CopiedItem, o: CurrencyOutcome, log: CraftLog[]) =>
         familyStage(REVEALED, o.prefixes, o.suffixes, (family, tier) => done(withFamily(item, family, tier, "Desecrated"), [...log, { text: say("Desecrated: {mod}"), mod: added(tier).mod }]), { weighted: false });
       if (!outcome.removable) return reveal(start, outcome, []);
       return removeOne(outcome, (item, index) => {
@@ -295,7 +295,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         { title: say("Click each modifier to remove: one material for each"), mark: TO_REMOVE, removes: true, multiple: true },
         (indexes) => {
           const kinds = indexes.map((i) => start.mods[i].kind as AffixKind);
-          const reveal = (item: ParsedItem, n: number, log: CraftLog[]): CraftStage =>
+          const reveal = (item: CopiedItem, n: number, log: CraftLog[]): CraftStage =>
             n >= kinds.length
               ? done(item, log, { count: indexes.length })
               : addRandom(item, outcome.minLevel, say("Mark {n}: which modifier did the Reforging Bench give?"), (after, tier) => reveal(after, n + 1, [...log, added(tier)]), { vars: { n: n + 1 }, only: kinds[n], qualifier: "Fractured" });
@@ -354,7 +354,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
     const qualifier = ["Fractured", "Crafted"].filter((word) => new RegExp(`guaranteed.*\\b${word}\\b`, "s").test(essence.effect)).join(" ") || undefined;
     const magic = start.rarity === "Magic";
     /** The item with the guaranteed modifier, or why it doesn't fit. */
-    const give = (item: ParsedItem, target: (typeof targets)[number], log: CraftLog[], gone?: AffixKind): CraftStage => {
+    const give = (item: CopiedItem, target: (typeof targets)[number], log: CraftLog[], gone?: AffixKind): CraftStage => {
       const families = modFamilies(item, data);
       if (target.kind && room(item, target.kind) <= 0) return blocked(
         gone === "prefix" && target.kind === "suffix" ? say("The result is a suffix and the suffixes are full: removing a prefix makes no room for it.")
@@ -457,7 +457,7 @@ export function startCraft(method: CraftMethod, status: MethodStatus, ctx: Craft
         ? say("The final modifiers of this Unique aren't in Garimpo's data: the chain stops here.")
         : data.bases[p.outputBase] ? undefined : say("The new base isn't in Garimpo's data: the chain stops here.");
       return confirm(() =>
-        done({ ...start, baseType, baseLabel: undefined, name: recipe?.outputUnique || start.name, ...(recipe?.oreInput ? { rarity: "Unique" } : {}) }, [{ text: say("New base: {base}"), vars: { base: p.outputBase! } }], { stopped }),
+        done({ ...start, baseType, name: recipe?.outputUnique || start.name, ...(recipe?.oreInput ? { rarity: "Unique" } : {}) }, [{ text: say("New base: {base}"), vars: { base: p.outputBase! } }], { stopped }),
       );
     }
     const special = p as typeof p & { nextMirrored?: boolean };

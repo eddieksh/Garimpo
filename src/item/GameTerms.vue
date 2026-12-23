@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { gameTermParts } from "./game-terms";
+// A modifier's text, its known terms underlined and explained on hover or focus.
+import { computed } from "vue";
 import { t } from "../i18n/i18n";
-defineProps<{ text: string }>();
+import { gameTermParts } from "./game-terms";
+
+const props = defineProps<{ text: string }>();
+const parts = computed(() => gameTermParts(props.text));
 </script>
+
 <template>
-  <template v-for="(part, index) in gameTermParts(text)" :key="index">
-    <span v-if="part.definition" class="game-term" tabindex="0" :title="t(part.definition)" :aria-label="`${part.text}: ${t(part.definition)}`">{{ part.text }}</span>
-    <template v-else>{{ part.text }}</template>
-  </template>
+  <template v-for="({ text: words, definition }, i) in parts" :key="i"><dfn v-if="definition" tabindex="0" :title="t(definition)" :aria-label="`${words}: ${t(definition)}`">{{ words }}</dfn><template v-else>{{ words }}</template></template>
 </template>
+
 <style scoped>
-.game-term { text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px; cursor: help; }
-.game-term:focus-visible { outline: 1px solid #c9a26a; outline-offset: 2px; border-radius: 2px; }
+dfn { font-style: inherit; cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+dfn:focus-visible { outline: 1px solid #f2b84b; outline-offset: 2px; }
 </style>

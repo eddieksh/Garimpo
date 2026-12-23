@@ -1,118 +1,74 @@
-// Mod data: the copy built into this version, replaced by a newer one when the project's
-// GitHub repository has one (refreshed after each game patch), so new data doesn't need a new release.
+// The game's data: bases, modifiers, trade site ids. A copy comes with each version; when Garimpo's
+// repository has a newer one (it is rebuilt after a game patch), it is downloaded and used instead.
 
-import { reactive } from "vue";
 import { emit, listen } from "@tauri-apps/api/event";
-import bundled from "./mod-data.json";
+import { reactive } from "vue";
 import { clearModCaches, type ModData } from "../item/possible-mods";
-import { parseItem, type ParsedItem } from "../item/parser";
-import { resolveFrench } from "../item/french";
-import { logMessage } from "../shell/updates";
+import { DATA_URL } from "../shell/links";
+import { logMessage } from "../shell/log";
+import bundled from "./mod-data.json";
 
-const REMOTE_URL = "https://raw.githubusercontent.com/andyanthoine/LazyPoe2/main/src/data/mod-data.json";
-const STORAGE_KEY = "lazypoe2.modData";
-const CHECKED_KEY = "lazypoe2.modDataChecked";
-const DAY_MS = 24 * 60 * 60 * 1000;
+export interface GameData extends ModData { schema: number }
 
-type Stamped = ModData & { schema?: number; version: string; generatedAt: string };
+const STORED = "garimpo.gameData";
+const LOOKED = "garimpo.gameDataLooked";
+const NEW_DATA = "mod-data-updated";
+const ONE_DAY = 86_400_000;
 
-const BUNDLED = bundled as unknown as Stamped;
+const own = bundled as unknown as GameData;
+/** What everything reads. One object for good: newer data replaces its fields. */
+export const modData: GameData = { ...own };
+export const modDataVersion = reactive({ version: "", date: "" });
 
-/** The data in use. Always the same object: its fields are swapped when newer data arrives. */
-export const modData: Stamped = { ...BUNDLED };
+function show() {
+  modDataVersion.version = modData.version;
+  modDataVersion.date = modData.generatedAt.slice(0, 10);
+}
+show();
 
-/** Shown in the main window. */
-export const modDataVersion = reactive({ version: BUNDLED.version, date: BUNDLED.generatedAt.slice(0, 10) });
-
-/** Usable by this version: same schema and every field there. */
-function isUsable(d: unknown): d is Stamped {
-  const x = d as Partial<Stamped> | null;
-  return (
-    !!x &&
-    x.schema === BUNDLED.schema &&
-    typeof x.version === "string" &&
-    typeof x.generatedAt === "string" &&
-    !!x.bases &&
-    Array.isArray(x.mods) &&
-    Array.isArray(x.desecrated) &&
-    Array.isArray(x.essences) &&
-    !!x.icons
-  );
+/** Same schema, and nothing missing that this version's own data has. */
+export function fits(data: unknown): data is GameData {
+  const other = data as Record<string, unknown> | null;
+  if (typeof other !== "object" || !other || other.schema !== own.schema) return false;
+  return Object.entries(own).every(([field, mine]) => typeof other[field] === typeof mine && Array.isArray(other[field]) === Array.isArray(mine));
 }
 
-const isNewer = (d: Stamped) => d.generatedAt > modData.generatedAt;
-
-/** Data built before relics were added keeps the relics of this version. */
-export function withRelics<T extends ModData>(d: T): T {
-  if (d.tradeRelics || !BUNDLED.tradeRelics) return d;
-  const isRelicBase = ([, b]: [string, ModData["bases"][string]]) => b.domain === "sanctum_relic";
-  const bases = Object.fromEntries(Object.entries(BUNDLED.bases).filter(isRelicBase));
-  const fr = d.fr && BUNDLED.fr;
-  return {
-    ...d,
-    bases: { ...d.bases, ...bases },
-    mods: [...d.mods, ...BUNDLED.mods.filter((m) => m.domain === "sanctum_relic")],
-    tradeBases: [...new Set([...(d.tradeBases ?? []), ...Object.keys(bases)])],
-    tradeRelics: BUNDLED.tradeRelics,
-    ...(fr
-      ? {
-          fr: {
-            ...d.fr!,
-            bases: { ...fr.bases, ...d.fr!.bases },
-            names: { ...fr.names, ...d.fr!.names },
-            toEnglish: { ...fr.toEnglish, ...d.fr!.toEnglish },
-            toFrench: { ...fr.toFrench, ...d.fr!.toFrench },
-          },
-        }
-      : {}),
-  };
-}
-
-function use(downloaded: Stamped) {
-  const d = { ...withRelics(downloaded), es: downloaded.es ?? BUNDLED.es };
-  // Data built before the trade stat ids were added keeps the ones of this version.
-  Object.assign(modData, d.trade ? d : { ...d, trade: modData.trade ?? BUNDLED.trade });
+function adopt(data: unknown): data is GameData {
+  if (!fits(data) || data.generatedAt <= modData.generatedAt) return false;
+  Object.assign(modData, data);
   clearModCaches();
-  modDataVersion.version = d.version;
-  modDataVersion.date = d.generatedAt.slice(0, 10);
+  show();
+  return true;
 }
 
-/** Newer data downloaded earlier (shared by the main window and the overlay). */
-function loadSaved() {
-  if (typeof localStorage === "undefined") return; // tests
+function adoptStored() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-    if (isUsable(saved) && isNewer(saved)) use(saved);
+    const text = localStorage.getItem(STORED);
+    // Older than what came with this version: no longer of use.
+    if (text && !adopt(JSON.parse(text)) && modData.generatedAt === own.generatedAt) localStorage.removeItem(STORED);
   } catch {
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORED);
   }
 }
+if (typeof localStorage !== "undefined") {
+  adoptStored();
+  // One window downloads, the others are told.
+  listen(NEW_DATA, adoptStored).catch(() => {});
+}
 
-loadSaved();
-// The main window downloads; the overlay picks the new data up from storage.
-listen("mod-data-updated", loadSaved).catch(() => {});
-
-/** Once a day: downloads the repository's mod data if it is newer than the one in use. */
+/** Looks for newer data, once a day at most. */
 export async function refreshModData(): Promise<void> {
-  const last = Number(localStorage.getItem(CHECKED_KEY) ?? 0);
-  if (Date.now() - last < DAY_MS) return;
+  if (Date.now() - Number(localStorage.getItem(LOOKED)) < ONE_DAY) return;
   try {
-    const response = await fetch(REMOTE_URL, { cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const remote: unknown = await response.json();
-    localStorage.setItem(CHECKED_KEY, String(Date.now()));
-    if (!isUsable(remote) || !isNewer(remote)) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(remote));
-    use(remote);
-    logMessage(`Mod data updated to ${remote.version} (${remote.generatedAt}).`);
-    await emit("mod-data-updated");
-  } catch (e) {
-    logMessage(`Mod data check failed: ${e}`);
+    const answer = await fetch(DATA_URL, { cache: "no-store" });
+    if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+    const text = await answer.text();
+    localStorage.setItem(LOOKED, String(Date.now()));
+    if (!adopt(JSON.parse(text))) return;
+    localStorage.setItem(STORED, text);
+    logMessage(`Game data: now ${modData.version} of ${modData.generatedAt}.`);
+    await emit(NEW_DATA);
+  } catch (error) {
+    logMessage(`Game data: not checked (${error}).`);
   }
-}
-
-/** Parses copied item text (English or French game client) against the data in use. */
-export function readItem(text: string): ParsedItem | null {
-  const item = parseItem(text);
-  return item && resolveFrench(item, modData);
 }

@@ -1,11 +1,11 @@
 import {expect,it} from "vitest";
-import {parseItem} from "../item/parser";
+import {readItem} from "../item/item";
 import {canPriceCheck,gemQuery} from "./gem-trade";
 import {tradeSearch} from "./trade";
 import {marketName} from "../market/market";
 import data from "../data/mod-data.json";
 import type {ModData} from "../item/possible-mods";
-const gem=parseItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G")!;
+const gem=readItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 13\nQuality: +5%\n--------\nSockets: G G G")!;
 it("enables named gems and uses real gem filters instead of equipment rarity filters",()=>{
  expect(canPriceCheck(gem)).toBe(true);
  const query=gemQuery(gem) as any;

@@ -1,12 +1,12 @@
 import {it,expect} from "vitest";
-import {parseItem} from "../item/parser";
+import {readItem} from "../item/item";
 import {utilityPreview} from "./utility-crafting";
 import {materialsValue} from "./crafting-cost";
 import gloves from "../item/fixtures/rare-gloves.txt?raw";
-const item=parseItem(gloves)!;
+const item=readItem(gloves)!;
 it("parses granted skill levels and projects Perfect Flux without changing the copy",()=>{
  const copy=gloves.replace("Item Level: 71","Item Level: 71\n--------\nGrants Skill: Level 17 Fireball");
- const target=parseItem(copy)!;
+ const target=readItem(copy)!;
  expect(target.grantedSkillLevels).toEqual([{name:"Fireball",level:17}]);
  expect(utilityPreview(target,"Wand","Perfect Flux").nextGrantedSkills).toEqual([{name:"Fireball",level:20}]);
  expect(target.grantedSkillLevels![0].level).toBe(17);
@@ -40,7 +40,7 @@ it("matches Unique identity and quotes all recipe materials, never treating a mi
  expect(ore.materials).toEqual([{name:"Revered Starlit Ore",count:1}]);
 });
 it("identifies Kalguuran gems from extracted tags and upgrades only eligible levels",()=>{
- const gem=parseItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 12\nQuality: +5%\n--------\nSockets: G G")!;
+ const gem=readItem("Item Class: Skill Gems\nRarity: Gem\nRepulsion\n--------\nLevel: 12\nQuality: +5%\n--------\nSockets: G G")!;
  expect(gem.gem?.kalguuran).toBe(true);
  expect(utilityPreview(gem,undefined,"Thaumaturgic Flux (Level 13)").nextGrantedSkills).toEqual([{name:"Repulsion",level:13}]);
  expect(utilityPreview(gem,undefined,"Thaumaturgic Flux (Level 12)").eligible).toBe(false);

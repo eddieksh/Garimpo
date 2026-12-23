@@ -1,21 +1,17 @@
-// Hover text listing every tier of a modifier family: shared by the item view and the price check.
-import { itemModText, t } from "../i18n/i18n";
+// Every tier of a modifier, as the text of a tooltip: this item's marked, the ones too high dimmed.
+import { t } from "../i18n/i18n";
 import { TOOLTIP_DIM, TOOLTIP_HIGHLIGHT } from "../ui/tooltip";
-import type { ParsedItem } from "./parser";
+import type { CopiedItem } from "./item";
 import type { ModTier } from "./possible-mods";
 
-export function tiersTooltip(item: ParsedItem, tiers: ModTier[] | undefined, currentTier?: number): string {
+export function tiersTooltip(item: CopiedItem, tiers: ModTier[] | undefined, currentTier?: number): string {
   if (!tiers?.length) return "";
-  const itemLevel = item.itemLevel ?? 100;
-  const lines = tiers.map((tier) => {
-    const marks = [
-      tier.tier === currentTier ? t("◀ this item") : "",
-      tier.level > itemLevel ? t("(needs item level {level})", { level: tier.level }) : "",
-    ].filter(Boolean);
-    const name = item.language === "fr" ? "" : `  ${tier.name}`;
-    const text = itemModText(tier.text, item.language).replace(/\n/g, " / ");
-    const line = `T${tier.tier}${name}  (ilvl ${tier.level}):  ${text}  ${marks.join(" ")}`.trimEnd();
-    return tier.tier === currentTier ? TOOLTIP_HIGHLIGHT + line : tier.level > itemLevel ? TOOLTIP_DIM + line : line;
-  });
-  return [t("All tiers (this item: level {level})", { level: itemLevel }), ...lines].join("\n");
+  const reach = item.itemLevel ?? 100;
+  const row = ({ tier, name, level, text }: ModTier) => {
+    const mine = tier === currentTier;
+    const tooHigh = level > reach;
+    const notes = [mine && t("◀ this item"), tooHigh && t("(needs item level {level})", { level })].filter(Boolean);
+    return (mine ? TOOLTIP_HIGHLIGHT : tooHigh ? TOOLTIP_DIM : "") + [`T${tier}  ${name}  (ilvl ${level}):  ${text.split("\n").join(" / ")}`, ...notes].join("  ");
+  };
+  return [t("All tiers (this item: level {level})", { level: reach }), ...tiers.map(row)].join("\n");
 }

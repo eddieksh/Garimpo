@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { gameName, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "./settings";
@@ -60,11 +60,11 @@ onUnmounted(() => unlisten?.());
         :key="c.id"
         class="currency"
         :class="{ active: settings.defaultCurrencies.includes(c.id) }"
-        :title="`${gameName(c.name)}\n${t(c.effect)}`"
+        :title="`${c.name}\n${t(c.effect)}`"
         @click="toggle(c.id)"
       >
-        <img :src="c.icon" :alt="gameName(c.name)" />
-        <span>{{ t(gameName(c.name)) }}</span>
+        <img :src="c.icon" :alt="c.name" />
+        <span>{{ t(c.name) }}</span>
       </button>
     </div>
     <button v-if="settings.currencyMulti" class="reset" @click="save([...BASIC_CURRENCIES])">{{ t("Reset to basic currencies") }}</button>

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ParsedItem as Item } from "../item/parser";
+import type { CopiedItem as Item } from "../item/item";
 import type { AdvancedSearch as Search, ExchangeSearch as Exchange, ItemHints } from "./advanced-trade";
 import type { Listing as Row } from "./trade-listing";
 import type { Offer as ExchangeOffer } from "../market/market";
@@ -43,7 +43,7 @@ import { t } from "../i18n/i18n";
 import { debugLog } from "../shell/debug";
 import { LEAGUE_UNKNOWN } from "../market/league";
 import { loadLeagues, prices } from "../market/prices";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import type { ItemRules } from "../item/item-rules";
 import { SALE_TYPES, type TradeOptions } from "./trade";
 import { exchangeOffers, marketName, sortOffers } from "../market/market";
@@ -60,7 +60,7 @@ import {
 
 const props = defineProps<{
   /** The item the search starts from; null: an empty search. */
-  item: ParsedItem | null;
+  item: CopiedItem | null;
   /** The price check's search with its ticks, when opened from it. */
   start?: ItemStart | null;
   options?: Partial<TradeOptions>;
@@ -368,7 +368,7 @@ watch(
   <section class="trading">
     <header class="item-head">
       <h2>{{ t("Advanced Trading") }}</h2>
-      <p class="meta">{{ session.saved ? t("Saved trade: {name} (league: {league}). Press Search to run it.", { name: session.saved, league: league || t("not known yet") }) : item ? t("Started from {item}", { item: item.name ?? item.baseLabel ?? item.baseType }) : t("No item copied: an empty search") }}</p>
+      <p class="meta">{{ session.saved ? t("Saved trade: {name} (league: {league}). Press Search to run it.", { name: session.saved, league: league || t("not known yet") }) : item ? t("Started from {item}", { item: item.name ?? item.baseType }) : t("No item copied: an empty search") }}</p>
     </header>
     <p class="hint">{{ t("Every filter of the official trade site. Nothing is searched until you press Search; nothing is bought or sent for you.") }}</p>
 

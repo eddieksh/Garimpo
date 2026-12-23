@@ -5,7 +5,7 @@
 
 import { craftContext, craftMethods, type CraftMethod } from "../craft/craft-catalogue";
 import type { CraftLog, CraftSession, CraftState, CraftStep } from "../craft/craft-simulation";
-import type { ParsedItem, ParsedMod } from "../item/parser";
+import type { CopiedItem, ItemMod } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 import type { UtilityAssumptions } from "../craft/utility-crafting";
 import {
@@ -89,7 +89,7 @@ export function readEntry(x: unknown): SavedEntry | undefined {
 
 // --- Crafts ------------------------------------------------------------------------------------
 
-export const itemLabel = (item: ParsedItem) => [item.name, item.baseLabel ?? item.baseType].filter(Boolean).join(", ");
+export const itemLabel = (item: CopiedItem) => [item.name, item.baseType].filter(Boolean).join(", ");
 
 /** A craft as saved: the item, every step with the item after it, and the step being prepared. */
 export function packCraft(session: CraftSession, draft: CraftDraft): unknown {
@@ -117,22 +117,21 @@ export function mainMethod(session: CraftSession): string {
 const readMaterials = (x: unknown) => list(x).map(raw).filter((m) => isText(m.name) && isNumber(m.count)).map((m) => ({ name: m.name as string, count: m.count as number }));
 
 const MOD_KINDS = ["prefix", "suffix", "implicit", "unique", "other"];
-function readMod(x: unknown): ParsedMod | undefined {
+function readMod(x: unknown): ItemMod | undefined {
   const m = raw(x);
   const lines = texts(m.lines);
   if (!MOD_KINDS.includes(m.kind) || !lines.length) return undefined;
   return { ...only(m, ["qualifier", "name", "family", "change"], isText), ...only(m, ["tier"], isNumber), kind: m.kind, tags: texts(m.tags), lines };
 }
 /** The item, when what makes it one is there; `lost`: modifiers that can't be read. */
-function readItem(x: unknown): { item: ParsedItem; lost: number } | undefined {
+function readItem(x: unknown): { item: CopiedItem; lost: number } | undefined {
   const i = raw(x);
   if (!isText(i.itemClass) || !isText(i.rarity) || !isText(i.baseType)) return undefined;
   const mods = list(i.mods).map(readMod);
   const gem = raw(i.gem);
   const skillLevels = list(i.grantedSkillLevels).map(raw).filter((s) => isText(s.name) && isNumber(s.level));
   const item = {
-    ...only(i, ["language"], (v) => v === "en" || v === "fr" || v === "es"),
-    ...only(i, ["itemClassLabel", "baseLabel", "name", "qualityType"], isText),
+    ...only(i, ["name", "qualityType"], isText),
     ...only(i, ["itemLevel", "requiredLevel", "quality", "augmentSockets", "unidentifiedTier", "stackSize"], isNumber),
     ...only(i, ["sanctified", "mirrored"], isBoolean),
     ...only(i, ["grantedSkills", "allocations", "properties"], (v) => Array.isArray(v) && v.every(isText)),
@@ -141,8 +140,8 @@ function readItem(x: unknown): { item: ParsedItem; lost: number } | undefined {
     ...only(i, ["weapon", "defences"], isRaw),
     itemClass: i.itemClass, rarity: i.rarity, baseType: i.baseType,
     corrupted: i.corrupted === true, unidentified: i.unidentified === true, isAdvancedCopy: i.isAdvancedCopy === true,
-    runes: texts(i.runes), enchants: texts(i.enchants), mods: mods.filter((m): m is ParsedMod => !!m),
-  } as ParsedItem;
+    runes: texts(i.runes), enchants: texts(i.enchants), mods: mods.filter((m): m is ItemMod => !!m),
+  } as CopiedItem;
   return { item, lost: mods.filter((m) => !m).length };
 }
 

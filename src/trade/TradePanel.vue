@@ -15,10 +15,10 @@ import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { invoke } from "@tauri-apps/api/core";
 import { modData } from "../data/mod-data";
-import { classLabel } from "../item/french";
+import { classLabel } from "../item/stat-text";
 import { t } from "../i18n/i18n";
 import { LEAGUE_UNKNOWN } from "../market/league";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import {
   DEFAULT_TRADE_OPTIONS,
   presetPicks,
@@ -48,7 +48,7 @@ import type { SaleType } from "../options/settings";
 import { currencyName, errorText } from "./listing";
 
 const props = defineProps<{
-  item: ParsedItem;
+  item: CopiedItem;
   options?: Partial<TradeOptions>;
   league: string;
   /** Item check rules with points: each listing gets its gear score. */
@@ -426,7 +426,7 @@ watch(possible, (now) => {
 <template>
   <section class="trade">
     <header class="head item-head">
-      <h2>{{ searched.name ?? item.baseLabel ?? item.baseType }}</h2>
+      <h2>{{ searched.name ?? item.baseType }}</h2>
       <p v-if="market" class="market">
         <span>{{ t("Market price") }}</span> <b>≈ {{ inUnits(market) }}</b>
         <svg v-if="sparkline(market.days)" :class="tone(market.change)" viewBox="0 0 60 20" width="60" height="20" aria-hidden="true"><path :d="sparkline(market.days)" /></svg>

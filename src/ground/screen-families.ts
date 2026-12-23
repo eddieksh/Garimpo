@@ -3,19 +3,19 @@
  * (not currency or an omen), or else of the base named on screen (the Well of Souls shows the
  * item's tooltip), or else of every kind of item.
  */
-import { parseItem, type ParsedItem } from "../item/parser";
+import { readItem, type CopiedItem } from "../item/item";
 import { desecratedMods, possibleMods, type ModData, type ModFamily } from "../item/possible-mods";
 import type { ScreenLine } from "./screen-read";
 
 const shape = (s: string) => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z]+/g, " ").trim();
 
 /** A Rare of this base, for its modifier pool only. */
-function stubItem(baseName: string): ParsedItem | null {
-  return parseItem(["Item Class: Unknown", "Rarity: Rare", "Screen Read", baseName, "--------", "Item Level: 100"].join("\n"));
+function stubItem(baseName: string): CopiedItem | null {
+  return readItem(["Item Class: Unknown", "Rarity: Rare", "Screen Read", baseName, "--------", "Item Level: 100"].join("\n"));
 }
 
 /** Regular and desecrated families an item can get (item level not applied: see ScreenReadView). */
-function familiesOf(item: ParsedItem, data: ModData): ModFamily[] {
+function familiesOf(item: CopiedItem, data: ModData): ModFamily[] {
   const anyLevel = { ...item, itemLevel: 100 };
   const pool = desecratedMods(anyLevel, data) ?? possibleMods(anyLevel, data);
   return pool ? [...pool.prefixes, ...pool.suffixes] : [];
@@ -44,7 +44,7 @@ function allFamilies(data: ModData): ModFamily[] {
  * Whether an item has a modifier pool a screen read can use. Currency, omens, gems… have none:
  * checking one (an omen before the Well of Souls) must not become the screen read's item.
  */
-export function hasModPool(item: ParsedItem, data: ModData): boolean {
+export function hasModPool(item: CopiedItem, data: ModData): boolean {
   return familiesOf(item, data).length > 0;
 }
 
@@ -52,12 +52,12 @@ export function hasModPool(item: ParsedItem, data: ModData): boolean {
  * The item a screen read is about: the one shown if it can get modifiers, else the last one
  * checked that could; null when neither could (the base named on screen is used instead).
  */
-export function screenItem(shown: ParsedItem | null, last: ParsedItem | null, data: ModData): ParsedItem | null {
+export function screenItem(shown: CopiedItem | null, last: CopiedItem | null, data: ModData): CopiedItem | null {
   if (shown && hasModPool(shown, data)) return shown;
   return last && hasModPool(last, data) ? last : null;
 }
 
-export function screenFamilies(item: ParsedItem | null, lines: ScreenLine[], data: ModData): ModFamily[] {
+export function screenFamilies(item: CopiedItem | null, lines: ScreenLine[], data: ModData): ModFamily[] {
   // An item without a modifier pool (currency, omen…) falls back to the base on screen.
   const own = item ? familiesOf(item, data) : [];
   if (own.length) return own;

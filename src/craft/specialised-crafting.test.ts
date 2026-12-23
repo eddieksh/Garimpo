@@ -1,8 +1,8 @@
 import {it,expect} from "vitest";
-import {parseItem} from "../item/parser";
+import {readItem} from "../item/item";
 import gloves from "../item/fixtures/rare-gloves.txt?raw";
 import {specialisedPreview} from "./specialised-crafting";
-const item=parseItem(gloves)!;
+const item=readItem(gloves)!;
 it("models Flux resistance-type branches without assuming Chaos keeps the same numeric roll",()=>{
  const preview=specialisedPreview(item,"Gloves","Void Flux")!;
  expect(preview.effect).toContain("Fire Resistance → equivalent Chaos Resistance");

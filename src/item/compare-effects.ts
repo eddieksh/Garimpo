@@ -1,6 +1,6 @@
-import type { ParsedItem } from "./parser";
+import type { CopiedItem } from "./item";
 import type { ModData } from "./possible-mods";
-import { ELEMENTS, elementalDps, type Element } from "./weapon";
+import { ELEMENTS, elementalDps, type Element } from "./damage";
 import { RESISTANCES, addedElemental, lineResistances, tradeRows, type Resistance } from "../trade/trade";
 
 const number = String.raw`[+-]?\d+(?:\.\d+)?(?:\([+-]?\d+(?:\.\d+)?-[+-]?\d+(?:\.\d+)?\))?`;
@@ -43,19 +43,19 @@ const RESISTANCE_NAMES: Record<Resistance, string> = {
 const DPS_NAMES: Record<Element, string> = { fire: "Fire DPS", cold: "Cold DPS", lightning: "Lightning DPS" };
 
 /** Each resistance of the item, all its lines added up (modifiers, runes, enchantments). */
-function resistancesOf(item: ParsedItem, data: ModData): Map<Resistance, number> {
+function resistancesOf(item: CopiedItem): Map<Resistance, number> {
   const sums = new Map<Resistance, number>();
   for (const line of [...item.mods.flatMap((m) => m.lines), ...item.runes, ...item.enchants])
-    for (const { resistance, value } of lineResistances(line, data)) sums.set(resistance, (sums.get(resistance) ?? 0) + value);
+    for (const { resistance, value } of lineResistances(line)) sums.set(resistance, (sums.get(resistance) ?? 0) + value);
   return sums;
 }
 
 /** Weapon (elemental DPS by element too), defence and total values of both items (the price check's rows), then their resistances:
  * the elemental total with each element under it, and chaos on its own (it isn't in that total). */
-export function compareTotals(here: ParsedItem, mine: ParsedItem, data: ModData): CompareRow[] {
+export function compareTotals(here: CopiedItem, mine: CopiedItem, data: ModData): CompareRow[] {
   const round = (n: number) => Math.round(n * 10) / 10;
   const row = (id: string, label: string, a: number, b: number): CompareRow => ({ id, label, here: round(a), mine: round(b), diff: round(a - b) });
-  const pick = (item: ParsedItem) =>
+  const pick = (item: CopiedItem) =>
     tradeRows(item, data).rows.filter((r) => /^(?:weapon|defence|total)$/.test(r.group) && !/_resistance$/.test(r.target.id));
   const [a, b] = [pick(here), pick(mine)];
   const rows = [...new Set([...a, ...b].map((r) => r.target.id))].map((id) => {
@@ -64,14 +64,14 @@ export function compareTotals(here: ParsedItem, mine: ParsedItem, data: ModData)
   });
 
   // The elemental DPS by element, when the copied text tells them apart on both weapons.
-  const [left, right] = [here, mine].map((item) => elementalDps(item, addedElemental(item, data)));
+  const [left, right] = [here, mine].map((item) => elementalDps(item, addedElemental(item)));
   const edps = rows.findIndex((r) => r.id === "edps");
   if (edps >= 0 && left && right) {
     const parts = ELEMENTS.filter((e) => left[e] || right[e]).map((e) => ({ ...row(`edps-${e}`, DPS_NAMES[e], left[e] ?? 0, right[e] ?? 0), part: true }));
     rows.splice(edps + 1, 0, ...parts);
   }
 
-  const [ours, theirs] = [resistancesOf(here, data), resistancesOf(mine, data)];
+  const [ours, theirs] = [resistancesOf(here), resistancesOf(mine)];
   const shown = RESISTANCES.filter((r) => ours.has(r) || theirs.has(r));
   const elements = shown.filter((r) => r !== "chaos");
   const sum = (of: Map<Resistance, number>) => elements.reduce((n, r) => n + (of.get(r) ?? 0), 0);
@@ -83,12 +83,12 @@ export function compareTotals(here: ParsedItem, mine: ParsedItem, data: ModData)
   return rows;
 }
 
-export function compareEffects(here: ParsedItem, mine: ParsedItem, data: ModData) {
-  const effects = (item: ParsedItem) => {
+export function compareEffects(here: CopiedItem, mine: CopiedItem, data: ModData) {
+  const effects = (item: CopiedItem) => {
     // Source identities survive trade-row merging; labels cannot identify hybrid/duplicate contributions.
     const covered = new Set(tradeRows(item, data).rows.filter(r => r.partOf?.length).flatMap(r => r.sourceKeys ?? [r.key]));
     // Every resistance is in the table (compareTotals), wherever it comes from.
-    const isResistance = (line: string) => lineResistances(line, data).length > 0;
+    const isResistance = (line: string) => lineResistances(line).length > 0;
     return [
       ...item.mods.flatMap((m, i) => {
         const lines = m.lines.filter((line, j) => !covered.has(`m${i}l${j}`) && !isResistance(line));

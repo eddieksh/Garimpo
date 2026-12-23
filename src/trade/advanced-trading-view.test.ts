@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 
 const { default: AdvancedTrading } = await import("./AdvancedTrading.vue");
-const { readItem } = await import("../data/mod-data");
+const { readItem } = await import("../item/item");
 const { startFromItem } = await import("./advanced-trade");
 const { modData } = await import("../data/mod-data");
 function open(copied?: string, more: object = {}) {

@@ -266,7 +266,7 @@ const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
 const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
 
 async function loadTradeStatic() {
-  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
+  const res = await fetch(TRADE_STATIC, { headers: { "User-Agent": "Garimpo data build" } });
   if (!res.ok) throw new Error(`trade static data: HTTP ${res.status}`);
   return (await res.json()).result;
 }
@@ -302,7 +302,7 @@ const exchange = extractExchange(tradeStatic);
 const TRADE_ITEMS = "https://www.pathofexile.com/api/trade2/data/items";
 
 async function loadTradeBases() {
-  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
+  const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "Garimpo data build" } });
   if (!res.ok) throw new Error(`trade items: HTTP ${res.status}`);
   const bases = new Set();
   for (const group of (await res.json()).result) {
@@ -327,10 +327,6 @@ const omens = Object.fromEntries(
 );
 const icons = extractIcons(tradeStatic, (name) => ["Blacksmith's Whetstone", "Armourer's Scrap", "Arcanist's Etcher", "Glassblower's Bauble"].includes(name) || name in omens || essences.some((e) => e.name === name) || BONE_NAME.test(name) || REFORGE_NAME.test(name));
 
-// ---- French: base names, currency names and stat texts, from Exiled Exchange 2's data
-// (MIT licence, https://github.com/Kvan7/Exiled-Exchange-2), itself built from the game and the trade API.
-const EE2 = "https://raw.githubusercontent.com/Kvan7/Exiled-Exchange-2/master/renderer/public/data/fr/";
-
 /** Stat text with every number or range as "#", for matching across sources. */
 export function statKey(text) {
   return text
@@ -341,50 +337,6 @@ export function statKey(text) {
     .trim();
 }
 
-async function ndjson(name) {
-  const response = await fetch(EE2 + name);
-  if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-  return (await response.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l));
-}
-
-async function loadFrench() {
-  const [items, stats] = await Promise.all([ndjson("items.ndjson"), ndjson("stats.ndjson")]);
-  const wantedName = (n) => n in bases || n in omens || n in icons || essences.some((e) => e.name === n) || /\bOrb\b|Essence|Omen/.test(n);
-  const frBases = {};
-  const names = {};
-  for (const it of items) {
-    if (it.namespace !== "ITEM" || !it.refName || !it.name) continue;
-    if (it.refName in bases) frBases[it.name] = it.refName;
-    if (wantedName(it.refName)) names[it.refName] = it.name;
-  }
-  // Stat texts used by the mods above (each line of a hybrid mod on its own).
-  const used = new Set();
-  const addText = (t) => t.split("\n").forEach((l) => used.add(statKey(l)));
-  [...usedMods, ...usedDesecrated, ...usedCorruptions].forEach((m) => addText(m.text));
-  essences.forEach((e) => e.targets.forEach((t) => addText(t.text)));
-  const toEnglish = {};
-  const toFrench = {};
-  // Some entries group several stats sharing a text ("resolve"): flatten them.
-  for (const st of stats.flatMap((x) => x.stats ?? [x])) {
-    if (!st.ref) continue;
-    const en = statKey(st.ref);
-    if (!used.has(en) && !used.has(en.replace(/\bincreased\b/, "reduced").replace(/\bmore\b/, "less"))) continue;
-    // RePoE writes "#% reduced X" where the trade data has "#% increased X" and a negated text.
-    const opposite = en.replace(/\bincreased\b/, "reduced").replace(/\bmore\b/, "less");
-    for (const m of st.matchers ?? []) {
-      if (!m.string) continue;
-      const target = m.negate && opposite !== en ? opposite : en;
-      if (m.negate && opposite === en) continue;
-      toEnglish[statKey(m.string)] = target;
-      if (!(target in toFrench)) toFrench[target] = m.string;
-    }
-  }
-  if (Object.keys(frBases).length < 500 || Object.keys(toFrench).length < 300)
-    throw new Error(`French data looks incomplete (${Object.keys(frBases).length} bases, ${Object.keys(toFrench).length} stats)`);
-  return { bases: frBases, names, toEnglish, toFrench };
-}
-const fr = await loadFrench();
-
 // --- Trade site stat ids -------------------------------------------------------------------
 // For "Search on the trade site": stat key (see statKey) -> the official trade API's stat ids.
 // A "(Local)" stat (a weapon's or armour's own damage/defence) has its own id. Ids are stored
@@ -393,7 +345,7 @@ const fr = await loadFrench();
 const TRADE_STATS = "https://www.pathofexile.com/api/trade2/data/stats";
 
 async function loadTradeStats() {
-  const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "Garimpo/0.4 (data build script)" } });
+  const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "Garimpo data build" } });
   if (!res.ok) throw new Error(`trade stats: HTTP ${res.status}`);
   const groups = (await res.json()).result;
   const trade = {};
@@ -435,7 +387,7 @@ const { trade, relics: tradeRelics } = await loadTradeStats();
 // If poe2db can't be read, the weights of the previous build are kept.
 
 const POE2DB = "https://poe2db.tw/us/";
-const POE2DB_HEADERS = { "User-Agent": "LazyPoe2 data build (once a day; github.com/andyanthoine/LazyPoe2)" };
+const POE2DB_HEADERS = { "User-Agent": "Garimpo data build (once a day)" };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** JSON arrays of mods embedded in a poe2db page ("normal", "desecrated"…), and its "opt" object. */
@@ -556,9 +508,6 @@ try {
   console.warn(`Mod weights not updated (${e.message}); ${weights ? "keeping the previous ones" : "none available"}.`);
 }
 
-const { loadSpanish } = await import("./build-spanish-data.mjs");
-const es = await loadSpanish({ bases });
-
 const data = {
   // Bump when the shape of this file changes: installed apps only take files of their own schema.
   schema: 2,
@@ -573,8 +522,6 @@ const data = {
   essences,
   omens,
   icons,
-  fr,
-  es,
   weights,
   trade,
   tradeRelics,

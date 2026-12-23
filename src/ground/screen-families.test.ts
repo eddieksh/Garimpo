@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import { matchScreen } from "./screen-read";
 import { hasModPool, screenFamilies, screenItem } from "./screen-families";
 import type { ModData } from "../item/possible-mods";
@@ -13,8 +13,8 @@ const lines = [
   { text: "+5 TO INTELLIGENCE", x: 418, y: 886, width: 210, height: 24 },
 ];
 /** Currency checked right before the Well of Souls (an omen to use there): no modifier pool. */
-const omen = parseItem(["Item Class: Omen", "Rarity: Currency", "Omen of Light", "--------", "Stack Size: 1/10"].join("\n"))!;
-const mask = parseItem(["Item Class: Helmets", "Rarity: Rare", "Grim Visage", "Faridun Mask", "--------", "Item Level: 75"].join("\n"))!;
+const omen = readItem(["Item Class: Omen", "Rarity: Currency", "Omen of Light", "--------", "Stack Size: 1/10"].join("\n"))!;
+const mask = readItem(["Item Class: Helmets", "Rarity: Rare", "Grim Visage", "Faridun Mask", "--------", "Item Level: 75"].join("\n"))!;
 
 describe("screenFamilies", () => {
   it("finds the Well of Souls' tiers from the base named on screen, no item checked", () => {

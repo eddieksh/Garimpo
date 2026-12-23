@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ParsedItem as Item } from "../item/parser";
+import type { CopiedItem as Item } from "../item/item";
 /** The saved craft shown, and the copied item it was opened over: found again after the price check. */
 const shown: { over: Item | null; item: Item | null } = { over: null, item: null };
 </script>
@@ -12,18 +12,18 @@ import AppIcon from "../ui/AppIcon.vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import SavedList from "../trade/SavedList.vue";
 import { modData } from "../data/mod-data";
-import { gameName, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { prices, valueLabel } from "../market/prices";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import { craftSessions, currentState, stepsCost } from "./craft-simulation";
 import { INSTILLING } from "./craft-catalogue";
 import { aboutCraft, itemLabel, mainMethod, openCraft, packCraft, type SavedEntry } from "../trade/saved-work";
 
-const props = defineProps<{ item: ParsedItem | null; units?: string[]; showChances?: boolean }>();
+const props = defineProps<{ item: CopiedItem | null; units?: string[]; showChances?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
 
-const loaded = shallowRef<ParsedItem | null>(shown.over === props.item ? shown.item : null);
-function show(item: ParsedItem | null) {
+const loaded = shallowRef<CopiedItem | null>(shown.over === props.item ? shown.item : null);
+function show(item: CopiedItem | null) {
   loaded.value = item;
   Object.assign(shown, { over: props.item, item });
 }
@@ -38,7 +38,7 @@ const about = computed(() => (session.value ? aboutCraft(session.value) : null))
 const suggested = computed(() => {
   if (!session.value) return "";
   const method = mainMethod(session.value);
-  return itemLabel(session.value.start.item) + (method ? `: ${method === INSTILLING ? t(method) : gameName(method)}` : "");
+  return itemLabel(session.value.start.item) + (method ? `: ${method === INSTILLING ? t(method) : method}` : "");
 });
 const pack = () => packCraft(craft.value!.session, craft.value!.draft());
 /** The steps, or the marks of the one being prepared: the item alone can be copied again. */
@@ -73,7 +73,7 @@ function cost(materials: { name: string; count: number }[]): string {
     <header class="item-head">
       <h2>{{ t("Advanced Crafting") }}</h2>
       <p v-if="simulated" class="meta">
-        <template v-if="simulated.name">{{ simulated.name }} · </template>{{ simulated.baseLabel ?? gameName(simulated.baseType) }} · {{ t(simulated.rarity) }}<template v-if="simulated.itemLevel"> · ilvl {{ simulated.itemLevel }}</template>
+        <template v-if="simulated.name">{{ simulated.name }} · </template>{{ simulated.baseType }} · {{ t(simulated.rarity) }}<template v-if="simulated.itemLevel"> · ilvl {{ simulated.itemLevel }}</template>
       </p>
     </header>
     <SavedList kind="craft" :suggested="suggested" :about="about" :pack="pack" :work="work" :open="open" :cost="cost" :unfolded="!current" :leave="loaded && item ? t('Back to the copied item') : undefined" @leave="show(null)" @layout="emit('layout')" />

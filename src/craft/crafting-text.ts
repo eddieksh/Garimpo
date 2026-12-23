@@ -1,4 +1,4 @@
-import { t, modText } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 
 /** Preview prose uses UI dictionaries; augment stats use the game's mod translations. */
 export function craftingText(english: string): string {
@@ -6,7 +6,7 @@ export function craftingText(english: string): string {
     const translated = t(line);
     if (translated !== line) return translated;
     const separator = line.indexOf(": ");
-    if (separator < 0) return modText(line);
-    return `${t(line.slice(0, separator))}: ${modText(line.slice(separator + 2))}`;
+    if (separator < 0) return line;
+    return `${t(line.slice(0, separator))}: ${line.slice(separator + 2)}`;
   }).join("\n");
 }

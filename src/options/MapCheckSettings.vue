@@ -5,10 +5,9 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { changesBetween, getSettings, saveSettings, type MapCheck, type Settings } from "./settings";
 import { modData } from "../data/mod-data";
-import { frenchModText } from "../item/french";
 import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../maps/map-check";
 import { remembered } from "./options-place";
-import { language, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);
 const search = remembered("maps.search", "");
@@ -30,13 +29,12 @@ function confirmed(action: "clear"): boolean {
 const check = computed(() => settings.value!.mapCheck);
 const profile = computed(() => activeProfile(check.value));
 const all = computed(() => mapModTexts(modData));
-const shown = (text: string) => (language.value === "fr" ? frenchModText(text, modData.fr) : text);
 
 /** The list, filtered: the search in any word, or only the marked ones. */
 const rows = computed(() => {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
   return all.value
-    .map((m) => ({ ...m, label: shown(m.text), mark: markOf(profile.value, m.key) }))
+    .map((m) => ({ ...m, label: m.text, mark: markOf(profile.value, m.key) }))
     .filter((m) => (!onlyMarked.value || m.mark) && words.every((w) => m.label.toLowerCase().includes(w) || m.key.includes(w)));
 });
 const groups = computed(() =>

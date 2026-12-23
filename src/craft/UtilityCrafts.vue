@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import { utilityData, utilityPreview, thaumaturgicFluxes } from "./utility-crafting";
 import { priceLabel, prices, valueLabel } from "../market/prices";
 import { materialsValue } from "./crafting-cost";
-import { t, gameName } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { craftingText } from "./crafting-text";
 import { SPECIALISED_CURRENCIES } from "./specialised-crafting";
-const props=defineProps<{item:ParsedItem;itemClass?:string;units?:string[];baseName?:string}>();
+const props=defineProps<{item:CopiedItem;itemClass?:string;units?:string[];baseName?:string}>();
 const chosen=ref("Artificer's Orb");
 const socketLimit=ref<number | "">("");
 const emptySockets=ref<number | "">("");
@@ -34,14 +34,14 @@ const cost=computed(()=>{
     <summary>{{ t("Quality, sockets and augments — simulated effects and limits") }}</summary>
     <p>{{ t("Definitions include legacy items; availability depends on your league. A missing price does not establish removal.") }}</p>
     <select v-model="chosen" :aria-label="t('Crafting material')">
-      <optgroup :label="t('Item skill levels and bases')"><option value="Perfect Flux">{{ gameName("Perfect Flux") }}</option><option value="Verisium Runeforging">{{ gameName("Verisium Runeforging") }}</option></optgroup>
-      <optgroup :label="t('Kalguuran gem levels')"><option v-for="name in thaumaturgicFluxes" :key="name" :value="name">{{ gameName(name) }}</option></optgroup>
-      <optgroup :label="t('Specialised and destructive previews')"><option v-for="name in SPECIALISED_CURRENCIES" :key="name" :value="name">{{ gameName(name) }}</option></optgroup>
-      <optgroup :label="t('Gem sockets and quality')"><option value="Lesser Jeweller's Orb">{{ gameName("Lesser Jeweller's Orb") }}</option><option value="Greater Jeweller's Orb">{{ gameName("Greater Jeweller's Orb") }}</option><option value="Perfect Jeweller's Orb">{{ gameName("Perfect Jeweller's Orb") }}</option><option value="Gemcutter's Prism">{{ gameName("Gemcutter's Prism") }}</option></optgroup>
-      <optgroup :label="t('Vaal quality infusers')"><option value="Vaal Armourer's Infuser">{{ gameName("Vaal Armourer's Infuser") }}</option><option value="Vaal Blacksmith's Infuser">{{ gameName("Vaal Blacksmith's Infuser") }}</option><option value="Vaal Arcanist's Infuser">{{ gameName("Vaal Arcanist's Infuser") }}</option><option value="Vaal Catalysing Infuser">{{ gameName("Vaal Catalysing Infuser") }}</option></optgroup>
-      <optgroup :label="t('Sockets and tablets')"><option value="Artificer's Orb">{{ gameName("Artificer's Orb") }}</option><option value="Ancient Infuser">{{ gameName("Ancient Infuser") }}</option></optgroup>
-      <optgroup :label="t('Catalysts')"><option v-for="c in utilityData.catalysts" :key="c.name" :value="c.name">{{ gameName(c.name) }}</option></optgroup>
-      <optgroup :label="t('Augments')"><option v-for="a in utilityData.augments" :key="a.name" :value="a.name">{{ gameName(a.name) }}</option></optgroup>
+      <optgroup :label="t('Item skill levels and bases')"><option value="Perfect Flux">{{ "Perfect Flux" }}</option><option value="Verisium Runeforging">{{ "Verisium Runeforging" }}</option></optgroup>
+      <optgroup :label="t('Kalguuran gem levels')"><option v-for="name in thaumaturgicFluxes" :key="name" :value="name">{{ name }}</option></optgroup>
+      <optgroup :label="t('Specialised and destructive previews')"><option v-for="name in SPECIALISED_CURRENCIES" :key="name" :value="name">{{ name }}</option></optgroup>
+      <optgroup :label="t('Gem sockets and quality')"><option value="Lesser Jeweller's Orb">{{ "Lesser Jeweller's Orb" }}</option><option value="Greater Jeweller's Orb">{{ "Greater Jeweller's Orb" }}</option><option value="Perfect Jeweller's Orb">{{ "Perfect Jeweller's Orb" }}</option><option value="Gemcutter's Prism">{{ "Gemcutter's Prism" }}</option></optgroup>
+      <optgroup :label="t('Vaal quality infusers')"><option value="Vaal Armourer's Infuser">{{ "Vaal Armourer's Infuser" }}</option><option value="Vaal Blacksmith's Infuser">{{ "Vaal Blacksmith's Infuser" }}</option><option value="Vaal Arcanist's Infuser">{{ "Vaal Arcanist's Infuser" }}</option><option value="Vaal Catalysing Infuser">{{ "Vaal Catalysing Infuser" }}</option></optgroup>
+      <optgroup :label="t('Sockets and tablets')"><option value="Artificer's Orb">{{ "Artificer's Orb" }}</option><option value="Ancient Infuser">{{ "Ancient Infuser" }}</option></optgroup>
+      <optgroup :label="t('Catalysts')"><option v-for="c in utilityData.catalysts" :key="c.name" :value="c.name">{{ c.name }}</option></optgroup>
+      <optgroup :label="t('Augments')"><option v-for="a in utilityData.augments" :key="a.name" :value="a.name">{{ a.name }}</option></optgroup>
     </select>
     <details>
       <summary>{{ t("Simulation assumptions — never read from the game") }}</summary>
@@ -54,7 +54,7 @@ const cost=computed(()=>{
     <p>{{ preview.eligible === true ? t('Eligible') : preview.eligible === false ? t('Not eligible') : t('Conditional: required state is not in this copy') }}</p>
     <p style="white-space: pre-line">{{ craftingText(preview.effect) }}</p>
     <p>{{ t(preview.limit ?? '') }}</p>
-    <p v-if="preview.materials">{{ t('Recipe: {list}', { list: preview.materials.map(m=>`${m.count} ${gameName(m.name)}`).join(' + ') }) }}</p>
+    <p v-if="preview.materials">{{ t('Recipe: {list}', { list: preview.materials.map(m=>`${m.count} ${m.name}`).join(' + ') }) }}</p>
     <p v-if="units?.length">{{ t('Total per use: {cost}', { cost: cost || t('unavailable — price missing') }) }}</p>
     <p v-if="preview.replacesQuality">{{ t("The previous catalyst quality type is replaced; it is not stacked.") }}</p>
   </details>

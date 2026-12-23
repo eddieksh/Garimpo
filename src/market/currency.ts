@@ -1,5 +1,5 @@
 import { modData } from "../data/mod-data";
-import { canBeRare, isDesecrated, maxAffixes, type ParsedItem } from "../item/parser";
+import { canBeRare, isDesecrated, affixLimit, type CopiedItem } from "../item/item";
 import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from "../item/possible-mods";
 
 /** Currency icons from the official CDN (as listed by the public trade API's static data). */
@@ -387,7 +387,7 @@ export function filterByLevel(families: ModFamily[], minLevel: number): ModFamil
 
 /** What a currency can add to this item. */
 export function applyCurrency(
-  item: ParsedItem,
+  item: CopiedItem,
   possible: PossibleMods,
   id: CurrencyId,
   grade: Grade,
@@ -407,7 +407,7 @@ export function applyCurrency(
   const fractured = affixes.filter((m) => m.qualifier?.includes("Fractured"));
   const chance = (n: number) => `${Math.round(1000 / n) / 10}%`;
   /** Affixes (indexes in item.mods) that can be removed: fractured ones never are. */
-  const removableAffixes = (keep: (m: ParsedItem["mods"][number]) => boolean = () => true) =>
+  const removableAffixes = (keep: (m: CopiedItem["mods"][number]) => boolean = () => true) =>
     item.mods.flatMap((m, i) =>
       (m.kind === "prefix" || m.kind === "suffix") && !m.qualifier?.includes("Fractured") && keep(m) ? [i] : [],
     );
@@ -446,7 +446,7 @@ export function applyCurrency(
     info,
     ...extra,
   });
-  const rareMax = maxAffixes({ ...item, rarity: "Rare" });
+  const rareMax = affixLimit({ ...item, rarity: "Rare" });
   const NOT_RARE = "Flasks, charms and tablets can't be made Rare.";
   /** Pool the new modifiers come from. */
   let pool = possible;

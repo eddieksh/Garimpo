@@ -1,105 +1,84 @@
-// Map check: a waystone's or tablet's modifiers, each marked dangerous or wanted by the user's
-// profile (one per build), and the waystone's summary (pack size, rarity…).
+// Is this map safe for the build? Each build has a profile: three lists of stats, by their text
+// without numbers. A stat found in one of them is a warning, or a good sign, on every waystone.
 
+import type { CopiedItem, ModKind } from "../item/item";
+import { statKey } from "../item/stat-text";
 import type { MapCheck, MapProfile } from "../options/settings";
-import { statKey } from "../item/french";
-import type { ModKind, ParsedItem } from "../item/parser";
 
-/** Brick: can't run the map with this build. Danger: runnable, but careful. Wanted: worth it. */
-export type Mark = "brick" | "danger" | "wanted";
+/** brick: this build can't do it · danger: it can, with care · wanted: worth running. */
+export const MARKS = ["danger", "brick", "wanted"] as const;
+export type Mark = (typeof MARKS)[number];
 
 export interface MapLine {
-  /** As shown in game. */
   text: string;
-  /** English, numbers as "#": what a mark is saved as. */
+  /** What the profile's lists hold. */
   key: string;
   kind: ModKind;
   mark?: Mark;
 }
 
-/** Waystones and tablets (English item class, French ones resolved). */
-export function isMapItem(item: ParsedItem): boolean {
-  return /^(?:Waystones?|Tablets?)$/i.test(item.itemClass);
-}
+export const isMapItem = (item: CopiedItem) => /^(Waystone|Tablet)s?$/.test(item.itemClass);
 
-/** The profile in use (the first when the index is out of range). */
-export function activeProfile(check: MapCheck): MapProfile {
-  return check.profiles[check.active] ?? check.profiles[0] ?? { name: "Default", brick: [], danger: [], wanted: [] };
-}
+const EMPTY: MapProfile = { name: "Default", brick: [], danger: [], wanted: [] };
+export const activeProfile = (check: MapCheck): MapProfile => check.profiles[check.active] ?? check.profiles[0] ?? EMPTY;
 
-export function markOf(profile: MapProfile, key: string): Mark | undefined {
-  if (profile.brick?.includes(key)) return "brick";
-  if (profile.danger.includes(key)) return "danger";
-  if (profile.wanted.includes(key)) return "wanted";
-  return undefined;
-}
+const listOf = (profile: MapProfile, mark: Mark) => profile[mark] ?? [];
+export const markOf = (profile: MapProfile, key: string) => MARKS.find((mark) => listOf(profile, mark).includes(key));
+export const markCount = (profile: MapProfile) => MARKS.reduce((n, mark) => n + listOf(profile, mark).length, 0);
 
-/** Every modifier line of the item, with its mark (implicits included, as they change the map too). */
-export function mapLines(item: ParsedItem, profile: MapProfile, toEnglish: Record<string, string> = {}): MapLine[] {
-  const out: MapLine[] = [];
-  for (const mod of item.mods) {
-    for (const text of mod.lines) {
-      // A reminder line in brackets ("(Evasive monsters…)"), if the game adds one: not a modifier.
-      if (/^\(.*[a-z]{3}.*\)$/i.test(text.trim()) && !/^\(?[+-]?\d/.test(text.trim())) continue;
-      // Added by the game: "(implicit)"…, and " — Unscalable Value" on fixed values (Temporal Chains…).
-      const bare = text
-        .replace(/\s*[—–-]\s*(?:Unscalable Value|Valeur non modulable)$/i, "")
-        .replace(/ \((?:implicit|enchant|desecrated|fractured|rune)\)$/, "");
-      const key = toEnglish[statKey(bare)] ?? statKey(bare);
-      out.push({ text: bare, key, kind: mod.kind, mark: markOf(profile, key) });
-    }
-  }
-  for (const text of item.enchants) {
-    const key = toEnglish[statKey(text)] ?? statKey(text);
-    out.push({ text, key, kind: "other", mark: markOf(profile, key) });
-  }
-  return out;
-}
+/** The next one when a line is clicked; after the last, none. */
+export const nextMark = (mark?: Mark): Mark | undefined => MARKS[mark ? MARKS.indexOf(mark) + 1 : 0];
 
-/** Neutral → dangerous → brick → wanted → neutral. */
-export function nextMark(mark: Mark | undefined): Mark | undefined {
-  return mark === undefined ? "danger" : mark === "danger" ? "brick" : mark === "brick" ? "wanted" : undefined;
-}
-
-/** How many marks a profile has. */
-export function markCount(profile: MapProfile): number {
-  return (profile.brick?.length ?? 0) + profile.danger.length + profile.wanted.length;
-}
-
-/** The profile with `key` marked `mark` (or unmarked): a new object, the old one untouched. */
+/** A copy of the profile where this stat has this mark only, or none. */
 export function withMark(profile: MapProfile, key: string, mark: Mark | undefined): MapProfile {
-  return {
-    ...profile,
-    brick: mark === "brick" ? [...new Set([...(profile.brick ?? []), key])] : (profile.brick ?? []).filter((k) => k !== key),
-    danger: mark === "danger" ? [...new Set([...profile.danger, key])] : profile.danger.filter((k) => k !== key),
-    wanted: mark === "wanted" ? [...new Set([...profile.wanted, key])] : profile.wanted.filter((k) => k !== key),
-  };
+  const lists = MARKS.map((m) => [m, [...listOf(profile, m).filter((k) => k !== key), ...(m === mark ? [key] : [])]]);
+  return { ...profile, ...Object.fromEntries(lists) };
 }
 
-/** The settings with the active profile replaced. */
+/** A copy of the settings where this is the profile in use. */
 export function withProfile(check: MapCheck, profile: MapProfile): MapCheck {
-  const profiles = check.profiles.length ? [...check.profiles] : [profile];
-  profiles[Math.min(check.active, profiles.length - 1)] = profile;
-  return { ...check, profiles };
+  const used = Math.min(check.active, Math.max(0, check.profiles.length - 1));
+  return { ...check, profiles: check.profiles.length ? check.profiles.map((p, i) => (i === used ? profile : p)) : [profile] };
 }
 
-/** "Monster Pack Size: +17%": the waystone's summary lines, without "(augmented)". */
-export function mapSummary(item: ParsedItem): { label: string; value: string }[] {
-  return (item.properties ?? [])
-    .map((l) => /^([^:]+):\s*(.+?)(?:\s*\((?:augmented|augmenté)\))?$/.exec(l.trim()))
-    .filter((m): m is RegExpExecArray => !!m)
-    .map((m) => ({ label: m[1], value: m[2] }));
+/** What the game writes after a stat, that isn't part of it. */
+const AFTER = /\s*(?:[—–-] Unscalable Value|\((?:implicit|enchant|rune|desecrated|fractured)\))$/;
+/** "(Evasive monsters have more Evasion)": explains the line above. "(5-8)% …" is a stat. */
+const isReminder = (line: string) => /^\([^\d+-].*\)$/.test(line);
+
+export function mapLines(item: CopiedItem, profile: MapProfile): MapLine[] {
+  const written = [
+    ...item.mods.flatMap(({ kind, lines }) => lines.map((line) => ({ kind, line }))),
+    ...item.enchants.map((line) => ({ kind: "other" as const, line })),
+  ];
+  return written.filter(({ line }) => !isReminder(line.trim())).map(({ kind, line }) => {
+    const text = line.replace(AFTER, "");
+    const key = statKey(text);
+    return { text, key, kind, mark: markOf(profile, key) };
+  });
 }
 
-/** Every waystone and tablet modifier line, once each, for the options' list ("#" for numbers). */
-export function mapModTexts(data: { mods: { domain: string; text: string }[] }): { key: string; text: string; group: "waystone" | "tablet" }[] {
-  const out = new Map<string, { key: string; text: string; group: "waystone" | "tablet" }>();
-  for (const m of data.mods) {
-    if (m.domain !== "area" && m.domain !== "tablet") continue;
-    for (const line of m.text.split("\n")) {
-      const key = statKey(line);
-      if (!out.has(key)) out.set(key, { key, text: line.replace(/[+-]?\(?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?\)?/g, "#"), group: m.domain === "area" ? "waystone" : "tablet" });
+/** The waystone's own figures: pack size, rarity, revives… */
+export function mapSummary(item: CopiedItem): { label: string; value: string }[] {
+  return (item.properties ?? []).flatMap((line) => {
+    const colon = line.indexOf(": ");
+    return colon < 0 ? [] : [{ label: line.slice(0, colon), value: line.slice(colon + 2).replace(" (augmented)", "").trim() }];
+  });
+}
+
+export interface MapStat { key: string; text: string; group: "waystone" | "tablet" }
+
+/** Every stat a waystone or a tablet can have, to choose from in the options: waystones first, by name. */
+export function mapModTexts(data: { mods: { domain: string; text: string }[] }): MapStat[] {
+  const stats = new Map<string, MapStat>();
+  for (const [domain, group] of [["area", "waystone"], ["tablet", "tablet"]] as const) {
+    const own: MapStat[] = [];
+    for (const text of data.mods.filter((m) => m.domain === domain).flatMap((m) => m.text.split("\n"))) {
+      const key = statKey(text);
+      if (stats.has(key) || own.some((s) => s.key === key)) continue;
+      own.push({ key, group, text: text.replace(/[+-]?(?:\([\d.-]+\)|\d[\d.]*(?:-\d[\d.]*)?)/g, "#") });
     }
+    for (const stat of own.sort((a, b) => a.text.localeCompare(b.text))) stats.set(stat.key, stat);
   }
-  return [...out.values()].sort((a, b) => (a.group === b.group ? a.text.localeCompare(b.text) : a.group === "waystone" ? -1 : 1));
+  return [...stats.values()];
 }

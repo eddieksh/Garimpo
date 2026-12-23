@@ -6,7 +6,7 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { getSettings, saveSettings, type Settings } from "./settings";
 import { checkForUpdate, installUpdate, updateState } from "../shell/updates";
-import { ORIGINAL_URL, REPO_URL as REPO } from "../shell/links";
+import { CREDITS_URL, REPO_URL as REPO } from "../shell/links";
 import { t } from "../i18n/i18n";
 import { debugReport, debugState, openDebugReport, setRecording, watchDebugState } from "../shell/debug";
 
@@ -135,8 +135,8 @@ onUnmounted(() => {
     </div>
 
     <p class="line contact">
-      {{ t("Based on LazyPoe2, by Andy Anthoine and contributors (GPL-3.0).") }}
-      <button class="small" @click="openUrl(ORIGINAL_URL)">{{ t("Original project") }}</button>
+      {{ t("Free software under the GPL-3.0 licence. It includes code by Andy Anthoine and contributors.") }}
+      <button class="small" @click="openUrl(CREDITS_URL)">{{ t("Credits and licences") }}</button>
     </p>
 
     <div class="record" :class="{ on: debugState.recording }">

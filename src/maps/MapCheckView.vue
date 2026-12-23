@@ -1,113 +1,84 @@
 <script setup lang="ts">
-// Map check: a waystone's or tablet's modifiers, the ones the profile marks dangerous in red,
-// the wanted ones in green. Clicking a modifier changes its mark (saved in the profile).
-import { computed, nextTick, onMounted, watch } from "vue";
-import { modData } from "../data/mod-data";
+// The map check in the overlay: a verdict for this build, the map's figures, then its stats. A click
+// on a stat changes its mark, kept in the profile for every map to come.
+import { computed, nextTick, watch } from "vue";
 import { t } from "../i18n/i18n";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import type { MapCheck } from "../options/settings";
-import { activeProfile, mapLines, mapSummary, markCount, nextMark, withMark, withProfile, type MapLine } from "./map-check";
+import { activeProfile, mapLines, mapSummary, markCount, nextMark, withMark, withProfile, type MapLine, type Mark } from "./map-check";
 
-const props = defineProps<{ item: ParsedItem; check: MapCheck }>();
+const props = defineProps<{ item: CopiedItem; check: MapCheck }>();
 const emit = defineEmits<{ change: [check: MapCheck]; layout: [] }>();
 
+const SIGNS: Record<Mark, string> = { brick: "⛔", danger: "⚠", wanted: "★" };
+const HINTS: Record<Mark, string> = {
+  brick: "Brick for this profile: can't run it. Click: wanted.",
+  danger: "Dangerous for this profile. Click: brick.",
+  wanted: "Wanted for this profile. Click: no mark.",
+};
+
 const profile = computed(() => activeProfile(props.check));
-const lines = computed(() => mapLines(props.item, profile.value, modData.fr?.toEnglish));
-const bricks = computed(() => lines.value.filter((l) => l.mark === "brick").length);
-const dangers = computed(() => lines.value.filter((l) => l.mark === "danger").length);
-const wanted = computed(() => lines.value.filter((l) => l.mark === "wanted").length);
-const summary = computed(() => mapSummary(props.item));
-const noMarks = computed(() => !markCount(profile.value));
+const lines = computed(() => mapLines(props.item, profile.value));
+const marked = computed(() => markCount(profile.value) > 0);
 
-function cycle(line: MapLine) {
-  emit("change", withProfile(props.check, withMark(profile.value, line.key, nextMark(line.mark))));
-}
+const verdicts = computed(() => {
+  const n = (mark: Mark) => lines.value.filter((l) => l.mark === mark).length;
+  const said = (count: number, one: string, many: string) => t(count === 1 ? one : many, { n: count });
+  const [brick, danger, wanted] = [n("brick"), n("danger"), n("wanted")];
+  const out: { tone: string; text: string }[] = [];
+  if (brick) out.push({ tone: "brick", text: `⛔ ${t("Don't run this map")} · ${said(brick, "1 brick modifier", "{n} brick modifiers")}` });
+  if (danger) out.push({ tone: "danger", text: `⚠ ${said(danger, "1 dangerous modifier", "{n} dangerous modifiers")}` });
+  if (!brick && !danger && marked.value) out.push({ tone: "safe", text: `✓ ${t("No dangerous modifier")}` });
+  if (wanted) out.push({ tone: "wanted", text: `★ ${said(wanted, "1 wanted modifier", "{n} wanted modifiers")}` });
+  return out;
+});
 
-function pickProfile(index: number) {
-  emit("change", { ...props.check, active: index });
-}
+const press = (line: MapLine) => emit("change", withProfile(props.check, withMark(profile.value, line.key, nextMark(line.mark))));
+const pick = (event: Event) => emit("change", { ...props.check, active: Number((event.target as HTMLSelectElement).value) });
 
-const markTitle = (l: MapLine) =>
-  l.mark === "brick"
-    ? t("Brick for this profile: can't run it. Click: wanted.")
-    : l.mark === "danger"
-    ? t("Dangerous for this profile. Click: brick.")
-    : l.mark === "wanted"
-      ? t("Wanted for this profile. Click: no mark.")
-      : t("Click: dangerous.");
-
-watch([lines, () => props.check.active], () => nextTick(() => emit("layout")));
-onMounted(() => nextTick(() => emit("layout")));
+// The overlay window is as high as its content.
+watch([lines, verdicts], () => nextTick(() => emit("layout")), { immediate: true });
 </script>
 
 <template>
-  <section class="map-check">
+  <section class="map">
     <header>
       <h2>{{ item.name || item.baseType }}</h2>
-      <label v-if="check.profiles.length > 1" class="profile">
+      <label v-if="check.profiles.length > 1">
         {{ t("Profile") }}
-        <select :value="Math.min(check.active, check.profiles.length - 1)" @change="pickProfile(Number(($event.target as HTMLSelectElement).value))">
+        <select :value="Math.min(check.active, check.profiles.length - 1)" @change="pick">
           <option v-for="(p, i) in check.profiles" :key="i" :value="i">{{ p.name }}</option>
         </select>
       </label>
     </header>
-
-    <p v-if="bricks" class="banner brick">⛔ {{ t("Don't run this map") }} · {{ t(bricks === 1 ? "1 brick modifier" : "{n} brick modifiers", { n: bricks }) }}</p>
-    <p v-if="dangers" class="banner danger">⚠ {{ t(dangers === 1 ? "1 dangerous modifier" : "{n} dangerous modifiers", { n: dangers }) }}</p>
-    <p v-else-if="!noMarks && !bricks" class="banner safe">✓ {{ t("No dangerous modifier") }}</p>
-    <p v-if="wanted" class="banner wanted">★ {{ t(wanted === 1 ? "1 wanted modifier" : "{n} wanted modifiers", { n: wanted }) }}</p>
-
-    <dl v-if="summary.length" class="summary">
-      <template v-for="s in summary" :key="s.label">
-        <dt>{{ s.label }}</dt>
-        <dd>{{ s.value }}</dd>
-      </template>
-    </dl>
-
-    <ul v-if="lines.length" class="lines">
-      <li v-for="(l, i) in lines" :key="i">
-        <!-- A button: clicking it marks the line (the overlay's drag leaves buttons alone). -->
-        <button type="button" :class="[l.mark, l.kind]" :title="markTitle(l)" @click="cycle(l)">
-          <span class="icon">{{ l.mark === "brick" ? "⛔" : l.mark === "danger" ? "⚠" : l.mark === "wanted" ? "★" : "" }}</span>
-          <span class="text">{{ l.text }}</span>
-        </button>
-      </li>
-    </ul>
-    <p v-else class="none">{{ t("No modifier: copy it with the mod check shortcut (advanced copy) to see them.") }}</p>
+    <p v-for="v in verdicts" :key="v.tone" class="verdict" :class="v.tone">{{ v.text }}</p>
+    <p class="figures"><span v-for="s in mapSummary(item)" :key="s.label">{{ s.label }} <b>{{ s.value }}</b></span></p>
+    <button v-for="(line, i) in lines" :key="i" type="button" class="stat" :class="[line.mark, { implicit: line.kind === 'implicit' }]" :title="t(line.mark ? HINTS[line.mark] : 'Click: dangerous.')" @click="press(line)">
+      <span aria-hidden="true">{{ line.mark && SIGNS[line.mark] }}</span>{{ line.text }}
+    </button>
+    <small v-if="!lines.length">{{ t("No modifier: copy it with the mod check shortcut (advanced copy) to see them.") }}</small>
+    <small v-else-if="!marked">{{ t("Click a modifier to mark it dangerous for your build, again for brick (can't run it), again for wanted, again to clear it. Your marks are kept for every waystone.") }}</small>
     <p v-if="item.corrupted" class="corrupted">{{ t("Corrupted") }}</p>
-
-    <p v-if="noMarks && lines.length" class="hint">
-      {{ t("Click a modifier to mark it dangerous for your build, again for brick (can't run it), again for wanted, again to clear it. Your marks are kept for every waystone.") }}
-    </p>
   </section>
 </template>
 
 <style scoped>
-.map-check { display: flex; flex-direction: column; gap: 0.4rem; }
-header { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
-h2 { margin: 0; font-size: 1.15em; color: #ffcf70; }
-.profile { display: flex; gap: 0.35rem; align-items: center; color: #84989a; font-size: 0.85em; }
-.profile select { background: #152326; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 3px; font: inherit; }
-.banner { margin: 0; padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 600; }
-.banner.brick { background: rgba(170, 20, 30, 0.45); border: 1px solid #d03a44; color: #ffd0d0; }
-.banner.danger { background: rgba(200, 120, 40, 0.2); border: 1px solid #a8692c; color: #f5bd80; }
-.banner.safe { background: rgba(60, 140, 90, 0.18); border: 1px solid #3f7d58; color: #8fd6a8; }
-.banner.wanted { background: rgba(60, 140, 90, 0.12); border: 1px solid #335f45; color: #8fd6a8; font-weight: 500; }
-.summary { display: grid; grid-template-columns: auto 1fr; gap: 0.05rem 0.8rem; margin: 0; font-size: 0.9em; }
-.summary dt { color: #84989a; }
-.summary dd { margin: 0; color: #eaf0ea; }
-.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.lines button {
-  display: flex; gap: 0.4rem; align-items: baseline; width: 100%; padding: 0.15rem 0.35rem; border-radius: 3px;
-  cursor: pointer; color: var(--current-mods, #8888ff); border: 1px solid transparent; background: none;
-  font: inherit; text-align: left;
-}
-.lines button:hover { border-color: #2b3d42; background: #152326; }
-.lines button.implicit { color: #b8b0a0; }
-.lines button.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.28); font-weight: 600; }
-.lines button.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.14); }
-.lines button.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.12); }
-.icon { width: 1em; flex: none; text-align: center; }
-.none, .hint { margin: 0; color: #84989a; font-size: 0.85em; }
-.corrupted { margin: 0; color: #d2524a; }
+.map { display: grid; gap: 0.3rem; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+h2, p { margin: 0; }
+h2 { font-size: 1.1em; color: #f2b84b; }
+label, small { color: #9db0b0; font-size: 0.85em; }
+select { font: inherit; color: #eaf0ea; background: #17262a; border: 1px solid #2b3d42; }
+.verdict { padding: 0.3rem 0.6rem; border-left: 3px solid currentColor; background: #17262a; font-weight: 600; }
+.figures { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; color: #9db0b0; font-size: 0.88em; }
+.figures b { color: #eaf0ea; }
+.stat { display: grid; grid-template-columns: 1.4em 1fr; padding: 0.2rem 0.3rem; font: inherit; text-align: left; color: var(--current-mods, #9fb7ff); background: none; border: 0; border-left: 3px solid transparent; cursor: pointer; }
+.stat:hover { background: #1a2b2f; }
+.stat:focus-visible { outline: 1px solid #f2b84b; }
+.stat.implicit { color: #c3c9b8; }
+.stat.brick, .brick { color: #ff7b70; }
+.stat.danger, .danger { color: #f0a65a; }
+.stat.wanted, .wanted, .safe { color: #6fd08c; }
+.stat.brick, .stat.danger, .stat.wanted { border-left-color: currentColor; background: #17262a; }
+.corrupted { color: #e05a4f; }
 </style>

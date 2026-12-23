@@ -1,7 +1,7 @@
 // What the price check adds to the item's rows: the filters set under them, the uniques an
 // unidentified item can be, one line per seller, and a warning when the prices look set up.
 // The ideas come from Exiled Exchange 2's price check (docs/EE2-LICENSE.txt).
-import { maxAffixes, type ParsedItem } from "../item/parser";
+import { affixLimit, type CopiedItem } from "../item/item";
 import type { Listing } from "./trade-listing";
 import type { Unique, UniqueSnapshot } from "../market/unique-prices";
 
@@ -34,18 +34,18 @@ export interface PriceFilters {
 export const noFilters = (): PriceFilters => ({ listed: "" });
 
 /** Free prefixes and suffixes of an item that can still be crafted, else none. */
-export function freeAffixes(item: ParsedItem): { prefixes: number; suffixes: number } {
+export function freeAffixes(item: CopiedItem): { prefixes: number; suffixes: number } {
   const none = { prefixes: 0, suffixes: 0 };
   // Without the advanced copy, prefixes and suffixes can't be told apart.
   if (!item.isAdvancedCopy || item.unidentified || item.corrupted || item.mirrored || item.sanctified) return none;
   if (item.itemClass === "Waystones") return none;
-  const max = maxAffixes(item);
+  const max = affixLimit(item);
   const free = (kind: "prefix" | "suffix") => Math.max(0, max - item.mods.filter((m) => m.kind === kind).length);
   return { prefixes: free("prefix"), suffixes: free("suffix") };
 }
 
 /** The search with those filters, its own ones kept. */
-export function withFilters(source: object, f: PriceFilters, item: ParsedItem): object {
+export function withFilters(source: object, f: PriceFilters, item: CopiedItem): object {
   const search = JSON.parse(JSON.stringify(source)) as { query: { stats?: any[]; filters?: Record<string, any> } };
   const groups = (search.query.filters ??= {});
   const set = (group: string, id: string, value: unknown) => {
@@ -72,7 +72,7 @@ export function withFilters(source: object, f: PriceFilters, item: ParsedItem): 
 }
 
 /** The uniques an unidentified item of this base can be, dearest first. */
-export function possibleUniques(item: ParsedItem, base: string, snapshot: UniqueSnapshot | null, league: string): Unique[] {
+export function possibleUniques(item: CopiedItem, base: string, snapshot: UniqueSnapshot | null, league: string): Unique[] {
   if (item.rarity !== "Unique" || !item.unidentified || item.name || snapshot?.league !== league) return [];
   return snapshot.items.filter((u) => u.base === base).sort((a, b) => b.exalted - a.exalted);
 }

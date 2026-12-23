@@ -4,7 +4,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "./settings";
 import { prices, PRICE_UNITS, refreshPrices, type PriceUnit } from "../market/prices";
-import { gameName, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);
 const refreshing = ref(false);
@@ -57,7 +57,7 @@ onUnmounted(() => unlisten?.());
         <span class="name">{{ t("Shown in") }}</span>
         <label v-for="u in PRICE_UNITS" :key="u.id" class="check unit">
           <input type="checkbox" :checked="settings.prices.units.includes(u.id)" @change="toggleUnit(u.id)" />
-          {{ t(gameName(u.name)) }}
+          {{ t(u.name) }}
         </label>
       </div>
       <button class="refresh" :disabled="refreshing" @click="refreshNow">

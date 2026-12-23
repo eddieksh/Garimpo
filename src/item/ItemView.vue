@@ -2,13 +2,13 @@
 import GameTerms from "./GameTerms.vue";
 import UtilityCrafts from "../craft/UtilityCrafts.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
-import { modData, readItem } from "../data/mod-data";
+import { modData } from "../data/mod-data";
 import { compareEffects, compareTotals, groupEffects } from "./compare-effects";
-import { gameName, itemModText, language, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import type { ItemSection } from "../options/settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../craft/chances";
-import { affixSlots, canBeRare, isSimpleCopy, type ParsedItem } from "./parser";
-import { weaponDps } from "./weapon";
+import { readItem, affixRoom, canBeRare, lacksDetails, type CopiedItem } from "./item";
+import { weaponDps } from "./damage";
 import { TOOLTIP_HIGHLIGHT } from "../ui/tooltip";
 import { gearSlotsFor, inactiveSlot, slotTitle } from "./gear-slots";
 import { tiersTooltip as sharedTiersTooltip } from "./tiers-tooltip";
@@ -50,7 +50,7 @@ import { debugLog, debugState } from "../shell/debug";
 
 const props = withDefaults(
   defineProps<{
-    item: ParsedItem;
+    item: CopiedItem;
     columns?: number;
     currencyBar?: boolean;
     defaultCurrencies?: CurrencyId[];
@@ -151,7 +151,7 @@ watch(
 const slotLabel = (slot: string) => {
   const title = slotTitle(slot);
   if (title.params || /^Ring \d$/.test(slot)) return t(title.key, title.params);
-  return props.item.itemClassLabel ?? slot;
+  return slot;
 };
 /** The notice shows until a piece of gear is saved for this item type, and in the comparison. */
 const anySaved = computed(() => gearSlots.value.some((s) => props.myGear?.[s]));
@@ -239,9 +239,7 @@ function totalCost(p: { currency: { id: CurrencyId; name: string }; grade: Grade
   return parts.every((v) => v !== undefined && Number.isFinite(v) && v > 0) ? valueLabel(parts.reduce((a, b) => a! + b!, 0)!, props.priceUnits) : "";
 }
 
-const slots = computed(() => affixSlots(props.item));
-/** Possible mods in the item's own language (French game, French lines), whatever the interface. */
-const modText = (english: string) => itemModText(english, props.item.language);
+const slots = computed(() => affixRoom(props.item));
 /** Relics (Trial of the Sekhemas): no crafting, possible mods or gear comparison here. */
 const relic = computed(() => isRelic(props.item, data));
 const possible = computed(() => (relic.value ? undefined : possibleMods(props.item, data)));
@@ -343,7 +341,7 @@ const noneApplies = computed(
  * on their own, don't count.
  */
 const showPossibleMods = computed(() => !props.hidden.includes("possible") || (touched.value && selected.value.length > 0));
-const isFractured = (mod: ParsedItem["mods"][number]) => !!mod.qualifier?.includes("Fractured");
+const isFractured = (mod: CopiedItem["mods"][number]) => !!mod.qualifier?.includes("Fractured");
 function toggle(id: CurrencyId) {
   touched.value = true;
   if (selected.value.includes(id)) selected.value = selected.value.filter((c) => c !== id);
@@ -383,7 +381,7 @@ function byTitle(f: CombinedFamily, side: "prefixes" | "suffixes"): string {
   const lines = picked.value
     .filter((p) => !p.outcome.error && p.outcome[side] !== null)
     .map((p) => {
-      const name = t(gameName(p.currency.name)) + gradeSuffix(p.currency.id);
+      const name = t(p.currency.name) + gradeSuffix(p.currency.id);
       const tiers = f.tiersBy?.[p.currency.id];
       if (tiers?.length) return `  ${name}: ${tierSpan(tiers)}`;
       const why =
@@ -394,8 +392,8 @@ function byTitle(f: CombinedFamily, side: "prefixes" | "suffixes"): string {
     });
   return [t("Can be added by:"), ...lines].join("\n");
 }
-/** "Greater Essence of the Body" -> "Greater Body" (French: the full name). */
-const essenceLabel = (name: string) => (gameName(name) !== name ? gameName(name) : name.replace(/Essence of (the )?/, ""));
+/** "Greater Essence of the Body" -> "Greater Body". */
+const essenceLabel = (name: string) => (name !== name ? name : name.replace(/Essence of (the )?/, ""));
 watch([selected, grades, omens, () => props.currencyBar], () => emit("layout"), { flush: "post", deep: true });
 
 /** Modifiers the picked currencies may remove: index in item.mods -> each currency and its chance to remove it. */
@@ -404,7 +402,7 @@ const removable = computed(() => {
   for (const p of picked.value) {
     if (p.outcome.error) continue;
     for (const i of p.outcome.removable ?? [])
-      by.set(i, [...(by.get(i) ?? []), { name: t(gameName(p.currency.name)), chance: p.outcome.removeChance }]);
+      by.set(i, [...(by.get(i) ?? []), { name: t(p.currency.name), chance: p.outcome.removeChance }]);
   }
   return by;
 });
@@ -611,8 +609,6 @@ function destructiveTitle(group: (typeof groups.value)[number]): boolean {
 
 /** Base type name (for magic items, the name without its affixes). */
 const baseName = computed(() => possible.value?.baseName ?? findBaseName(props.item, data) ?? props.item.baseType);
-/** Base name in the interface language. */
-const baseLabel = (english: string) => gameName(english);
 
 const DEFENCES: Record<string, string> = {
   str: "Armour",
@@ -652,7 +648,7 @@ const baseTooltip = computed(() => {
     const stats = [formatBaseProps(p), p.physical && p.attacksPerSecond ? `${formatDps(((p.physical[0] + p.physical[1]) / 2) * p.attacksPerSecond)} ${t("DPS")}` : ""]
       .filter(Boolean)
       .join(", ");
-    const line = `Lv ${base.level}  ${baseLabel(name)}${stats ? `:  ${stats}` : ""}${mark}`;
+    const line = `Lv ${base.level}  ${name}${stats ? `:  ${stats}` : ""}${mark}`;
     return name === baseName.value ? TOOLTIP_HIGHLIGHT + line : line;
   });
   return [t("{n} bases of this type (base values, before quality and mods)", { n: list.length }), ...lines].join("\n");
@@ -692,13 +688,12 @@ onUnmounted(() => headObserver.disconnect());
     <header ref="head" class="item-head">
       <h2 v-if="item.name">{{ item.name }}</h2>
       <h2 class="base" :class="{ hint: baseTooltip }" :title="baseTooltip">
-        {{ item.baseLabel ?? (item.rarity === "Magic" ? item.baseType : baseLabel(baseName)) }}
+        {{ item.rarity === "Magic" ? item.baseType : baseName }}
       </h2>
     </header>
     <p class="meta">
-      <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
-      <span v-else-if="item.baseLabel && item.rarity === 'Magic'">{{ t("Base: {base} · ", { base: baseLabel(baseName) }) }}</span>
-      {{ item.language === "fr" || language === "fr" ? (item.itemClassLabel ?? item.itemClass) : item.itemClass
+      <span v-if="item.rarity === 'Magic' && baseName !== item.baseType">{{ t("Base: {base} · ", { base: baseName }) }}</span>
+      {{ item.itemClass
       }}<span v-if="defenceType"> ({{ defenceType }})</span> · {{ t(item.rarity) }}
       <span v-if="item.itemLevel"> · ilvl {{ item.itemLevel }}</span>
       <span v-if="item.corrupted" class="warn"> · {{ t("Corrupted") }}</span>
@@ -789,7 +784,7 @@ onUnmounted(() => headObserver.disconnect());
     <p v-if="item.unidentified && item.rarity !== 'Normal'" class="warn">
       {{ t("Unidentified: its modifiers stay hidden until you identify it, so the free slots below aren't real.") }}
     </p>
-    <p v-else-if="isSimpleCopy(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
+    <p v-else-if="lacksDetails(item)" class="warn">{{ t("Simple copy: affix types and tiers are missing.") }}</p>
     <p v-else-if="relic" class="info">{{ t("Crafting isn't shown for relics.") }}</p>
     <p v-else-if="!possible" class="warn">{{ t("Unknown base type: possible mods unavailable.") }}</p>
     <p v-else-if="noneApplies && showPossibleMods" class="info none-applies">
@@ -799,14 +794,14 @@ onUnmounted(() => headObserver.disconnect());
     <!-- Bar closed: just the ticked currencies the lists follow (open the bar to change them). -->
     <p v-if="!currencyBar && picked.length" class="picked-line">
       {{ t("Ticked currencies:") }}
-      <img v-for="p in picked" :key="p.currency.id" :src="iconOf(p.currency.id)" :alt="t(gameName(p.currency.name))" :title="t(gameName(p.currency.name))" />
+      <img v-for="p in picked" :key="p.currency.id" :src="iconOf(p.currency.id)" :alt="t(p.currency.name)" :title="t(p.currency.name)" />
     </p>
     <div v-for="p in currencyBar ? picked : []" :key="p.currency.id" class="currency-info">
       <div class="currency-head">
-        <img v-for="m in p.outcome.materials ?? []" :key="m.name" :src="m.icon" alt="" :title="gameName(m.name)" />
+        <img v-for="m in p.outcome.materials ?? []" :key="m.name" :src="m.icon" alt="" :title="m.name" />
         <img v-if="!p.outcome.materials" :src="iconOf(p.currency.id)" alt="" />
         <span class="currency-name"
-          ><strong>{{ p.outcome.materials ? p.outcome.materials.map((m) => gameName(m.name)).join(" / ") : t(gameName(p.currency.name)) }}</strong
+          ><strong>{{ p.outcome.materials ? p.outcome.materials.map((m) => m.name).join(" / ") : t(p.currency.name) }}</strong
           ><span v-if="priceOf(priceName(p))" class="price" :title="t('Price on poe.ninja ({league})', { league: prices.snapshot?.league ?? '' })">
             {{ priceOf(priceName(p)) }}</span
           ><br /><span class="effect">{{ t(p.currency.effect) }}</span></span
@@ -831,14 +826,14 @@ onUnmounted(() => headObserver.disconnect());
           :key="o.name"
           class="omen"
           :class="{ active: omens.includes(o.name) }"
-          :title="`${gameName(o.name)}\n${o.effect}`"
+          :title="`${o.name}\n${o.effect}`"
           @click="toggleOmen(o.name)"
         >
           <img :src="o.icon" :alt="o.name" />
         </button>
         <span v-if="activeOmens(p).length" class="effect active-omens"
           ><template v-for="(o, i) in activeOmens(p)" :key="o.name"
-            >{{ i ? ", " : "" }}{{ gameName(o.name).replace("Omen of ", "") }}<span v-if="priceOf(o.name)" class="price">
+            >{{ i ? ", " : "" }}{{ o.name.replace("Omen of ", "") }}<span v-if="priceOf(o.name)" class="price">
               {{ priceOf(o.name) }}</span
             ></template
           ></span
@@ -846,7 +841,7 @@ onUnmounted(() => headObserver.disconnect());
         <span v-if="activeOmens(p).length && props.priceUnits?.length && !p.outcome.essences" class="total-cost">{{ totalCost(p) ? t("Total: {price}", { price: totalCost(p) }) : t("Total unavailable: one or more prices are missing.") }}</span>
       </div>
       <p v-if="!p.outcome.error && p.outcome.bone" class="info bone">
-        <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: gameName(p.outcome.bone.name) }) }}
+        <img :src="p.outcome.bone.icon" alt="" /> {{ t("Use: {bone}", { bone: p.outcome.bone.name }) }}
       </p>
       <p v-if="p.outcome.error" class="warn">{{ t(p.outcome.error) }}</p>
       <p v-if="!p.outcome.error && p.outcome.removal" class="removal">{{ t(p.outcome.removal) }}</p>
@@ -910,7 +905,7 @@ onUnmounted(() => headObserver.disconnect());
         <li v-if="rules && editing === index" class="rule-edit">
           <select v-model="editScope" :title="scopeTitle">
             <option value="">{{ t("Every item") }}</option>
-            <option :value="item.itemClass">{{ t("Only {type}", { type: item.itemClassLabel ?? item.itemClass }) }}</option>
+            <option :value="item.itemClass">{{ t("Only {type}", { type: item.itemClass }) }}</option>
           </select>
           <TierMarks :ranges="editedRule" :tiers="tiers?.length ?? mod.tier ?? 1" @change="setRule" />
         </li>
@@ -953,7 +948,7 @@ onUnmounted(() => headObserver.disconnect());
             </span>
             <span v-else-if="adders > 1" class="by" :style="{ width: `${adders * 1.25}em` }"><img v-for="id in family.by" :key="id" :src="iconOf(id)" alt="" /></span>
             <span class="mod-lines" :class="{ abyssal: family.abyssal || onlyBones }"
-              ><span v-for="(line, i) in modText(family.tiers[0].text).split('\n')" :key="line"
+              ><span v-for="(line, i) in family.tiers[0].text.split('\n')" :key="line"
                 ><template v-if="family.abyssal && i === 0">◆ </template>{{ line }}</span
               ></span
             >
@@ -967,19 +962,19 @@ onUnmounted(() => headObserver.disconnect());
       <p class="possible-title corrupt">{{ t("One of these can be added ({n}):", { n: enchants.length }) }}</p>
       <ul class="possible">
         <li v-for="family in enchants" :key="family.type">
-          <span class="mod-lines corrupt"><span v-for="line in modText(family.tiers[0].text).split('\n')" :key="line">{{ line }}</span></span>
+          <span class="mod-lines corrupt"><span v-for="line in family.tiers[0].text.split('\n')" :key="line">{{ line }}</span></span>
         </li>
       </ul>
     </template>
     <template v-if="essences.length && !hidden.includes('essences')">
       <h3>{{ t("Guaranteed modifiers ({n})", { n: essences.length }) }}</h3>
       <ul class="possible">
-        <li v-for="e in essences" :key="e.name + e.text" :title="gameName(e.name)">
+        <li v-for="e in essences" :key="e.name + e.text" :title="e.name">
           <img class="essence-icon" :src="e.icon" alt="" />
           <span class="essence-name">{{ essenceLabel(e.name) }}</span>
           <span v-if="props.priceUnits?.length" class="price">{{ guaranteedCost(e) ? t("Total: {price}", { price: guaranteedCost(e) }) : t("Total unavailable: one or more prices are missing.") }}</span>
           <span class="tier">{{ t(e.kind ?? "special") }}</span>
-          <span class="mod-lines">{{ modText(e.text) }}</span>
+          <span class="mod-lines">{{ e.text }}</span>
         </li>
       </ul>
     </template>
@@ -1000,10 +995,10 @@ onUnmounted(() => headObserver.disconnect());
       :key="c.id"
       class="currency"
       :class="{ active: selected.includes(c.id), unusable: currencyErrors[c.id] }"
-      :title="`${t(gameName(c.name))}\n${t(c.effect)}${currencyErrors[c.id] ? `\n\n${t(currencyErrors[c.id]!)}` : ''}`"
+      :title="`${t(c.name)}\n${t(c.effect)}${currencyErrors[c.id] ? `\n\n${t(currencyErrors[c.id]!)}` : ''}`"
       @click="toggle(c.id)"
     >
-      <img :src="iconOf(c.id)" :alt="gameName(c.name)" />
+      <img :src="iconOf(c.id)" :alt="c.name" />
     </button>
     </div>
   </aside>

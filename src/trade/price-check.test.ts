@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import gloves from "../item/fixtures/rare-gloves.txt?raw";
 import official from "../item/fixtures/trade-filters-official.json";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, priceRange, priceNote, notedPrice, ownPriceSays, withFilters } from "./price-check";
 import { canPriceCheck } from "./gem-trade";
 import { modData } from "../data/mod-data";
@@ -9,7 +9,7 @@ import { tradeSearch } from "./trade";
 import type { Listing } from "./trade-listing";
 import type { UniqueSnapshot } from "../market/unique-prices";
 
-const full = parseItem(gloves)!;
+const full = readItem(gloves)!;
 const boots = { ...full, mods: full.mods.slice(0, 4) };
 const query = (item = full) => tradeSearch(item, modData).query as any;
 const listing = (account: string, amount: number, currency = "divine"): Listing => ({ id: `${account}${amount}`, amount, currency, seller: account, account, indexed: "" });
@@ -52,7 +52,7 @@ it("any state, and an item already mirrored", () => {
 });
 
 it("an unidentified unique: every unique of its base in this league, dearest first", () => {
-  const belt = parseItem("Item Class: Belts\nRarity: Unique\nHeavy Belt\n--------\nItem Level: 80\n--------\nUnidentified")!;
+  const belt = readItem("Item Class: Belts\nRarity: Unique\nHeavy Belt\n--------\nItem Level: 80\n--------\nUnidentified")!;
   const unique = (name: string, base: string, exalted: number) => ({ name, base, exalted, change: 0, days: [], listings: 9, page: "" });
   const snapshot: UniqueSnapshot = { league: "L", fetchedAt: 0, items: [unique("Ryslatha's Coil", "Heavy Belt", 5), unique("Headhunter", "Heavy Belt", 900), unique("Other", "Wide Belt", 1)] };
   expect(canPriceCheck(belt)).toBe(true);
@@ -85,7 +85,7 @@ it("the note to sell it: whole orbs, in Divine Orbs when that is the price", () 
 it("the item's own price, read from its note and compared", () => {
   const units = { exalted: 2, divine: 800 };
   expect(["~b/o 5 divine", "~price 3/2 divine", "~b/o 10 mirror", "for sale", undefined].map((n) => notedPrice(n, units))).toEqual([2000, 600, undefined, undefined, undefined]);
-  expect(parseItem(`${gloves}\n--------\nNote: ~b/o 5 divine`)!.note).toBe("~b/o 5 divine");
+  expect(readItem(`${gloves}\n--------\nNote: ~b/o 5 divine`)!.note).toBe("~b/o 5 divine");
   expect([50, 100, 200].map((v) => ownPriceSays(v, { low: 80, typical: 110 }))).toEqual(["cheaper than every offer", "in line with the offers", "above the typical price"]);
 });
 

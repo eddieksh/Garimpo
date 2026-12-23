@@ -4,7 +4,7 @@
 // Which queries the site accepts was checked against its API on 22 December 2026.
 
 import tradeData from "../data/trade-data.json";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 import {
   DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows, tradeUrl,
@@ -309,7 +309,7 @@ export function filterMatches(section: TradeFilterGroup, filter: TradeFilterDef,
   const wanted = words(text);
   const choices = filter.option && !filter.option.options.some((o) => o.text === "Yes") ? filter.option.options.map((o) => o.text) : [];
   const said = [section.title, filter.text, filter.tip, ...choices].filter((s): s is string => !!s);
-  // In English and as shown: a French player types the French name they see.
+  // In English and as shown: a Portuguese name is typed as it is seen.
   return hasAll([...said, ...said.map((s) => translate(s))].join(" ").toLowerCase(), wanted);
 }
 
@@ -362,7 +362,7 @@ export interface ItemStart {
 }
 
 /** The price check's search, its unticked modifiers added switched off, ready to be ticked. */
-export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: Picks, query: object): ItemStart {
+export function startFromPriceCheck(item: CopiedItem, found: TradeRows, picks: Picks, query: object): ItemStart {
   const search = searchFromQuery(query);
   const hints: ItemHints = {};
   const first = search.stats[0]!;
@@ -384,7 +384,7 @@ export function startFromPriceCheck(item: ParsedItem, found: TradeRows, picks: P
 }
 
 /** The search the price check opens with, for an item just copied. */
-export function startFromItem(item: ParsedItem, data: ModData, options: Partial<TradeOptions> = {}): ItemStart {
+export function startFromItem(item: CopiedItem, data: ModData, options: Partial<TradeOptions> = {}): ItemStart {
   const opts = { ...DEFAULT_TRADE_OPTIONS, ...options };
   opts.rarity ??= startRarity(item, opts.rarityFilter);
   const found = tradeRows(item, data);

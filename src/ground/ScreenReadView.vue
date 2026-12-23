@@ -4,11 +4,11 @@
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { modData } from "../data/mod-data";
 import { t } from "../i18n/i18n";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import { screenFamilies } from "./screen-families";
 import { matchScreen, type ScreenLine } from "./screen-read";
 
-const props = defineProps<{ lines: ScreenLine[]; error?: string | null; item: ParsedItem | null }>();
+const props = defineProps<{ lines: ScreenLine[]; error?: string | null; item: CopiedItem | null }>();
 const emit = defineEmits<{ back: []; layout: [] }>();
 
 /**

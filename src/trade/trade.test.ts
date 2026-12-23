@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions } from "./trade";
 
@@ -17,7 +17,7 @@ const data = modData as unknown as ModData;
 type Query = { query: Record<string, any> };
 
 describe("tradeRows", () => {
-  const gloves = parseItem(rareGloves)!;
+  const gloves = readItem(rareGloves)!;
   const found = tradeRows(gloves, data);
   const row = (key: string) => found.rows.find((r) => r.key === key)!;
   const byLabel = (label: string) => found.rows.find((r) => r.label.startsWith(label))!;
@@ -25,7 +25,7 @@ describe("tradeRows", () => {
   it("searches attack speed and accuracy on gloves as global stats, the defences as local", () => {
     const text = rareGloves
       .replace("+24(21-25)% to Fire Resistance", "+24(21-25)% to Fire Resistance\n8% increased Attack Speed\n+120 to Accuracy Rating");
-    const rows = tradeRows(parseItem(text)!, data).rows;
+    const rows = tradeRows(readItem(text)!, data).rows;
     const id = (label: string) => rows.find((r) => r.label.startsWith(label))?.target;
     expect(id("8% increased Attack Speed")).toEqual({ kind: "stat", id: "explicit.stat_681332047" });
     expect(id("+120 to Accuracy Rating")).toEqual({ kind: "stat", id: "explicit.stat_803737631" });
@@ -34,12 +34,12 @@ describe("tradeRows", () => {
 
   it("searches a rune's local stats with the local id, its other stats with the global one", () => {
     const gloveRunes = rareGloves.replace("+18% to Lightning Resistance (rune)", "+30 to Evasion Rating (rune)\n+50 to Accuracy Rating (rune)");
-    const gRows = tradeRows(parseItem(gloveRunes)!, data).rows;
+    const gRows = tradeRows(readItem(gloveRunes)!, data).rows;
     const g = (label: string) => gRows.find((r) => r.label.startsWith(label))?.target;
     expect(g("+30 to Evasion Rating")).toEqual({ kind: "stat", id: "rune.stat_53045048" });
     expect(g("+50 to Accuracy Rating")).toEqual({ kind: "stat", id: "rune.stat_803737631" });
     const bowRunes = rareCrossbow.replace(/Item Level: 77\r?\n--------/, "Item Level: 77\n--------\n+50 to Accuracy Rating (rune)\n--------");
-    const bRows = tradeRows(parseItem(bowRunes)!, data).rows;
+    const bRows = tradeRows(readItem(bowRunes)!, data).rows;
     expect(bRows.find((r) => r.label.startsWith("+50 to Accuracy Rating"))?.target).toEqual({ kind: "stat", id: "rune.stat_691932474" });
   });
 
@@ -50,26 +50,26 @@ describe("tradeRows", () => {
       "{ Prefix Modifier \"Reinforced\" (Tier: 3) — Defences, Armour }", "40% increased Armour",
       "{ Suffix Modifier \"of the Wall\" (Tier: 2) — Block }", "20% increased Block chance",
     ].join("\n");
-    const rows = tradeRows(parseItem(shield)!, data).rows;
+    const rows = tradeRows(readItem(shield)!, data).rows;
     const id = (label: string) => rows.find((r) => r.label.startsWith(label))?.target;
     expect(id("20% increased Block chance")).toEqual({ kind: "stat", id: "explicit.stat_2481353198" });
     expect(id("40% increased Armour")).toEqual({ kind: "stat", id: "explicit.stat_1062208444" });
   });
 
   it("searches items needing at most the item's level when asked", () => {
-    const bow = parseItem(rareCrossbow)!;
+    const bow = readItem(rareCrossbow)!;
     expect(bow.requiredLevel).toBe(75);
     const found = tradeRows(bow, data);
     const picks = presetPicks(found, "similar", OPTIONS);
     const filters = (q: object) => (q as Query).query.filters;
     expect(filters(tradeQuery(found, picks, OPTIONS, bow)).req_filters).toBeUndefined();
     expect(filters(tradeQuery(found, picks, { ...OPTIONS, maxRequiredLevel: 68 }, bow)).req_filters).toEqual({ filters: { lvl: { max: 68 } } });
-    expect(parseItem(rareGloves.replace("Requires: Level 61, 42 Dex, 42 Int", "Requirements:\nLevel: 61\nDex: 42"))!.requiredLevel).toBe(61);
+    expect(readItem(rareGloves.replace("Requires: Level 61, 42 Dex, 42 Int", "Requirements:\nLevel: 61\nDex: 42"))!.requiredLevel).toBe(61);
   });
 
   it("searches defences on a weapon as global stats", () => {
     const text = rareCrossbow.replace("Leeches 5.49(5-5.9)% of Physical Damage as Mana", "Leeches 5.49(5-5.9)% of Physical Damage as Mana\n+40 to Armour\n+20 to maximum Energy Shield");
-    const rows = tradeRows(parseItem(text)!, data).rows;
+    const rows = tradeRows(readItem(text)!, data).rows;
     const id = (label: string) => rows.find((r) => r.label.startsWith(label))?.target;
     expect(id("+40 to Armour")).toEqual({ kind: "stat", id: "explicit.stat_809229260" });
     expect(id("+20 to maximum Energy Shield")).toEqual({ kind: "stat", id: "explicit.stat_3489782002" });
@@ -94,7 +94,7 @@ describe("tradeRows", () => {
 
   it("counts a defence at 20% quality with quality as its own multiplier, as the trade site does", () => {
     // Seen on the trade site: 422 Evasion at 12% quality with 45% increased Evasion is indexed as 452.
-    const at12 = parseItem(rareGloves.replace(/\r/g, "").replace("Quality: +20% (augmented)", "Quality: +12% (augmented)"))!;
+    const at12 = readItem(rareGloves.replace(/\r/g, "").replace("Quality: +20% (augmented)", "Quality: +12% (augmented)"))!;
     const ev = tradeRows(at12, data).rows.find((r) => r.key === "d-ev")!;
     expect(ev.value).toBe(Math.round((402 * 120) / 112));
     expect(ev.note).toBe("Q20");
@@ -110,7 +110,7 @@ describe("tradeRows", () => {
 
   it("counts 2 Mana per Intelligence in the total Mana, like the trade site", () => {
     // Seen on the trade site: +31 Mana and +10 Intelligence make a total Mana of 51.
-    const boots = tradeRows(parseItem(rareBoots)!, data).rows;
+    const boots = tradeRows(readItem(rareBoots)!, data).rows;
     expect(boots.find((r) => r.key === "t-pseudo.pseudo_total_mana")!.value).toBe(77 + 2 * 29);
     expect(boots.find((r) => r.key === "t-pseudo.pseudo_total_life")!.value).toBe(108);
   });
@@ -121,7 +121,7 @@ describe("tradeRows", () => {
 });
 
 describe("unique with runes and a granted skill", () => {
-  const found = tradeRows(parseItem(uniqueBody)!, data);
+  const found = tradeRows(readItem(uniqueBody)!, data);
   const row = (start: string) => found.rows.find((r) => r.label.startsWith(start))!;
   const ticked = (o: Partial<TradeOptions>) => {
     const picks = presetPicks(found, "similar", { ...OPTIONS, ...o });
@@ -154,19 +154,19 @@ describe("unique with runes and a granted skill", () => {
 
 describe("a base RePoE doesn't know yet", () => {
   it("is found in the name with the trade site's bases (Prospero's Coin)", () => {
-    const found = tradeRows(parseItem(magicCoin)!, data);
+    const found = tradeRows(readItem(magicCoin)!, data);
     expect(found.base).toBe("Prospero's Coin");
   });
 });
 
 describe("unique belt (Zerphi's Genesis)", () => {
   it("knows the unique-only stats", () => {
-    expect(tradeRows(parseItem(uniqueBelt)!, data).unknown).toEqual([]);
+    expect(tradeRows(readItem(uniqueBelt)!, data).unknown).toEqual([]);
   });
 });
 
 describe("tradeQuery", () => {
-  const gloves = parseItem(rareGloves)!;
+  const gloves = readItem(rareGloves)!;
 
   it("searches any gloves, with the defences as equipment filters, Instant Buyout", () => {
     const q = (tradeSearch(gloves, data, OPTIONS).query as Query).query;
@@ -187,7 +187,7 @@ describe("tradeQuery", () => {
   });
 
   it("gives a weapon its DPS rows", () => {
-    const found = tradeRows(parseItem(rareCrossbow)!, data);
+    const found = tradeRows(readItem(rareCrossbow)!, data);
     expect(found.unknown).toEqual([]);
     expect(found.rows.some((r) => r.group === "weapon" && r.target.id === "pdps")).toBe(true);
   });
@@ -201,7 +201,7 @@ describe("tradeQuery", () => {
 describe("negative values", () => {
   it("keeps the minus of a negative roll and searches it as a minimum", () => {
     const text = rareGloves.replace("+24(21-25)% to Fire Resistance", "-13(-15--10)% to Fire Resistance");
-    const found = tradeRows(parseItem(text)!, data);
+    const found = tradeRows(readItem(text)!, data);
     const row = found.rows.find((r) => r.label.startsWith("-13"))!;
     expect(row.value).toBe(-13);
     expect(row.range).toEqual([-15, -10]);
@@ -212,7 +212,7 @@ describe("negative values", () => {
 });
 
 describe("rarity filter", () => {
-  const item = parseItem(uniqueBelt)!;
+  const item = readItem(uniqueBelt)!;
   const rare = { ...item, rarity: "Rare" as const, name: "" };
   const found = tradeRows(rare, modData as unknown as ModData);
   const rarityOf = (rarity?: TradeOptions["rarity"]) =>
@@ -232,7 +232,7 @@ describe("rarity filter", () => {
 });
 
 describe("minimum item level", () => {
-  const item = parseItem(`Item Class: Two Hand Swords
+  const item = readItem(`Item Class: Two Hand Swords
 Rarity: Normal
 Greatsword
 --------

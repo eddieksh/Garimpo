@@ -1,5 +1,6 @@
 <!-- Lucide icons: ISC / Feather MIT; see public/lucide-LICENSE.txt. -->
 <script setup lang="ts">
+import { readItem } from "../item/item";
 import AppIcon from "../ui/AppIcon.vue";
 import { OverlayLifetime } from "./overlay-lifetime";
 import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, watch } from "vue";
@@ -21,9 +22,9 @@ import { inList, matchNames, matchScreen, noteAnchor, unpricedRewards, type Scre
 import { hasModPool, screenFamilies, screenItem } from "../ground/screen-families";
 import MarketView from "../market/MarketView.vue";
 import { exchangeUrl, marketName } from "../market/market";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import { canPriceCheck } from "../trade/gem-trade";
-import { readItem } from "../data/mod-data";
+
 import { applyLanguage, t } from "../i18n/i18n";
 import { debugState, watchDebugState } from "../shell/debug";
 import type { ItemCopyEvent } from "../shell/events";
@@ -62,12 +63,12 @@ const lowest = createMarketPrices({
   fetch: (searchId, ids) => invoke("trade_fetch", { searchId, ids }),
 });
 
-const item = ref<ParsedItem | null>(null);
+const item = ref<CopiedItem | null>(null);
 /**
  * The last item copied that can get modifiers (kept when a later copy fails, or is currency
  * such as an omen): the screen read gives its tiers.
  */
-const lastItem = ref<ParsedItem | null>(null);
+const lastItem = ref<CopiedItem | null>(null);
 /** The item a screen read gives the tiers of: the one shown if it can get modifiers, else the last. */
 const tierItem = computed(() => screenItem(item.value, lastItem.value, modData));
 /** The copied text of the item shown (saved as "my gear" on request). */

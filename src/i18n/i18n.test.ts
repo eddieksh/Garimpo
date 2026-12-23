@@ -1,68 +1,136 @@
-import { describe, expect, it, vi } from "vitest";
-import { applyLanguage, itemModText, language, modText, t, gameName } from "./i18n";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import ts from "typescript";
+import { CRAFT_FAMILIES } from "../craft/craft-catalogue";
+import { utilityData } from "../craft/utility-crafting";
+import modData from "../data/mod-data.json";
+import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
+import { readItem } from "../item/item";
+import { desecratedMods, possibleMods, type ModData } from "../item/possible-mods";
+import { applyCurrency, CURRENCIES, omensFor, type Grade } from "../market/currency";
+import { TRADE_DATA } from "../trade/advanced-trade";
+import { applyLanguage, language, t } from "./i18n";
+import { PT } from "./pt";
+import ptSource from "./pt.ts?raw";
 
-describe("French interface", () => {
-  it("translates fixed texts, templates and texts built in code", () => {
-    language.value = "fr";
-    expect(t("Prefixes")).toBe("Préfixes");
-    expect(t("{n} free", { n: 2 })).toBe("2 libre(s)");
-    expect(t("Needs a Rare item.")).toBe("Demande un objet rare.");
-    expect(t("No free affix: 3 prefixes and 3 suffixes at most.")).toBe("Aucun affixe libre : au plus 3 préfixes et 3 suffixes.");
-    expect(t("Removes a random prefix first: the removed one's family can come back too.")).toBe(
-      "Retire d'abord un préfixe aléatoire : la famille retirée peut revenir aussi.",
-    );
-    // Several sentences joined in code.
-    expect(t("The item is full: a random modifier is removed first. Omen: adds two modifiers.")).toBe(
-      "L'objet est plein : un modificateur aléatoire est d'abord retiré. Omen : ajoute deux modificateurs.",
-    );
-    expect(t("Something not in the dictionary.")).toBe("Something not in the dictionary.");
-    expect(gameName("Exalted Orb")).toBe("Orbe exalté");
-    expect(modText("+(80-89) to maximum Mana")).toBe("+(80-89) de Mana maximal");
+const SOURCES = import.meta.glob<string>(["../**/*.vue", "../**/*.ts", "!../**/*.test.ts", "!./pt.ts"], { query: "?raw", import: "default", eager: true });
+const RUST = import.meta.glob<string>("../../src-tauri/src/*.rs", { query: "?raw", import: "default", eager: true });
+const from = (folder: string) => Object.entries(SOURCES).filter(([file]) => file.startsWith(`../${folder}/`)).map(([, code]) => code);
+
+afterEach(() => { language.value = "en"; vi.unstubAllGlobals(); });
+
+/** English texts left as they are in Portuguese. */
+function untranslated(texts: Iterable<string>): string[] {
+  language.value = "pt";
+  const holes = (text: string) => text.match(/\{\w+\}/g)?.sort().join() ?? "";
+  return [...new Set(texts)].filter((text) => !(text in PT) && t(text) === text).filter((text) => /[a-z]{2}/i.test(text.replace(/\{\w+\}/g, "")) || holes(text));
+}
+
+/** Literal texts inside the first argument of these functions: say("…"), t(a ? "…" : "…"). */
+function saidBy(code: string, functions: string[]): string[] {
+  const script = code.includes("<template>") ? [...code.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]) : [code];
+  // A template's expressions, as code: {{ … }} and :title="…".
+  const bound = code.includes("<template>") ? [...code.matchAll(/\{\{([\s\S]*?)\}\}|\s(?::|v-|@)[\w.:-]+="([^"]*)"/g)].map((m) => `(${m[1] ?? m[2]});`) : [];
+  const found: string[] = [];
+  const texts = (node: ts.Node) => {
+    if (ts.isStringLiteralLike(node)) found.push(node.text);
+    else if (ts.isConditionalExpression(node)) { texts(node.whenTrue); texts(node.whenFalse); }
+    else if (ts.isBinaryExpression(node) || ts.isParenthesizedExpression(node)) ts.forEachChild(node, texts);
+  };
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && functions.includes(node.expression.text) && node.arguments[0]) texts(node.arguments[0]);
+    ts.forEachChild(node, visit);
+  };
+  for (const part of [...script, ...bound]) visit(ts.createSourceFile("part.ts", part!, ts.ScriptTarget.Latest, true));
+  return found;
+}
+/** Values of these properties, in any object: { label: "…" }. */
+function properties(code: string, names: string[]): string[] {
+  return Array.from(code.matchAll(new RegExp(`\\b(?:${names.join("|")}):\\s*"((?:\\\\.|[^"\\\\])+)"`, "g")), (m) => JSON.parse(`"${m[1]}"`) as string);
+}
+
+describe("choosing the language", () => {
+  const chosen = (setting: string | undefined, windows: string) => {
+    vi.stubGlobal("document", { documentElement: {} });
+    vi.stubGlobal("navigator", { language: windows });
+    applyLanguage(setting);
+    return language.value;
+  };
+  it("the options win, then Windows; anything unknown is English", () => {
+    expect(chosen("en", "pt-BR")).toBe("en");
+    expect(chosen("pt", "en-US")).toBe("pt");
+    expect([chosen("auto", "pt-BR"), chosen(undefined, "pt-PT"), chosen("auto", "de-DE")]).toEqual(["pt", "pt", "en"]);
   });
-
-  it("keeps English as is", () => {
-    language.value = "en";
-    expect(t("Prefixes")).toBe("Prefixes");
-    expect(t("{n} free", { n: 2 })).toBe("2 free");
-    expect(gameName("Exalted Orb")).toBe("Exalted Orb");
+  it("a language Garimpo no longer has falls back on Windows'", () => {
+    expect([chosen("fr", "pt-BR"), chosen("es", "en-US")]).toEqual(["pt", "en"]);
   });
 });
 
-describe("Spanish interface", () => {
-  it("translates the interface and game data into Spanish", () => {
-    language.value = "es";
-    expect(t("Prefixes")).toBe("Prefijos");
-    expect(t("{n} free", { n: 2 })).toBe("2 libre(s)");
-    expect(t("No free affix: 3 prefixes and 3 suffixes at most.")).toBe("No hay afijos libres: como máximo 3 prefijos y 3 sufijos.");
-    expect(t("Removes a random prefix first: the removed one's family can come back too.")).toContain("un prefijo aleatorio");
-    expect(t("Something not in the dictionary.")).toBe("Something not in the dictionary.");
-    expect(gameName("Exalted Orb")).toBe("Orbe exaltado");
-    expect(modText("+(80-89) to maximum Mana")).toContain("maná máximo");
-    expect(itemModText("+(25-27) to Intelligence", "fr")).not.toBe("+(25-27) to Intelligence");
+describe("Portuguese", () => {
+  it("fills values in, and recognises finished sentences", () => {
+    language.value = "pt";
+    expect(t("Deal hunter")).toBe("Caçador de ofertas");
+    expect(t("{n} on sale", { n: 238 })).toBe("238 à venda");
+    expect(t("the trade site answered 403 Forbidden")).toBe("o site de trocas respondeu 403 Forbidden");
+    expect(t("Nothing like this is known.")).toBe("Nothing like this is known.");
     language.value = "en";
+    expect(t("{n} on sale", { n: 238 })).toBe("238 on sale");
   });
-
-  it("is only used when chosen: a Spanish Windows stays in English", () => {
-    const dom = globalThis as { document?: unknown };
-    const before = dom.document;
-    dom.document = { documentElement: {} };
-    vi.stubGlobal("navigator", { language: "es-ES" });
-    const after = (setting: Parameters<typeof applyLanguage>[0]) => (applyLanguage(setting), language.value);
-    expect([after("auto"), after(undefined), after("es"), after("fr"), after("en")]).toEqual(["en", "en", "es", "fr", "en"]);
-    vi.stubGlobal("navigator", { language: "fr-FR" });
-    expect(after("auto")).toBe("fr");
-    vi.unstubAllGlobals();
-    dom.document = before;
-    language.value = "en";
+  it("has each text once, with the values of the English one", () => {
+    const keys = Array.from(ptSource.matchAll(/^\s+("(?:\\.|[^"\\])+"|'(?:\\.|[^'\\])+'|\w+):/gm), (m) => m[1]!);
+    expect(keys.filter((key, i) => keys.indexOf(key) !== i)).toEqual([]);
+    expect(keys).toHaveLength(Object.keys(PT).length);
+    const holes = (text: string) => [...new Set(text.match(/\{\w+\}/g))].sort().join();
+    expect(Object.entries(PT).filter(([en, pt]) => holes(en) !== holes(pt)).map(([en]) => en)).toEqual([]);
+  });
+  it("has every text of the interface", () => {
+    const texts = Object.values(SOURCES).flatMap((code) => saidBy(code, ["t", "say", "no"]));
+    expect(texts.length).toBeGreaterThan(700);
+    expect(untranslated(texts)).toEqual([]);
+  });
+  it("has the texts that reach the screen through data", () => {
+    // Keys and mouse buttons have one name in every language of Garimpo.
+    const keyNames = new Set(Array.from(SOURCES["../options/settings.ts"]!.matchAll(/\bcode: "\w+".*?label: "([^"]+)"/g), (m) => m[1]!));
+    const texts = [
+      ...CRAFT_FAMILIES.map((f) => f.name),
+      ...utilityData.catalysts.map((c) => c.effect),
+      ...["craft", "trade", "options", "shell"].flatMap(from).flatMap((code) => properties(code, ["label", "limit", "help"])).filter((text) => !keyNames.has(text)),
+      ...[...TRADE_DATA.statGroups, ...TRADE_DATA.items, ...TRADE_DATA.exchange].map((g) => g.label),
+      ...TRADE_DATA.filters.flatMap((g) => [g.title, ...g.filters.flatMap((f) => [f.text, f.tip, f.input?.placeholder, ...(f.option?.options.map((o) => o.text) ?? [])])]),
+    ].filter((text): text is string => !!text);
+    expect(untranslated(texts)).toEqual([]);
+  });
+  it("has the errors the backend can show", () => {
+    const shown = ["wealth", "played", "chat_command", "saved", "backup", "trade", "hunter"].map((name) => RUST[`../../src-tauri/src/${name}.rs`]!.split("#[cfg(test)]")[0]!);
+    const errors = shown.flatMap((code) => Array.from(code.matchAll(/(?:Err\(|ok_or\(|map_err\(\|_\| )"([A-Z](?:\\.|[^"\\])+\.)"/g), (m) => m[1]!));
+    expect(errors.length).toBeGreaterThan(10);
+    expect(untranslated(errors)).toEqual([]);
+  });
+  it("has whatever a currency can answer, on any item", () => {
+    const data = modData as unknown as ModData;
+    const rare = readItem(rareGloves)!;
+    const said = new Set<string>();
+    for (const item of [rare, { ...rare, rarity: "Magic", mods: rare.mods.slice(0, 1) }, { ...rare, rarity: "Normal", mods: [] }, { ...rare, corrupted: true }])
+      for (const currency of CURRENCIES) {
+        said.add(currency.effect);
+        for (const grade of (currency.grades?.map((g) => g.id) ?? ["normal"]) as Grade[])
+          for (const omens of [[], ...omensFor(currency.id).map((o) => [o.name])]) {
+            const { error, note, info } = applyCurrency(item, possibleMods(item, data)!, currency.id, grade, { omens, desecrated: desecratedMods(item, data), essences: data.essences, itemClass: "Gloves" });
+            for (const text of [error, note, info]) if (text) for (const part of text in PT ? [text] : text.split(/(?<=[.!?])\s+/)) said.add(part);
+          }
+      }
+    expect(untranslated(said)).toEqual([]);
   });
 });
 
-describe("possible mods of an item", () => {
-  it("follow a French item's language even with an English interface", () => {
-    language.value = "en";
-    const english = "+(25-27) to Intelligence";
-    expect(itemModText(english, "en")).toBe(english);
-    expect(itemModText(english, "fr")).not.toBe(english);
-    expect(itemModText(english, "fr")).toMatch(/Intelligence/);
-  });
+it("a template writes no English by itself", () => {
+  const free = /^(?:Garimpo|Reddit|English|Português|· ilvl|ilvl|·\s+div|OCR ON|POESESSID|Name#1234|XXXX-XXXX-XXXX-XXXX)$/;
+  const loose: string[] = [];
+  for (const [file, code] of Object.entries(SOURCES)) {
+    const template = /<template>([\s\S]*)<\/template>/.exec(code)?.[1]?.replace(/<!--[\s\S]*?-->|<option>[^<]*<\/option>|\{\{[\s\S]*?\}\}/g, "");
+    if (!template) continue;
+    const tag = /<\/?[a-zA-Z](?:[^"'>]|"[^"]*"|'[^']*')*>/g;
+    const attributes = Array.from(template.matchAll(/\s(?:title|placeholder|alt|label|aria-label)="([^"]*)"/g), (m) => m[1]!);
+    for (const text of [...template.split(tag), ...attributes].map((s) => s.trim())) if (/[A-Za-z]{3}/.test(text) && !free.test(text)) loose.push(`${file}: ${text}`);
+  }
+  expect(loose).toEqual([]);
 });

@@ -1,8 +1,7 @@
-import type { FrenchData } from "./french";
 // Works out which modifiers can still roll in an item's free affix slots,
 // using the crafting rules: base tags, item level and mod groups.
 
-import type { ParsedItem } from "./parser";
+import type { CopiedItem } from "./item";
 
 export type AffixKind = "prefix" | "suffix";
 
@@ -83,9 +82,6 @@ export interface ModData {
   omens: Record<string, string>;
   /** Item name -> icon path on the official CDN (after /gen/image/). */
   icons: Record<string, string>;
-  /** French texts (French game client and interface). */
-  fr?: FrenchData;
-  es?: FrenchData;
   /** Real spawn weights, from poe2db (RePoE only has 0/1). */
   weights?: ModWeights;
   /** Stat key -> official trade API stat ids, for "Search on the trade site" (see trade.ts). */
@@ -183,12 +179,12 @@ function modPool(baseName: string, data: ModData): ModDef[] {
 }
 
 /** A relic of the Trial of the Sekhemas: its own modifiers, trade stats and no gear slot or crafting. */
-export function isRelic(item: ParsedItem, data: ModData): boolean {
+export function isRelic(item: CopiedItem, data: ModData): boolean {
   return /^Relics?$/.test(item.itemClass) || data.bases[findBaseName(item, data) ?? ""]?.domain === "sanctum_relic";
 }
 
 /** Finds the base; magic item names wrap the base name with affix names. */
-export function findBaseName(item: ParsedItem, data: ModData): string | undefined {
+export function findBaseName(item: CopiedItem, data: ModData): string | undefined {
   if (data.bases[item.baseType]) return item.baseType;
   let best: string | undefined;
   for (const name of Object.keys(data.bases)) {
@@ -217,7 +213,7 @@ function familyTiers(sortedByLevelDesc: ModDef[], weight: WeightOf = noWeight): 
 }
 
 /** Every tier of the family of each of the item's affixes (same order as item.mods). */
-export function currentModTiers(item: ParsedItem, data: ModData): (ModTier[] | undefined)[] {
+export function currentModTiers(item: CopiedItem, data: ModData): (ModTier[] | undefined)[] {
   const baseName = findBaseName(item, data);
   const pool = baseName ? modPool(baseName, data) : [];
   return item.mods.map((mod) => {
@@ -243,7 +239,7 @@ export function baseTiers(baseName: string, data: ModData): { name: string; base
     .sort((a, b) => b.base.level - a.base.level);
 }
 
-export function possibleMods(item: ParsedItem, data: ModData): PossibleMods | undefined {
+export function possibleMods(item: CopiedItem, data: ModData): PossibleMods | undefined {
   const baseName = findBaseName(item, data);
   if (!baseName) return undefined;
   return familiesFrom(item, baseName, modPool(baseName, data), takenGroups(item, modPool(baseName, data)), data);
@@ -254,7 +250,7 @@ const desecratedCache = new Map<string, ModDef[]>();
  * Mods an abyssal bone can add to this item: the regular ones plus the desecrated-only ones
  * (Abyssal lords', "Lightless"), with the same rules (free groups, item level).
  */
-export function desecratedMods(item: ParsedItem, data: ModData): PossibleMods | undefined {
+export function desecratedMods(item: CopiedItem, data: ModData): PossibleMods | undefined {
   const baseName = findBaseName(item, data);
   const base = baseName ? data.bases[baseName] : undefined;
   if (!baseName || !base) return undefined;
@@ -268,7 +264,7 @@ export function desecratedMods(item: ParsedItem, data: ModData): PossibleMods | 
 
 const bloodforgedCache = new Map<string, ModDef[]>();
 /** Bloodforged mods a Bloodmark can turn into on this item (reforging). */
-export function bloodforgedMods(item: ParsedItem, data: ModData): PossibleMods | undefined {
+export function bloodforgedMods(item: CopiedItem, data: ModData): PossibleMods | undefined {
   const baseName = findBaseName(item, data);
   const base = baseName ? data.bases[baseName] : undefined;
   if (!baseName || !base) return undefined;
@@ -281,7 +277,7 @@ export function bloodforgedMods(item: ParsedItem, data: ModData): PossibleMods |
 }
 
 /** Groups already taken by the item's existing affixes. */
-function takenGroups(item: ParsedItem, pool: ModDef[]): Set<string> {
+function takenGroups(item: CopiedItem, pool: ModDef[]): Set<string> {
   const taken = new Set<string>();
   for (const mod of item.mods) {
     if (mod.kind !== "prefix" && mod.kind !== "suffix") continue;
@@ -293,7 +289,7 @@ function takenGroups(item: ParsedItem, pool: ModDef[]): Set<string> {
 }
 
 function familiesFrom(
-  item: ParsedItem,
+  item: CopiedItem,
   baseName: string,
   pool: ModDef[],
   takenGroups: Set<string>,

@@ -1,7 +1,7 @@
 // The price check's list and what it ticks, on the model of Exiled Exchange 2.
 import { describe, expect, it } from "vitest";
 import { modData } from "../data/mod-data";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import { presetPicks, tradeQuery, tradeRows, tradeSearch, uniqueMinimum, DEFAULT_TRADE_OPTIONS as OPTIONS, type TradeOptions } from "./trade";
 import { statLines } from "./price-stats";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
@@ -12,7 +12,7 @@ import uniqueBelt from "../item/fixtures/unique-belt.txt?raw";
 import uniqueHelmet from "../item/fixtures/unique-helmet.txt?raw";
 
 const list = (text: string, options: Partial<TradeOptions> = {}) => {
-  const item = parseItem(text)!;
+  const item = readItem(text)!;
   const found = tradeRows(item, modData);
   const lines = statLines(found, { ...OPTIONS, ...options });
   const labels = (keep: (l: (typeof lines)[number]) => boolean) => lines.filter(keep).map((l) => l.row.label);
@@ -124,7 +124,7 @@ it("a waystone is compared with those of its tier, without its modifiers", () =>
 });
 
 it("a Corrupted item is compared with those that are not too, any other with those only", () => {
-  const item = parseItem(rareGloves)!;
+  const item = readItem(rareGloves)!;
   const misc = (i: typeof item) => (tradeSearch(i, modData).query as any).query.filters.misc_filters;
   expect(misc(item)).toEqual({ filters: { corrupted: { option: "false" } } });
   expect(misc({ ...item, corrupted: true })).toBeUndefined();

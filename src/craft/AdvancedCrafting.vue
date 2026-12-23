@@ -5,10 +5,10 @@ import { computed, nextTick, ref, shallowRef, watch } from "vue";
 import AppIcon from "../ui/AppIcon.vue";
 import InstilPicker from "./InstilPicker.vue";
 import { modData } from "../data/mod-data";
-import { gameName, itemModText, language, t } from "../i18n/i18n";
+import { t } from "../i18n/i18n";
 import { craftingText } from "./crafting-text";
 import { priceLabel, prices, valueLabel } from "../market/prices";
-import { affixSlots, type ParsedItem } from "../item/parser";
+import { affixRoom, type CopiedItem } from "../item/item";
 import { familyChances, familyKey, formatChance } from "./chances";
 import { currencyById, iconByName } from "../market/currency";
 import {
@@ -16,12 +16,12 @@ import {
   type CraftFamilyId, type CraftMethod, type MethodStatus, type ModSide, type SimulatedMod,
 } from "./craft-catalogue";
 import { activeOmens, craftSessions, currentState, INSTIL_REPLACES, newSession, startCraft, stepsCost, type CraftLog, type CraftSession, type CraftStage } from "./craft-simulation";
-import { INSTILLING_EMOTIONS, localInstilled, type InstilPassive } from "./instilling";
+import { INSTILLING_EMOTIONS, type InstilPassive } from "./instilling";
 import type { ModFamily, ModTier } from "../item/possible-mods";
 import type { UtilityAssumptions } from "./utility-crafting";
 import type { CraftDraft } from "../trade/saved-work";
 
-const props = defineProps<{ item: ParsedItem; units?: string[]; showChances?: boolean; /** The item comes from a saved craft. */ saved?: boolean }>();
+const props = defineProps<{ item: CopiedItem; units?: string[]; showChances?: boolean; /** The item comes from a saved craft. */ saved?: boolean }>();
 const emit = defineEmits<{ layout: []; back: [] }>();
 
 const session = shallowRef<CraftSession>(craftSessions.get(props.item) ?? newSession(props.item));
@@ -55,7 +55,7 @@ const stateText = (state: MethodStatus["state"]) =>
 const ORDER = { yes: 0, maybe: 1, no: 2, info: 3 };
 
 /** A method's name: the game's, or Garimpo's own. */
-const methodName = (name: string) => (name === INSTILLING ? t(name) : gameName(name));
+const methodName = (name: string) => (name === INSTILLING ? t(name) : name);
 const found = computed(() => searchMethods(methods.value, query.value, methodName).filter((m) => !onlyUsable.value || usable(m)));
 const families = computed(() =>
   CRAFT_FAMILIES.map((f) => {
@@ -240,13 +240,8 @@ const useCost = computed(() => {
   const materials = [...own, ...activeOmens(m, ctx.value).map((name) => ({ name, count: 1 }))];
   return materials.length > 1 || own.some((x) => x.count > 1) ? costOf([{ materials }]) : undefined;
 });
-const itemLanguage = computed(() => (item.value.language && item.value.language !== "en" ? item.value.language : language.value));
-/** Lines of a simulated modifier are English: shown in the item's language, like the possible ones. */
-const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod || mod.change === "Upgraded" ? itemModText(line, item.value.language) : line);
-const modLine = (english: string) => localInstilled(english, itemLanguage.value) ?? english.split(" / ").map((part) => itemModText(part, item.value.language)).join(" / ");
-/** Names of the game among a log's values: a text's own values are left as they are. */
-const logVars = (l: CraftLog) => Object.fromEntries(Object.entries(l.vars ?? {}).map(([k, v]) => [k, typeof v === "string" ? gameName(v) : v]));
-const logText = (l: CraftLog) => t(l.text, { ...logVars(l), ...(l.mod ? { mod: modLine(l.mod) } : {}) });
+const lineOf = (mod: SimulatedMod, line: string) => ("family" in mod || mod.change === "Upgraded" ? line : line);
+const logText = (l: CraftLog) => t(l.text, { ...l.vars, ...(l.mod ? { mod: l.mod } : {}) });
 /** Enchantments, granted skills and socketed effects, with what the steps did to them: a line the
  *  copied item doesn't have was added, at the end or in the place of an instilled passive. */
 const extras = computed(() => {
@@ -282,7 +277,7 @@ const removalText = computed(() => {
   if (!outcome?.removal || (stage.value?.type === "blocked" && outcome.removeChance !== undefined)) return "";
   return marking.value?.removal ? t(marking.value.removal.text, marking.value.removal.vars) : t(outcome.removal);
 });
-const slots = computed(() => affixSlots(item.value));
+const slots = computed(() => affixRoom(item.value));
 const modGroups = computed(() => {
   const mods = item.value.mods.map((mod: SimulatedMod, index) => ({ mod, index }));
   return [
@@ -296,10 +291,10 @@ const targets = computed(() => {
   const { itemClass, baseName } = ctx.value;
   return methodTargets(method.value)
     .map((x) => ({
-      lines: (x.classes.length ? itemModText(x.text, item.value.language) : craftingText(x.text)).split("\n"),
+      lines: (x.classes.length ? x.text : craftingText(x.text)).split("\n"),
       mine: !!itemClass && x.classes.includes(itemClass) && (!x.bases || x.bases.includes(baseName ?? "")),
       side: x.side,
-      where: x.bases?.map(gameName).join(", ") ?? x.classes.join(", "),
+      where: x.bases?.join(", ") ?? x.classes.join(", "),
     }))
     .sort((a, b) => Number(b.mine) - Number(a.mine));
 });
@@ -330,7 +325,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
         </p>
         <ul v-if="extras.length" class="mods">
           <li v-for="(x, i) in extras" :key="i" class="extra" :class="{ changed: x.change }">
-            <span class="lines"><span v-for="(line, j) in x.line.split('\n')" :key="j" class="line">{{ modLine(line) }}</span><span v-if="x.change" class="change">{{ t(x.change) }}</span></span>
+            <span class="lines"><span v-for="(line, j) in x.line.split('\n')" :key="j" class="line">{{ line }}</span><span v-if="x.change" class="change">{{ t(x.change) }}</span></span>
           </li>
         </ul>
         <div v-if="marking" class="ask" role="status">
@@ -378,7 +373,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
         <template v-if="session.steps.length">
           <p v-if="priced" class="total">
             {{ total.total ? t("Total: {price}", { price: total.total }) : t("Total unavailable: one or more prices are missing.") }}
-            <span v-if="total.total && total.missing.length" class="bad">{{ t("without {names}: no price known", { names: total.missing.map(gameName).join(", ") }) }}</span>
+            <span v-if="total.total && total.missing.length" class="bad">{{ t("without {names}: no price known", { names: total.missing.join(", ") }) }}</span>
           </p>
           <p class="buttons">
             <button type="button" class="undo" @click="undo">{{ t("Undo last step") }}</button>
@@ -407,7 +402,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <p v-if="status.outcome?.note">{{ t(status.outcome.note) }}</p>
             <p v-if="status.preview?.effect" class="pre">{{ craftingText(status.preview.effect) }}</p>
             <p v-if="status.preview?.limit" class="hint">{{ t(status.preview.limit) }}</p>
-            <p v-if="status.preview?.materials">{{ t("Recipe: {list}", { list: status.preview.materials.map((m) => `${m.count} ${gameName(m.name)}`).join(" + ") }) }}</p>
+            <p v-if="status.preview?.materials">{{ t("Recipe: {list}", { list: status.preview.materials.map((m) => `${m.count} ${m.name}`).join(" + ") }) }}</p>
           </template>
 
           <div v-if="assumed.length" class="assumptions">
@@ -422,18 +417,18 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <h4>{{ t("Omens that change it") }}</h4>
             <button v-for="o in availableOmens" :key="o.name" type="button" class="omen" :class="{ active: omenOn(o.name) }" :aria-pressed="omenOn(o.name)" @click="toggleOmen(o.name)">
               <img :src="o.icon" alt="" />
-              <span><strong>{{ gameName(o.name) }}</strong> <span v-if="priced" class="price">{{ priceOf(o.name) || t("no price") }}</span><br />{{ o.effect }}</span>
+              <span><strong>{{ o.name }}</strong> <span v-if="priced" class="price">{{ priceOf(o.name) || t("no price") }}</span><br />{{ o.effect }}</span>
             </button>
           </div>
           <p v-if="priced && useCost" class="total">
-            {{ useCost.missing.length ? t("Cost of one use: unknown, no price for {names}", { names: useCost.missing.map(gameName).join(", ") }) : t("Cost of one use: {price}", { price: useCost.total }) }}
+            {{ useCost.missing.length ? t("Cost of one use: unknown, no price for {names}", { names: useCost.missing.join(", ") }) : t("Cost of one use: {price}", { price: useCost.total }) }}
           </p>
 
           <!-- An omen: the methods it changes. -->
           <div v-if="targetsOfOmen.length">
             <h4>{{ t("Use it with") }}</h4>
             <button v-for="x in targetsOfOmen" :key="x.method.name" type="button" class="choice" @click="useOmen(x.method)">
-              <span class="mark" :class="x.state" :title="stateText(x.state)">{{ MARKS[x.state] }}</span> {{ gameName(x.method.name) }}
+              <span class="mark" :class="x.state" :title="stateText(x.state)">{{ MARKS[x.state] }}</span> {{ x.method.name }}
             </button>
           </div>
 
@@ -455,7 +450,7 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             </template>
             <template v-else-if="stage.type === 'text'">
               <h4>{{ t(stage.title) }}</h4>
-              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? localInstilled(o.text, itemLanguage) ?? itemModText(o.text, item.language) : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span></button>
+              <button v-for="(o, i) in stage.options" :key="i" type="button" class="choice" @click="answer(stage.next(i))">{{ o.mod ? o.text : t(o.text) }} <span v-if="o.side" class="kind">{{ sideText(o.side, true) }}</span></button>
             </template>
             <InstilPicker v-else-if="stage.type === 'instil'" :item="item" :told="state.notes.includes(INSTIL_REPLACES)" :priced="priced" :price-of="priceOf" :cost-of="costTogether" @pick="pickPassive" @layout="emit('layout')" />
             <template v-else-if="stage.type === 'mods'">
@@ -470,11 +465,11 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
                 <ul class="families">
                   <li v-for="r in g.rows" :key="r.family.type">
                     <span class="lines">
-                      <span v-for="(line, i) in itemModText(r.family.tiers[0].text, item.language).split('\n')" :key="i"><template v-if="r.family.abyssal && !i">◆ </template>{{ line }}</span>
+                      <span v-for="(line, i) in r.family.tiers[0].text.split('\n')" :key="i"><template v-if="r.family.abyssal && !i">◆ </template>{{ line }}</span>
                       <span v-if="r.chance" class="hint" :title="t('Chance when one modifier is added (experimental, from poe2db\'s weights).')">{{ r.chance }}</span>
                     </span>
                     <span class="tiers">
-                      <button v-for="tier in r.family.tiers" :key="tier.tier" type="button" class="tier" :title="`${itemModText(tier.text, item.language)}\n${t('Modifier level {level}', { level: tier.level })}`" @click="pickTier(r.family, tier)">T{{ tier.tier }}</button>
+                      <button v-for="tier in r.family.tiers" :key="tier.tier" type="button" class="tier" :title="`${tier.text}\n${t('Modifier level {level}', { level: tier.level })}`" @click="pickTier(r.family, tier)">T{{ tier.tier }}</button>
                     </span>
                   </li>
                 </ul>
@@ -496,8 +491,8 @@ watch([session, query, onlyUsable, opened, chosen, stage, omens, showRecipes], (
             <ul v-if="showRecipes" class="mods">
               <li v-for="(r, i) in recipes" :key="i">
                 <span class="lines">
-                  <span>{{ [r.inputUnique, gameName(r.input)].filter(Boolean).join(" ") }} → {{ r.outputUnique || gameName(r.output) }}</span>
-                  <span class="hint">{{ r.materials.map((m) => `${m.count} ${gameName(m.name)}`).join(" + ") }}</span>
+                  <span>{{ [r.inputUnique, r.input].filter(Boolean).join(" ") }} → {{ r.outputUnique || r.output }}</span>
+                  <span class="hint">{{ r.materials.map((m) => `${m.count} ${m.name}`).join(" + ") }}</span>
                 </span>
               </li>
             </ul>

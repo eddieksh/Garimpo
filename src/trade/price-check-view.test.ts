@@ -26,7 +26,7 @@ beforeEach(() => {
 });
 
 const { default: TradePanel } = await import("./TradePanel.vue");
-const { readItem } = await import("../data/mod-data");
+const { readItem } = await import("../item/item");
 const { uniques } = await import("../market/uniques");
 const { prices } = await import("../market/prices");
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));

@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import gloves from "../item/fixtures/rare-gloves.txt?raw";
 import { utilityData, utilityPreview, maximumQuality } from "./utility-crafting";
-const item=parseItem(gloves)!;
+const item=readItem(gloves)!;
 it("covers both catalyst families with current explicit target rules",()=>{
   expect(utilityData.catalysts).toHaveLength(26);
   expect(utilityData.catalysts.filter(c=>c.refined)).toHaveLength(13);

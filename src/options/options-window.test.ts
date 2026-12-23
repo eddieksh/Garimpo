@@ -7,7 +7,7 @@ describe("Options window dismissal", () => {
     expect(config.app.windows.every(window => window.visible === false && window.focus === false)).toBe(true);
   });
   it("clears the overlay return route before unpinning and closing, preserving saved settings", async () => {
-    const saved = { language: "fr", opacity: 0.7 };
+    const saved = { language: "pt", opacity: 0.7 };
     let route: string | null = "overlay";
     let options = true;
     const nativeClose = vi.fn(() => {
@@ -17,7 +17,7 @@ describe("Options window dismissal", () => {
     });
     await closeOptionsWindow(() => { route = null; options = false; }, async () => {}, nativeClose);
     expect(nativeClose).toHaveBeenCalledOnce();
-    expect(saved).toEqual({ language: "fr", opacity: 0.7 });
+    expect(saved).toEqual({ language: "pt", opacity: 0.7 });
     options = true;
     expect(route).toBeNull(); // reopening has no obsolete overlay return route
   });

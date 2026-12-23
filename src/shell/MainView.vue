@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readItem } from "../item/item";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { applyLanguage, t } from "../i18n/i18n";
 import { debugState, watchDebugState } from "./debug";
@@ -28,12 +29,12 @@ import { applyStrikeRemoved, applyTextColors, getSettings, saveSettings, type Se
 import { prices, refreshPrices } from "../market/prices";
 import { marketName } from "../market/market";
 import MarketView from "../market/MarketView.vue";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import type { ItemCopyEvent } from "./events";
-import { modData, modDataVersion, readItem, refreshModData } from "../data/mod-data";
+import { modData, modDataVersion, refreshModData } from "../data/mod-data";
 import { profileRules, saveProfileRules } from "../options/profiles";
 
-const item = ref<ParsedItem | null>(null);
+const item = ref<CopiedItem | null>(null);
 // Each item shown: prices refreshed if they're over an hour old (one request at most).
 watch(item, () => {
   if (settings.value?.prices) refreshPrices(settings.value.prices);

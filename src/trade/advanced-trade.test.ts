@@ -1,10 +1,11 @@
+import { readItem } from "../item/item";
 import { describe, expect, it } from "vitest";
 import official from "../item/fixtures/trade-filters-official.json";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import rareCrossbow from "../item/fixtures/rare-crossbow.txt?raw";
 import rareWaystone from "../item/fixtures/rare-waystone.txt?raw";
 import uniqueBelt from "../item/fixtures/unique-belt.txt?raw";
-import { modData, readItem } from "../data/mod-data";
+import { modData } from "../data/mod-data";
 import { DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows } from "./trade";
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeSiteUrl, filterMatches, findNames, findStats, needsLogin, newGroup,

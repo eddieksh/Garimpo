@@ -4,7 +4,7 @@ import { type Component } from "vue";
 import AdvancedCrafting from "./AdvancedCrafting.vue";
 import { click, createViewApp, ViewNode } from "../testing/view-nodes";
 import { craftMethods, CRAFT_FAMILIES } from "./craft-catalogue";
-import { parseItem } from "../item/parser";
+import { readItem } from "../item/item";
 import { modData } from "../data/mod-data";
 import currency from "../item/fixtures/currency-divine.txt?raw";
 import magicSword from "../item/fixtures/magic-sword.txt?raw";
@@ -25,7 +25,7 @@ afterAll(() => { vi.unstubAllGlobals(); });
 
 function open(copy: string) {
   const root = new ViewNode("root");
-  const app = createViewApp(AdvancedCrafting as Component, { item: parseItem(copy)!, units: ["exalted"], showChances: true });
+  const app = createViewApp(AdvancedCrafting as Component, { item: readItem(copy)!, units: ["exalted"], showChances: true });
   const problems: string[] = [];
   app.config.warnHandler = (message) => problems.push(message);
   app.config.errorHandler = (error) => problems.push(String(error));

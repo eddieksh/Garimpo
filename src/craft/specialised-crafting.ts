@@ -1,10 +1,10 @@
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 export const SPECIALISED_CURRENCIES=["Blazing Flux","Chilling Flux","Crackling Flux","Void Flux","Architect's Orb","Crystallised Corruption","Core Destabiliser","Vaal Cultivation Orb","Vaal Siphoner","Yaomac's Orb of Sacrifice","Kopec's Orb of Sacrifice","Kamasa's Orb of Sacrifice","Yugul's Orb of Sacrifice","Mirror of Kalandra","Hinekora's Lock","Orb of Extraction"];
 export interface SpecialResult { eligible:boolean|null;effect:string;limit:string;mayDestroy?:boolean;nextMirrored?:boolean;pendingKills?:boolean;foreseen?:boolean;removesOneModifier?:boolean;destroysInput?:boolean }
 const armour=["Body Armour","Helmet","Gloves","Boots","TowerShield","Targe","CrestShield","Buckler","Focus"];
 const weapons=["One Hand Sword","Two Hand Sword","One Hand Axe","Two Hand Axe","One Hand Mace","Two Hand Mace","Claw","Dagger","Spear","Flail","Warstaff","Talisman","Bow","Crossbow","TrapTool","Wand","Staff","Sceptre"];
 const equipment=[...armour,...weapons,"Ring","Amulet","Belt","Quiver","LifeFlask","ManaFlask","UtilityFlask"];
-export function specialisedPreview(item:ParsedItem,cls:string|undefined,name:string):SpecialResult|undefined{
+export function specialisedPreview(item:CopiedItem,cls:string|undefined,name:string):SpecialResult|undefined{
  if(!SPECIALISED_CURRENCIES.includes(name))return;
  const no=(limit:string):SpecialResult=>({eligible:false,effect:"",limit});
  const limit="One selected currency per use. Random result, tier changes and weights are not predicted. Preview only; the copied item is not changed.";

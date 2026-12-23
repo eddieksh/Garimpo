@@ -6,7 +6,7 @@ import AppIcon from "../ui/AppIcon.vue";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import type { ParsedItem } from "../item/parser";
+import type { CopiedItem } from "../item/item";
 import { exchangeOffers, exchangeQuery, exchangeUrl, sortOffers, type Offer } from "./market";
 import ExchangeOffers from "../trade/ExchangeOffers.vue";
 import { errorText } from "../trade/listing";
@@ -18,7 +18,7 @@ import type { TradeOptions } from "../trade/trade";
 import { t } from "../i18n/i18n";
 
 const props = defineProps<{
-  item: ParsedItem;
+  item: CopiedItem;
   name: string;
   units?: string[];
   league: string;
@@ -117,7 +117,7 @@ watch([one, stack, sparkline], layout);
   <section class="market">
     <h2>{{ item.name ?? item.baseType }}</h2>
     <p class="meta">
-      {{ item.itemClassLabel ?? item.itemClass }}<span v-if="item.stackSize"> · {{ t("Stack of {n}", { n: item.stackSize }) }}</span>
+      {{ item.itemClass }}<span v-if="item.stackSize"> · {{ t("Stack of {n}", { n: item.stackSize }) }}</span>
     </p>
 
     <template v-if="one">
