@@ -2,8 +2,7 @@
 /// only call those its file in capabilities/ allows; src/shell/permissions.test.ts checks the lists.
 const COMMANDS: &[&str] = &[
     "read_note",
-    "move_note",
-    "resize_note",
+    "place_note",
     "hide_note",
     "edit_note",
     "wealth_capture",

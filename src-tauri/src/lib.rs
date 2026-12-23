@@ -18,7 +18,7 @@ mod moved_in;
 mod ocr;
 mod overlay;
 mod names_key;
-mod note_overlay;
+mod notes;
 mod played;
 mod pulse;
 mod prices;
@@ -329,11 +329,10 @@ pub fn run() {
         .manage(overlay::OverlayState::default())
         .manage(settings::SettingsState::default())
         .invoke_handler(tauri::generate_handler![
-            note_overlay::read_note,
-            note_overlay::move_note,
-            note_overlay::resize_note,
-            note_overlay::hide_note,
-            note_overlay::edit_note,
+            notes::read_note,
+            notes::place_note,
+            notes::hide_note,
+            notes::edit_note,
             wealth::wealth_capture,
             played::played_answers,
             played::send_played,
@@ -412,7 +411,7 @@ pub fn run() {
             tray::create(app)?;
             // Loaded here unless a window already asked for them (see SettingsState).
             settings::current(&handle);
-            note_overlay::start(handle.clone());
+            notes::start(handle.clone());
             hot_corner::start(handle.clone());
             hotkeys::start(handle.clone());
             pulse::start(handle);

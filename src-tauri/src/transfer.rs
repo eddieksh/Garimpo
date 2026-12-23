@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn what_is_of_this_computer_or_of_the_user_isnt_written() {
         let mut settings = Settings { notepad: vec!["my text".into()], last_seen_version: "0.6".into(), ..Default::default() };
-        settings.note_details = vec![crate::note_overlay::NoteDetails { title: "my title".into(), ..Default::default() }];
+        settings.note_details = vec![crate::notes::NoteDetails { title: "my title".into(), ..Default::default() }];
         settings.trade.account = "Me#1234".into();
         let written = |personal| Everything::of(&settings, personal).unwrap().settings.to_string();
         for text in ["my text", "my title", "lastSeenVersion"] {

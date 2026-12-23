@@ -5,7 +5,7 @@ import type { CurrencyId } from "../craft/currencies";
 import type { HunterSettings } from "../hunter/hunter";
 import type { ItemRules } from "../item/tier-rules";
 import type { FollowedItem } from "../market/rows";
-import type { NoteDetails } from "../notes/note-details";
+import type { NoteDetails } from "../notes/note";
 import type { RarityFilter, StartTicks, UniqueTicks } from "../trade/search-options";
 import type { Changes } from "./changes";
 import type { Shortcuts } from "./keys";

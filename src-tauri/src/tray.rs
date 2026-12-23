@@ -8,7 +8,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, Tray
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, Window, WindowEvent};
 use windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow;
 
-use crate::{dock, labels, note_overlay, overlay, win};
+use crate::{dock, labels, notes, overlay, win};
 
 pub const MAIN_LABEL: &str = "main";
 
@@ -22,7 +22,7 @@ pub fn show_main_window(app: &AppHandle) {
 }
 
 fn put_away(app: &AppHandle) {
-    note_overlay::lock_all(app);
+    notes::lock_all(app);
     if let Some(window) = main_window(app) {
         let _ = window.hide();
     }
@@ -118,8 +118,8 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
             put_away(app);
         }
         // The screen notes can be moved while this window is in use; clicking one is still using it.
-        WindowEvent::Focused(false) if !note_overlay::note_in_front(app) => note_overlay::lock_all(app),
-        WindowEvent::Destroyed => note_overlay::lock_all(app),
+        WindowEvent::Focused(false) if !notes::note_in_front(app) => notes::lock_all(app),
+        WindowEvent::Destroyed => notes::lock_all(app),
         _ => {}
     }
 }

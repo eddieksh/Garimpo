@@ -11,7 +11,7 @@ import MarketView from "../market/MarketView.vue";
 import { prices } from "../market/prices";
 import { profileRules, saveProfileRules } from "../options/profiles";
 import { saveSettings, type Settings } from "../options/settings";
-import HelpGuide from "../shell/HelpGuide.vue";
+import HelpPage from "../shell/HelpPage.vue";
 
 const props = defineProps<{
   settings: Settings;
@@ -51,7 +51,8 @@ const saveGear = async (slot: string, text: string | null) => emit("saved", awai
   />
   <details>
     <summary>{{ t("What Garimpo does") }}</summary>
-    <HelpGuide :settings="settings" @open-options="emit('options')" @open-help="emit('help')" />
+    <HelpPage :settings="settings" only="Item" @open-options="emit('options')" />
+    <button type="button" @click="emit('help')">{{ t("Help") }}</button>
   </details>
   <details>
     <summary>{{ t("Test without the game: paste item text") }}</summary>
@@ -66,6 +67,7 @@ h1 { margin: 0; font-size: 1.3rem; color: #f2b84b; }
 p { margin: 0.3rem 0 1rem; color: #9db0b0; }
 .trouble { color: #ff8a7a; }
 details { margin-top: 1rem; }
+details > button { margin-top: 0.6rem; }
 summary, small { color: #9db0b0; }
 summary { cursor: pointer; }
 textarea { box-sizing: border-box; width: 100%; margin: 0.5rem 0; padding: 0.5rem; font: inherit; color: #eaf0ea; background: #0f1b1e; border: 1px solid #46626a; }

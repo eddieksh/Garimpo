@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use super::keys::{Shortcuts, second_keys};
-use crate::note_overlay::NoteDetails;
+use crate::notes::NoteDetails;
 
 /// Structures where whatever the file lacks starts at the value beside it.
 macro_rules! saved {
