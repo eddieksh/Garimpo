@@ -1,154 +1,96 @@
 <script setup lang="ts">
-// Map check: on/off and every waystone and tablet modifier, to mark brick, dangerous or wanted
-// for the active build profile (the same marks as clicking them in the overlay).
-import { computed, onMounted, onUnmounted, ref } from "vue";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { changesBetween } from "./changes";
-import { getSettings, saveSettings, type MapCheck, type Settings } from "./settings";
+// The modifiers of waystones and tablets, each with what it means to the build: the same marks as in the overlay.
+import { computed, ref } from "vue";
 import { modData } from "../data/mod-data";
-import { activeProfile, mapModTexts, markCount, markOf, withMark, withProfile, type Mark } from "../maps/map-check";
-import { remembered } from "../shell/remembered";
 import { t } from "../i18n/i18n";
+import { activeProfile, mapModTexts, MARKS, markCount, markOf, withMark, withProfile, type Mark } from "../maps/map-check";
+import { remembered } from "../shell/remembered";
+import ConfirmStrip from "../ui/ConfirmStrip.vue";
+import { textIn } from "../ui/field";
+import "./form.css";
+import OnOff from "./OnOff.vue";
+import { plain } from "./option-search";
+import ProfilePicker from "./ProfilePicker.vue";
+import { useSettings } from "./use-settings";
 
-const settings = ref<Settings | null>(null);
-const search = remembered("maps.search", "");
-const onlyMarked = remembered("maps.onlyMarked", false);
-/** Clearing asks for a second click (no browser dialog in this window). */
-const armed = ref<"clear" | null>(null);
-let disarm: number | undefined;
-function confirmed(action: "clear"): boolean {
-  window.clearTimeout(disarm);
-  if (armed.value === action) {
-    armed.value = null;
-    return true;
-  }
-  armed.value = action;
-  disarm = window.setTimeout(() => (armed.value = null), 4000);
-  return false;
-}
+const say = (text: string) => text;
+const SIGNS: Record<Mark, { sign: string; means: string }> = {
+  brick: { sign: "⛔", means: say("Brick: can't run it with this build") },
+  danger: { sign: "⚠", means: say("Dangerous") },
+  wanted: { sign: "★", means: say("Wanted") },
+};
+const KINDS = [{ id: "waystone", title: say("Waystones") }, { id: "tablet", title: say("Tablets") }] as const;
 
+const { settings, error, save, saveBuilds } = useSettings();
 const check = computed(() => settings.value!.mapCheck);
 const profile = computed(() => activeProfile(check.value));
-const all = computed(() => mapModTexts(modData));
+const set = (key: string, mark: Mark) => saveBuilds(withProfile(check.value, withMark(profile.value, key, markOf(profile.value, key) === mark ? undefined : mark)));
 
-/** The list, filtered: the search in any word, or only the marked ones. */
-const rows = computed(() => {
-  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-  return all.value
-    .map((m) => ({ ...m, label: m.text, mark: markOf(profile.value, m.key) }))
-    .filter((m) => (!onlyMarked.value || m.mark) && words.every((w) => m.label.toLowerCase().includes(w) || m.key.includes(w)));
+const search = remembered("maps.search", "");
+const isMarkedOnly = remembered("maps.onlyMarked", false);
+const kinds = computed(() => {
+  const words = plain(search.value).split(/\s+/);
+  const found = mapModTexts(modData)
+    .map((mod) => ({ ...mod, mark: markOf(profile.value, mod.key) }))
+    .filter(({ key, text, mark }) => (mark || !isMarkedOnly.value) && words.every((word) => plain(text).includes(word) || key.includes(word)));
+  return KINDS.map((kind) => ({ ...kind, mods: found.filter(({ group }) => group === kind.id) })).filter(({ mods }) => mods.length);
 });
-const groups = computed(() =>
-  (["waystone", "tablet"] as const).map((g) => ({ id: g, title: g === "waystone" ? "Waystones" : "Tablets", rows: rows.value.filter((r) => r.group === g) })).filter((g) => g.rows.length),
-);
 
-async function save(next: MapCheck) {
-  if (!settings.value) return;
-  const mapCheck = changesBetween(settings.value.mapCheck, next);
-  settings.value = { ...settings.value, mapCheck: next };
-  await saveSettings({ mapCheck });
+const isClearing = ref(false);
+function clear() {
+  isClearing.value = false;
+  saveBuilds(withProfile(check.value, { ...profile.value, brick: [], danger: [], wanted: [] }));
 }
-
-const setMark = (key: string, mark: Mark | undefined) => save(withProfile(check.value, withMark(profile.value, key, mark)));
-const pick = (index: number) => save({ ...check.value, active: index });
-
-function clearMarks() {
-  if (!confirmed("clear")) return;
-  save(withProfile(check.value, { ...profile.value, brick: [], danger: [], wanted: [] }));
-}
-
-let unlisten: UnlistenFn | undefined;
-onMounted(async () => {
-  settings.value = await getSettings();
-  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
-});
-onUnmounted(() => unlisten?.());
 </script>
 
 <template>
-  <section v-if="settings" class="map-check">
+  <section v-if="settings" class="form">
     <h2>{{ t("Map check") }}</h2>
-    <label class="check">
-      <input type="checkbox" :checked="check.enabled" @change="save({ ...check, enabled: !check.enabled })" />
-      <span>
-        <span class="name">{{ t("Show the map check for waystones and tablets") }}</span>
-        <span class="help">{{
-          t("With the mod check shortcut, a waystone or tablet opens on its map check: bricks (can't run it) in red, dangerous modifiers in orange, wanted ones in green. Tabs switch to crafting or price. Click a modifier in the overlay, or here, to mark it.")
-        }}</span>
-      </span>
-    </label>
-
+    <p v-if="error" class="error" role="alert">{{ t(error) }}</p>
+    <OnOff :title="t('Show the map check for waystones and tablets')" :on="check.enabled" @turn="(enabled) => save({ mapCheck: { enabled } })">
+      <p>{{ t("With the mod check shortcut, a waystone or tablet opens on its map check: bricks (can't run it) in red, dangerous modifiers in orange, wanted ones in green. Tabs switch to crafting or price. Click a modifier in the overlay, or here, to mark it.") }}</p>
+    </OnOff>
     <template v-if="check.enabled">
-      <div class="row">
-        <span class="label">{{ t("Profile") }}</span>
-        <select :value="Math.min(check.active, check.profiles.length - 1)" @change="pick(Number(($event.target as HTMLSelectElement).value))">
-          <option v-for="(p, i) in check.profiles" :key="i" :value="i">{{ p.name }}</option>
-        </select>
-        <span class="help inline">{{ t("Create, copy or rename profiles in Build profiles.") }}</span>
+      <div class="line">
+        <ProfilePicker :label="t('Profile')" :check="check" @pick="(active) => save({ mapCheck: { active } })" />
+        <p>{{ t("Create, copy or rename profiles in Build profiles.") }}</p>
       </div>
-
-      <div class="row">
-        <input v-model="search" class="search" type="search" :placeholder="t('Search a modifier…')" />
-        <label class="check small"><input v-model="onlyMarked" type="checkbox" /> {{ t("Only marked") }}</label>
-        <span class="count">⛔ {{ profile.brick?.length ?? 0 }} · ⚠ {{ profile.danger.length }} · ★ {{ profile.wanted.length }}</span>
-        <button :disabled="!markCount(profile)" :class="{ armed: armed === 'clear' }" @click="clearMarks">
-          {{ armed === "clear" ? t("Click again to clear") : t("Clear marks") }}
-        </button>
+      <div class="line">
+        <input type="search" class="search" :value="search" :placeholder="t('Search a modifier…')" :aria-label="t('Search a modifier…')" @input="search = textIn($event)" />
+        <label><input type="checkbox" class="marked-only" :checked="isMarkedOnly" @change="isMarkedOnly = !isMarkedOnly" />{{ t("Only marked") }}</label>
+        <span v-for="mark in MARKS" :key="mark" :title="t(SIGNS[mark].means)">{{ SIGNS[mark].sign }} {{ profile[mark]?.length ?? 0 }}</span>
+        <button type="button" class="clear" :disabled="!markCount(profile)" @click="isClearing = true">{{ t("Clear marks") }}</button>
       </div>
-
-      <div v-for="g in groups" :key="g.id" class="group">
-        <h3>{{ t(g.title) }}</h3>
-        <div v-for="r in g.rows" :key="r.key" class="mod" :class="r.mark">
-          <span class="marks">
-            <button class="brick" :class="{ on: r.mark === 'brick' }" :title="t('Brick: can\'t run it with this build')" @click="setMark(r.key, r.mark === 'brick' ? undefined : 'brick')">⛔</button>
-            <button class="danger" :class="{ on: r.mark === 'danger' }" :title="t('Dangerous')" @click="setMark(r.key, r.mark === 'danger' ? undefined : 'danger')">⚠</button>
-            <button class="wanted" :class="{ on: r.mark === 'wanted' }" :title="t('Wanted')" @click="setMark(r.key, r.mark === 'wanted' ? undefined : 'wanted')">★</button>
-          </span>
-          <span class="text">{{ r.label }}</span>
-        </div>
-      </div>
-      <p v-if="!groups.length" class="help">{{ t("No modifier matches.") }}</p>
+      <ConfirmStrip v-if="isClearing" :question="t('Clear every mark of “{name}”?', { name: profile.name })" :action="t('Clear marks')" @yes="clear" @no="isClearing = false" />
+      <template v-for="{ id, title, mods } in kinds" :key="id">
+        <h3>{{ t(title) }}</h3>
+        <ul>
+          <li v-for="{ key, text, mark } in mods" :key="key" :class="mark">
+            <button v-for="one in MARKS" :key="one" type="button" class="mark" :class="one" :title="t(SIGNS[one].means)" :aria-label="t(SIGNS[one].means)" :aria-pressed="mark === one" @click="set(key, one)">{{ SIGNS[one].sign }}</button>
+            <span>{{ text }}</span>
+          </li>
+        </ul>
+      </template>
+      <p v-if="!kinds.length">{{ t("No modifier matches.") }}</p>
     </template>
   </section>
 </template>
 
 <style scoped>
-button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #6d8e97; }
-button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
-
-.map-check { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
-h3 { font-size: 0.95rem; color: #c9b27a; margin: 0.6rem 0 0.2rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c0cdca; }
-.check input { margin-top: 0.25rem; }
-.check.small { align-items: center; }
-.check.small input { margin-top: 0; }
-.name { display: block; color: #eaf0ea; }
-.help.inline { display: inline; margin: 0; }
-.help { display: block; color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
-.row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.label { color: #eaf0ea; }
-select, input.rename, input.search {
-  background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; font: inherit;
-}
-input.rename { width: 9rem; }
-input.search { width: 16rem; }
-button.armed { color: #ff9a8a; border-color: #b0453a; }
-.count { color: #9db0b0; font-size: 0.9em; }
-.mod { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.3rem; border-radius: 3px; color: #b8b0e8; }
-.mod.brick { color: #ff6b6b; background: rgba(170, 20, 30, 0.3); font-weight: 600; }
-.mod.danger { color: #f0a65a; background: rgba(200, 120, 40, 0.12); }
-.mod.wanted { color: #8fd6a8; background: rgba(60, 140, 90, 0.1); }
-.marks { display: flex; gap: 0.2rem; flex: none; }
-.marks button {
-  width: 1.7rem; padding: 0; background: #17262a; color: #50676d; border: 1px solid #2b3d42; border-radius: 3px; cursor: pointer; font: inherit;
-}
-/* Emojis keep their colour: the ones not chosen are dimmed. */
-.marks button:not(.on) { opacity: 0.35; filter: grayscale(1); }
-.marks button:not(.on):hover { opacity: 0.8; filter: none; }
-.marks button.brick.on { color: #ff6b6b; border-color: #c0303a; background: rgba(170, 20, 30, 0.3); }
-.marks button.danger.on { color: #f0a65a; border-color: #a8692c; }
-.marks button.wanted.on { color: #8fd6a8; border-color: #3f7d58; }
+.search { width: 16rem; }
+.line > span { color: #9db0b0; }
+ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.4rem 0.1rem 0; border-radius: 4px; color: #c0cdca; }
+li > span { margin-left: 0.4rem; }
+.form .mark { flex: none; width: 1.8rem; padding: 0; border-color: #2b3d42; background: #17262a; }
+/* Their colour is the sign's own. */
+.mark[aria-pressed="false"] { filter: grayscale(1); opacity: 0.35; }
+.mark[aria-pressed="false"]:hover { filter: none; opacity: 0.8; }
+.form .mark[aria-pressed="true"] { border-color: currentColor; }
+li.brick, .mark.brick { color: #ff6b6b; }
+li.danger, .mark.danger { color: #f0a65a; }
+li.wanted, .mark.wanted { color: #8fd6a8; }
+li.brick { background: #aa141e4d; font-weight: 600; }
+li.danger { background: #c8782820; }
+li.wanted { background: #3c8c5a1c; }
 </style>

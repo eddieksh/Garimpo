@@ -1,157 +1,64 @@
 <script setup lang="ts">
-// How the overlay looks: text size, background opacity and which parts of the item view it shows.
-import { onMounted, onUnmounted, ref } from "vue";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { applyChanges, type Changes } from "./changes";
-import { DEFAULT_TEXT_COLORS, getSettings, ITEM_SECTIONS, saveSettings, type ItemSection, type Settings } from "./settings";
+// How the overlay looks, and what it shows.
 import { t } from "../i18n/i18n";
+import { textIn } from "../ui/field";
+import "./form.css";
+import OneOf from "./OneOf.vue";
+import OnOff from "./OnOff.vue";
+import { DEFAULT_TEXT_COLORS, ITEM_SECTIONS, type ItemSection, type TextColors } from "./settings";
+import { DRAGGED, useSettings } from "./use-settings";
 
-const settings = ref<Settings | null>(null);
-const saveError = ref("");
-let revision = 0;
+const say = (text: string) => text;
+const { settings, error, save } = useSettings();
 
-let saveTimer: number | undefined;
-/** What changed since the last save: only that is sent. */
-let pending: Changes<Settings> = {};
-/** Shown at once; saved (and sent to the overlay) a moment after the last change, while dragging too. */
-function save(changes: Changes<Settings>, delay = 0) {
-  if (!settings.value) return;
-  revision++;
-  settings.value = applyChanges(settings.value, changes);
-  pending = applyChanges(pending, changes as Changes<Changes<Settings>>);
-  window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => {
-    saveTimer = undefined;
-    const sent = pending;
-    pending = {};
-    const mine = revision;
-    saveSettings(sent).then((confirmed) => {
-      if (mine === revision) { settings.value = confirmed; saveError.value = ""; }
-    }).catch(async () => {
-      saveError.value = "Settings could not be saved. Please try again.";
-      try {
-        const confirmed = await getSettings();
-        if (mine === revision) settings.value = confirmed;
-      } catch { saveError.value = "Settings could not be saved or reloaded. Reopen Options to check the saved values."; }
-    });
-  }, delay);
-}
-const update = (change: Partial<Settings["overlay"]>, delay = 0) => save({ overlay: change }, delay);
-
-/** Text colours: shown at once while picking, saved a moment after. */
-function setColor(key: keyof Settings["textColors"], e: Event) {
-  save({ textColors: { [key]: (e.target as HTMLInputElement).value } }, 60);
-}
-function resetColors() {
-  save({ textColors: { ...DEFAULT_TEXT_COLORS } });
-}
-const COLOR_ROWS: { key: keyof Settings["textColors"]; name: string }[] = [
-  { key: "currentMods", name: "Item's modifiers" },
-  { key: "possibleMods", name: "Possible modifiers" },
-  { key: "canRoll", name: '"Can roll" titles' },
-  { key: "destructive", name: "Titles when a mod is lost" },
-  { key: "priceBars", name: "Price check bars" },
+const SLIDES = [{ of: "scale", name: say("Text size"), least: 60, most: 200 }, { of: "opacity", name: say("Background opacity"), least: 30, most: 100 }] as const;
+const TOO_TALL = [{ is: true, text: say("Two columns: prefixes and suffixes side by side, to see everything") }, { is: false, text: say("One column: keep the width and scroll") }];
+const PINNED = [
+  { is: true, text: say("Opens another overlay: the pinned one stays, to compare items (pin the new one too to keep both)") },
+  { is: false, text: say("Shows the new item in the pinned overlay") },
+];
+const COLORS: { of: keyof TextColors; name: string }[] = [
+  { of: "currentMods", name: say("Item's modifiers") },
+  { of: "possibleMods", name: say("Possible modifiers") },
+  { of: "canRoll", name: say('"Can roll" titles') },
+  { of: "destructive", name: say("Titles when a mod is lost") },
+  { of: "priceBars", name: say("Price check bars") },
 ];
 
-const percent = (v: number) => `${Math.round(v * 100)} %`;
-const sliderValue = (e: Event) => Number((e.target as HTMLInputElement).value) / 100;
-
-function toggleSection(id: ItemSection) {
-  const hidden = settings.value!.overlay.hiddenSections;
-  update({ hiddenSections: hidden.includes(id) ? hidden.filter((s) => s !== id) : [...hidden, id] });
+const percent = (share: number) => Math.round(100 * share);
+function showSection(section: ItemSection, isShown: boolean) {
+  const others = settings.value!.overlay.hiddenSections.filter((one) => one !== section);
+  save({ overlay: { hiddenSections: isShown ? others : [...others, section] } });
 }
-
-let unlisten: UnlistenFn | undefined;
-onMounted(async () => {
-  settings.value = await getSettings();
-  // While a slider is moving, an older saved value coming back mustn't make it jump.
-  unlisten = await listen<Settings>("settings-changed", ({ payload }) => {
-    if (saveTimer === undefined) settings.value = payload;
-  });
-});
-onUnmounted(() => unlisten?.());
 </script>
 
 <template>
-  <section v-if="settings" class="overlay-settings">
+  <section v-if="settings" class="form">
     <h2>{{ t("Overlay") }}</h2>
-    <p v-if="saveError" role="alert">{{ saveError }}</p>
-    <label class="slider">
-      <span class="name">{{ t("Text size") }}</span>
-      <input
-        type="range" min="60" max="200" step="1"
-        :value="Math.round(settings.overlay.scale * 100)"
-        @input="update({ scale: sliderValue($event) }, 60)"
-      />
-      <span class="value">{{ percent(settings.overlay.scale) }}</span>
-    </label>
-    <label class="slider">
-      <span class="name">{{ t("Background opacity") }}</span>
-      <input
-        type="range" min="30" max="100" step="1"
-        :value="Math.round(settings.overlay.opacity * 100)"
-        @input="update({ opacity: sliderValue($event) }, 60)"
-      />
-      <span class="value">{{ percent(settings.overlay.opacity) }}</span>
-    </label>
-    <p class="help">{{ t("You can also resize a pinned overlay with the mouse: the text size follows.") }}</p>
-
-    <p class="name sections-title">{{ t("When the overlay is too tall for the game window") }}</p>
-    <label class="check">
-      <input type="radio" name="columns" :checked="settings.overlay.twoColumns !== false" @change="update({ twoColumns: true })" />
-      {{ t("Two columns: prefixes and suffixes side by side, to see everything") }}
-    </label>
-    <label class="check">
-      <input type="radio" name="columns" :checked="settings.overlay.twoColumns === false" @change="update({ twoColumns: false })" />
-      {{ t("One column: keep the width and scroll") }}
-    </label>
-
-    <p class="name sections-title">{{ t("A new check while an overlay is pinned") }}</p>
-    <label class="check">
-      <input type="radio" name="pinned" :checked="settings.overlay.pinnedStays !== false" @change="update({ pinnedStays: true })" />
-      {{ t("Opens another overlay: the pinned one stays, to compare items (pin the new one too to keep both)") }}
-    </label>
-    <label class="check">
-      <input type="radio" name="pinned" :checked="settings.overlay.pinnedStays === false" @change="update({ pinnedStays: false })" />
-      {{ t("Shows the new item in the pinned overlay") }}
-    </label>
-
-    <p class="name sections-title">{{ t("Text colours") }}</p>
-    <div class="colors">
-      <label v-for="row in COLOR_ROWS" :key="row.key" class="color">
-        <input type="color" :value="settings.textColors[row.key]" @input="setColor(row.key, $event)" />
-        <span :style="{ color: settings.textColors[row.key] }">{{ t(row.name) }}</span>
+    <p v-if="error" class="error" role="alert">{{ t(error) }}</p>
+    <div>
+      <label v-for="{ of, name, least, most } in SLIDES" :key="of" class="slide">
+        <span>{{ t(name) }}</span>
+        <input type="range" :class="of" :min="least" :max="most" :value="percent(settings.overlay[of])" @input="save({ overlay: { [of]: Number(textIn($event)) / 100 } }, DRAGGED)" />
+        <span>{{ percent(settings.overlay[of]) }}%</span>
       </label>
-      <button class="reset" @click="resetColors">{{ t("Default colours") }}</button>
+      <p>{{ t("You can also resize a pinned overlay with the mouse: the text size follows.") }}</p>
     </div>
-    <label class="check strike">
-      <input type="checkbox" :checked="settings.overlay.strikeRemoved !== false" @change="update({ strikeRemoved: ($event.target as HTMLInputElement).checked })" />
-      {{ t("Strike through the modifiers a currency would remove") }}
-    </label>
-    <p class="help">{{ t("In the overlay and the main window.") }}</p>
-
-    <p class="name sections-title">{{ t("Shown in the overlay") }}</p>
-    <label v-for="s in ITEM_SECTIONS" :key="s.id" class="check">
-      <input type="checkbox" :checked="!settings.overlay.hiddenSections.includes(s.id)" @change="toggleSection(s.id)" />
-      {{ t(s.name) }}
-    </label>
-    <p class="help">{{ t("The main window always shows everything.") }}</p>
+    <OneOf :title="t('When the overlay is too tall for the game window')" :answers="TOO_TALL" :chosen="settings.overlay.twoColumns" @choose="(twoColumns) => save({ overlay: { twoColumns } })" />
+    <OneOf :title="t('A new check while an overlay is pinned')" :answers="PINNED" :chosen="settings.overlay.pinnedStays" @choose="(pinnedStays) => save({ overlay: { pinnedStays } })" />
+    <fieldset>
+      <legend>{{ t("Text colours") }}</legend>
+      <div class="line">
+        <label v-for="{ of, name } in COLORS" :key="of" :style="{ color: settings.textColors[of] }"><input type="color" :value="settings.textColors[of]" @input="save({ textColors: { [of]: textIn($event) } }, DRAGGED)" />{{ t(name) }}</label>
+        <button type="button" class="usual" @click="save({ textColors: DEFAULT_TEXT_COLORS })">{{ t("Default colours") }}</button>
+      </div>
+      <OnOff :title="t('Strike through the modifiers a currency would remove')" :on="settings.overlay.strikeRemoved" @turn="(strikeRemoved) => save({ overlay: { strikeRemoved } })" />
+      <p>{{ t("In the overlay and the main window.") }}</p>
+    </fieldset>
+    <fieldset>
+      <legend>{{ t("Shown in the overlay") }}</legend>
+      <OnOff v-for="{ id, name } in ITEM_SECTIONS" :key="id" :title="t(name)" :on="!settings.overlay.hiddenSections.includes(id)" @turn="(isShown) => showSection(id, isShown)" />
+      <p>{{ t("The main window always shows everything.") }}</p>
+    </fieldset>
   </section>
 </template>
-
-<style scoped>
-.overlay-settings { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
-.name { color: #eaf0ea; }
-.slider { display: grid; grid-template-columns: 11rem 1fr 4rem; align-items: center; gap: 0.6rem; max-width: 32rem; margin-bottom: 0.3rem; }
-.slider input { accent-color: #6fd08c; }
-.value { color: #c0cdca; text-align: right; }
-.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-.sections-title { margin: 0.4rem 0 0.2rem; }
-.colors { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.color { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-.color input { width: 2rem; height: 1.5rem; padding: 0; border: 1px solid #2b3d42; background: none; cursor: pointer; }
-.reset { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.2rem 0.7rem; cursor: pointer; }
-.check.strike { margin-top: 0.4rem; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c0cdca; }
-</style>

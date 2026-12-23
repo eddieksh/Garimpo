@@ -1,129 +1,104 @@
 <script setup lang="ts">
-// Backup: export the settings to a file and import them back (another computer, a reinstall), or
-// share only the build profiles. Personal data is left out unless the user unticks the box.
-import { ref } from "vue";
+// The settings in a file, to take elsewhere or to give the builds to a friend. The files are chosen, written and read by
+// src-tauri/src/transfer.rs: this page never has what is in them, only what it is told of it.
 import { invoke } from "@tauri-apps/api/core";
+import { computed, ref } from "vue";
 import { t } from "../i18n/i18n";
+import "./form.css";
+import OnOff from "./OnOff.vue";
 
-interface ImportSummary {
+/** What the file chosen has. */
+interface Found {
   kind: "all" | "profiles";
+  /** Of the Garimpo that wrote it. */
   version: string;
   profiles: string[];
   login: boolean;
   account: boolean;
-  /** Saved crafts and trades. */
+  /** Crafts and trades. */
   saved: number;
 }
 
-const profilesOnly = ref(false);
-const leaveOutPersonal = ref(true);
-const message = ref("");
-const error = ref("");
-const pending = ref<ImportSummary | null>(null);
-const busy = ref(false);
-
-async function run(action: () => Promise<void>) {
-  message.value = "";
-  error.value = "";
-  busy.value = true;
+const isProfilesOnly = ref(false);
+const isPersonalOut = ref(true);
+const found = ref<Found | null>(null);
+const isBusy = ref(false);
+const said = ref<{ text: string; isError?: boolean }>();
+/** `what` returns what to say then, if anything. */
+async function attempt(what: () => Promise<string | undefined>) {
+  isBusy.value = true;
+  said.value = undefined;
   try {
-    await action();
-  } catch (e) {
-    error.value = t(String(e));
-  } finally {
-    busy.value = false;
+    const text = await what();
+    said.value = text ? { text } : undefined;
+  } catch (failure) {
+    said.value = { text: String(failure), isError: true };
   }
+  isBusy.value = false;
 }
 
-const exportFile = () =>
-  run(async () => {
-    const saved = await invoke<boolean>("export_settings", { profilesOnly: profilesOnly.value, personal: !profilesOnly.value && !leaveOutPersonal.value });
-    if (saved) message.value = t(profilesOnly.value ? "Build profiles exported." : "Settings exported.");
-  });
+const write = () => attempt(async () => {
+  const profilesOnly = isProfilesOnly.value;
+  const isWritten = await invoke<boolean>("export_settings", { profilesOnly, personal: !profilesOnly && !isPersonalOut.value });
+  if (!isWritten) return undefined;
+  return profilesOnly ? "Build profiles exported." : "Settings exported.";
+});
+const choose = () => attempt(async () => {
+  if (found.value) await invoke("import_apply", { apply: false });
+  found.value = null;
+  found.value = await invoke<Found | null>("import_pick");
+  return undefined;
+});
+const answer = (apply: boolean) => attempt(async () => {
+  const isProfiles = found.value?.kind === "profiles";
+  found.value = null;
+  await invoke("import_apply", { apply });
+  if (!apply) return undefined;
+  return isProfiles ? "Build profiles added." : "Settings imported.";
+});
 
-const pick = () =>
-  run(async () => {
-    if (pending.value) await invoke("import_apply", { apply: false });
-    pending.value = await invoke<ImportSummary | null>("import_pick");
-  });
-
-const apply = (yes: boolean) =>
-  run(async () => {
-    const kind = pending.value?.kind;
-    pending.value = null;
-    await invoke("import_apply", { apply: yes });
-    if (yes) message.value = t(kind === "profiles" ? "Build profiles added." : "Settings imported.");
-  });
+const about = computed(() => {
+  const { kind, version, profiles, saved, login, account } = found.value!;
+  const names = profiles.join(", ") || "—";
+  if (kind === "profiles") return { text: [t("Build profiles from Garimpo {version}: {names}. They will be added next to yours.", { version, names })] };
+  return {
+    text: [
+      t("Settings from Garimpo {version}, with the profiles {names}.", { version, names }),
+      ...(saved ? [t("Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.", { n: saved })] : []),
+      login ? t("The file also holds a trade-site login: it will replace yours.") : account ? t("The file also holds an account name.") : t("Your trade-site login and account name stay as they are."),
+    ],
+    warning: t("They replace all your current settings (shortcuts, overlay, profiles…)."),
+  };
+});
 </script>
 
 <template>
-  <section class="backup">
+  <section class="form">
     <h2>{{ t("Backup") }}</h2>
-    <p class="help">{{ t("Save your settings to a file, to bring them to another computer or after a reinstall, or share your build profiles (map marks and item rules) with a friend.") }} {{ t("Your saved crafts and trades are in it too, unless you export only the profiles.") }}</p>
-
-    <label class="check">
-      <input v-model="profilesOnly" type="checkbox" />
-      <span>
-        <span class="name">{{ t("Only the build profiles") }}</span>
-        <span class="help">{{ t("Map marks and item rules, nothing else: imported, they are added next to the profiles already there.") }}</span>
-      </span>
-    </label>
-    <label v-if="!profilesOnly" class="check">
-      <input v-model="leaveOutPersonal" type="checkbox" />
-      <span>
-        <span class="name">{{ t("Leave out personal data") }}</span>
-        <span class="help">{{ t("Your trade-site login (POESESSID) and account name stay out of the file.") }}</span>
-        <span v-if="!leaveOutPersonal" class="warning">{{
-          t("⚠ The file will hold your POESESSID in plain text: anyone who has it can use your trade-site session. Don't share it, and keep it safe.")
-        }}</span>
-      </span>
-    </label>
-
-    <div class="row">
-      <button :disabled="busy" @click="exportFile">{{ t("Export…") }}</button>
-      <button :disabled="busy" @click="pick">{{ t("Import…") }}</button>
-      <span v-if="message" class="ok">{{ message }}</span>
-      <span v-if="error" class="error">{{ error }}</span>
+    <p>{{ t("Save your settings to a file, to bring them to another computer or after a reinstall, or share your build profiles (map marks and item rules) with a friend.") }} {{ t("Your saved crafts and trades are in it too, unless you export only the profiles.") }}</p>
+    <OnOff class="profiles-only" :title="t('Only the build profiles')" :on="isProfilesOnly" @turn="(on) => (isProfilesOnly = on)">
+      <p>{{ t("Map marks and item rules, nothing else: imported, they are added next to the profiles already there.") }}</p>
+    </OnOff>
+    <OnOff v-if="!isProfilesOnly" class="personal-out" :title="t('Leave out personal data')" :on="isPersonalOut" @turn="(on) => (isPersonalOut = on)">
+      <p>{{ t("Your trade-site login (POESESSID) and account name stay out of the file.") }}</p>
+      <p v-if="!isPersonalOut" class="warning">{{ t("⚠ The file will hold your POESESSID in plain text: anyone who has it can use your trade-site session. Don't share it, and keep it safe.") }}</p>
+    </OnOff>
+    <div class="line">
+      <button type="button" class="export" :disabled="isBusy" @click="write">{{ t("Export…") }}</button>
+      <button type="button" class="import" :disabled="isBusy" @click="choose">{{ t("Import…") }}</button>
+      <span v-if="said" role="status" :class="said.isError ? 'error' : 'done'">{{ t(said.text) }}</span>
     </div>
-
-    <div v-if="pending" class="pending">
-      <p v-if="pending.kind === 'profiles'">
-        {{ t("Build profiles from Garimpo {version}: {names}. They will be added next to yours.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}
-      </p>
-      <template v-else>
-        <p>{{ t("Settings from Garimpo {version}, with the profiles {names}.", { version: pending.version, names: pending.profiles.join(", ") || "—" }) }}</p>
-        <p v-if="pending.saved">{{ t("Saved crafts and trades in the file: {n}. They are added to yours, which stay as they are.", { n: pending.saved }) }}</p>
-        <p class="warning">{{ t("They replace all your current settings (shortcuts, overlay, profiles…).") }}</p>
-        <p v-if="pending.login || pending.account" class="help">
-          {{ pending.login ? t("The file also holds a trade-site login: it will replace yours.") : t("The file also holds an account name.") }}
-        </p>
-        <p v-else class="help">{{ t("Your trade-site login and account name stay as they are.") }}</p>
-      </template>
-      <div class="row">
-        <button :disabled="busy" class="primary" @click="apply(true)">{{ pending.kind === "profiles" ? t("Add them") : t("Replace my settings") }}</button>
-        <button :disabled="busy" @click="apply(false)">{{ t("Cancel") }}</button>
+    <div v-if="found" class="found">
+      <p v-for="line in about.text" :key="line">{{ line }}</p>
+      <p v-if="about.warning" class="warning">{{ about.warning }}</p>
+      <div class="line">
+        <button type="button" class="main apply" :disabled="isBusy" @click="answer(true)">{{ found.kind === "profiles" ? t("Add them") : t("Replace my settings") }}</button>
+        <button type="button" class="leave" :disabled="isBusy" @click="answer(false)">{{ t("Cancel") }}</button>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #6d8e97; }
-button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
-
-.backup { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
-.check { display: flex; align-items: flex-start; gap: 0.5rem; cursor: pointer; color: #c0cdca; margin: 0.4rem 0; }
-.check input { margin-top: 0.25rem; }
-.name { display: block; color: #eaf0ea; }
-.help { display: block; color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.4rem; }
-.warning { display: block; color: #e0a84a; font-size: 0.85em; margin: 0.2rem 0; }
-.row { display: flex; align-items: center; gap: 0.5rem; margin: 0.5rem 0 0.2rem; flex-wrap: wrap; }
-.ok { color: #8fd6a8; font-size: 0.9em; }
-.error { color: #ff7a6b; font-size: 0.9em; }
-.pending { margin-top: 0.5rem; padding: 0.4rem 0.6rem; background: #152326; border: 1px solid #2b3d42; border-radius: 4px; }
-.pending p { margin: 0.2rem 0; color: #c0cdca; }
-button.primary { border-color: #a8692c; color: #f0c68a; }
+.found { display: grid; gap: 0.4rem; padding: 0.7rem 0.9rem; border: 1px solid #46626a; border-radius: 5px; background: #17262a; }
 </style>

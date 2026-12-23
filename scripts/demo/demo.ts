@@ -36,7 +36,12 @@ createApp(App).mount("#app");
 const soon = () => new Promise((resolve) => setTimeout(resolve, 300));
 await soon();
 const place = asked.get("place"), item = asked.get("item");
-if (place) document.querySelectorAll<HTMLElement>("nav button")[[...TOP_PLACES, ...BOTTOM_PLACES].findIndex(({ id }) => id === place)]?.click();
+if (place) {
+  // The button that updates the app is between the two groups.
+  const buttons = [...document.querySelectorAll<HTMLElement>("nav button")];
+  const links = [...buttons.slice(0, TOP_PLACES.length), ...buttons.slice(-BOTTOM_PLACES.length)];
+  links[[...TOP_PLACES, ...BOTTOM_PLACES].findIndex(({ id }) => id === place)]?.click();
+}
 if (item) {
   const [before, after] = json("replace", ["", ""]);
   const copied = item === "none" ? { error: "No item" } : { text: itemText(item).replace(before, after) };

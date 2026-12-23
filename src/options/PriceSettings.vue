@@ -1,89 +1,48 @@
 <script setup lang="ts">
-// Currency prices (poe.ninja): on/off and the currencies they're shown in (the league is at the top of the options).
-import { computed, onMounted, onUnmounted, ref } from "vue";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Settings } from "./settings";
-import { prices, PRICE_UNITS, refreshPrices, type PriceUnit } from "../market/prices";
-import { t } from "../i18n/i18n";
+// The prices of poe.ninja: whether they show, and in which currencies.
+import { computed, onMounted, ref } from "vue";
+import { language, t } from "../i18n/i18n";
+import { PRICE_UNITS, prices, refreshPrices, type PriceUnit } from "../market/prices";
+import "./form.css";
+import OnOff from "./OnOff.vue";
+import { getSettings, type Settings } from "./settings";
+import { useSettings } from "./use-settings";
 
-const settings = ref<Settings | null>(null);
-const refreshing = ref(false);
-
-/** Fetches the prices now, without waiting for the hourly refresh. */
-async function refreshNow() {
-  if (!settings.value || refreshing.value) return;
-  refreshing.value = true;
-  try {
-    await refreshPrices(settings.value.prices, true);
-  } finally {
-    refreshing.value = false;
-  }
+const { settings, error, save } = useSettings();
+async function set(change: Partial<Settings["prices"]>) {
+  await save({ prices: change });
+  void refreshPrices(settings.value!.prices);
 }
-
-async function update(change: Partial<Settings["prices"]>) {
-  if (!settings.value) return;
-  settings.value = { ...settings.value, prices: { ...settings.value.prices, ...change } };
-  const next = await saveSettings({ prices: change });
-  refreshPrices(next.prices);
+function toggle(unit: PriceUnit) {
+  const { units } = settings.value!.prices;
+  set({ units: units.includes(unit) ? units.filter((one) => one !== unit) : [...units, unit] });
 }
-function toggleUnit(id: PriceUnit) {
-  const units = settings.value!.prices.units;
-  update({ units: units.includes(id) ? units.filter((u) => u !== id) : [...units, id] });
+onMounted(async () => refreshPrices((await getSettings()).prices));
+
+const isAsking = ref(false);
+async function askNow() {
+  isAsking.value = true;
+  await refreshPrices(settings.value!.prices, true).catch(() => {}); // `prices.error` says it.
+  isAsking.value = false;
 }
-
-const updated = computed(() => {
-  const s = prices.snapshot;
-  return s ? new Date(s.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-});
-
-let unlisten: UnlistenFn | undefined;
-onMounted(async () => {
-  settings.value = await getSettings();
-  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
-  refreshPrices(settings.value.prices);
-});
-onUnmounted(() => unlisten?.());
+const time = computed(() => new Date(prices.snapshot?.fetchedAt ?? 0).toLocaleTimeString(language.value, { hour: "2-digit", minute: "2-digit" }));
 </script>
 
 <template>
-  <section v-if="settings" class="prices">
+  <section v-if="settings" class="form">
     <h2>{{ t("Prices") }}</h2>
-    <label class="check">
-      <input type="checkbox" :checked="settings.prices.enabled" @change="update({ enabled: !settings.prices.enabled })" />
-      {{ t("Show the price of ticked currencies (poe.ninja)") }}
-    </label>
+    <p v-if="error" class="error" role="alert">{{ t(error) }}</p>
+    <OnOff :title="t('Show the price of ticked currencies (poe.ninja)')" :on="settings.prices.enabled" @turn="(enabled) => set({ enabled })" />
     <template v-if="settings.prices.enabled">
-      <div class="row">
-        <span class="name">{{ t("Shown in") }}</span>
-        <label v-for="u in PRICE_UNITS" :key="u.id" class="check unit">
-          <input type="checkbox" :checked="settings.prices.units.includes(u.id)" @change="toggleUnit(u.id)" />
-          {{ t(u.name) }}
-        </label>
+      <div class="line">
+        {{ t("Shown in") }}
+        <label v-for="{ id, name } in PRICE_UNITS" :key="id"><input type="checkbox" class="unit" :checked="settings.prices.units.includes(id)" @change="toggle(id)" />{{ t(name) }}</label>
       </div>
-      <button class="refresh" :disabled="refreshing" @click="refreshNow">
-        {{ refreshing ? t("Refreshing…") : t("Refresh prices now") }}
-      </button>
-      <p class="help">
-        <template v-if="prices.error">{{ t("Couldn't get the prices:") }} {{ t(prices.error) }}</template>
-        <template v-else-if="prices.snapshot">{{ t("Prices of {league}, updated at {time}. Refreshed every hour.", { league: prices.snapshot.league, time: updated }) }}</template>
-      </p>
+      <div class="line">
+        <button type="button" class="now" :disabled="isAsking" @click="askNow">{{ t(isAsking ? "Refreshing…" : "Refresh prices now") }}</button>
+        <p v-if="prices.error" class="error">{{ t("Couldn't get the prices:") }} {{ t(prices.error) }}</p>
+        <p v-else-if="prices.snapshot">{{ t("Prices of {league}, updated at {time}. Refreshed every hour.", { league: prices.snapshot.league, time }) }}</p>
+      </div>
     </template>
   </section>
 </template>
-
-<style scoped>
-button { background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; font: inherit; }
-button:hover:not(:disabled) { border-color: #6d8e97; }
-button:disabled { opacity: 0.6; cursor: default; }
-button:focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
-
-.prices { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.4rem; }
-.name { color: #eaf0ea; min-width: 6rem; }
-.row { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; flex-wrap: wrap; }
-.check { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: #c0cdca; }
-.unit { gap: 0.3rem; }
-.refresh { margin: 0.3rem 0 0; }
-select { background: #17262a; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-</style>

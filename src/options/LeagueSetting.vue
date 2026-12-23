@@ -1,58 +1,40 @@
 <script setup lang="ts">
-// The league, at the top of the options: used by every check (currency prices, price check).
-import { onMounted, onUnmounted, ref } from "vue";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Settings } from "./settings";
-import { currentLeague, loadLeagues, prices, refreshPrices } from "../market/prices";
+// The league of every price and search. "": the current one, whichever that is.
+import { computed, onMounted, ref } from "vue";
 import { t } from "../i18n/i18n";
+import { currentLeague, loadLeagues, prices, refreshPrices } from "../market/prices";
+import { textIn } from "../ui/field";
+import "./form.css";
+import { useSettings } from "./use-settings";
 
-const settings = ref<Settings | null>(null);
-const leagueError = ref("");
-
-async function setLeague(league: string) {
-  const next = await saveSettings({ prices: { league } });
-  settings.value = next;
-  refreshPrices(next.prices);
+const { settings, error, save } = useSettings();
+const chosen = computed(() => settings.value?.prices.league ?? "");
+const current = computed(() => currentLeague(prices.leagues));
+/** One that has ended is still the user's choice. */
+const isGone = computed(() => !!chosen.value && prices.leagues.every(({ name }) => name !== chosen.value));
+async function choose(league: string) {
+  await save({ prices: { league } });
+  void refreshPrices(settings.value!.prices);
 }
-
-let unlisten: UnlistenFn | undefined;
-onMounted(async () => {
-  settings.value = await getSettings();
-  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
-  loadLeagues().catch((e) => (leagueError.value = String(e)));
-});
-onUnmounted(() => unlisten?.());
+const unknown = ref("");
+onMounted(() => loadLeagues().catch((failure) => { unknown.value = String(failure); }));
 </script>
 
 <template>
-  <div v-if="settings" class="league">
-    <div class="row">
-      <span class="name">{{ t("League") }}</span>
-      <select :value="settings.prices.league" @change="setLeague(($event.target as HTMLSelectElement).value)">
-        <option value="">
-          {{ currentLeague(prices.leagues) ? t("Current league: {league}", { league: currentLeague(prices.leagues) }) : t("Current league (softcore)") }}
-        </option>
-        <option v-for="l in prices.leagues" :key="l.name" :value="l.name">{{ l.displayName }}</option>
-        <option
-          v-if="settings.prices.league && !prices.leagues.some((l) => l.name === settings!.prices.league)"
-          :value="settings.prices.league"
-        >
-          {{ settings.prices.league }}
-        </option>
+  <div v-if="settings" class="form league">
+    <label class="line">
+      {{ t("League") }}
+      <select :value="chosen" @change="choose(textIn($event))">
+        <option value="">{{ current ? t("Current league: {league}", { league: current }) : t("Current league (softcore)") }}</option>
+        <option v-for="{ name, displayName } in prices.leagues" :key="name" :value="name">{{ displayName }}</option>
+        <option v-if="isGone" :value="chosen">{{ chosen }}</option>
       </select>
-    </div>
-    <p class="help">
-      {{ t("Used by every check: the currency prices and the price check.") }}
-      <template v-if="!settings.prices.league">{{ t("Follows the new league by itself when it starts.") }}</template>
-      <template v-if="leagueError"> · {{ leagueError }}</template>
-    </p>
+    </label>
+    <p>{{ t("Used by every check: the currency prices and the price check.") }} {{ chosen ? "" : t("Follows the new league by itself when it starts.") }}</p>
+    <p v-if="error || unknown" class="error" role="alert">{{ t(error || unknown) }}</p>
   </div>
 </template>
 
 <style scoped>
-.league { border: 1px solid #365057; border-radius: 6px; background: #17262a; padding: 0.5rem 0.7rem; margin-bottom: 0.8rem; }
-.row { display: flex; align-items: center; gap: 0.8rem; }
-.name { color: #f2b84b; font-size: 1.1rem; }
-select { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.4rem; }
-.help { color: #84989a; font-size: 0.85em; margin: 0.3rem 0 0; }
+.league { gap: 0.4rem; margin-bottom: 1rem; padding: 0.7rem 0.9rem; border-left: 3px solid #f2b84b; background: #17262a; }
 </style>

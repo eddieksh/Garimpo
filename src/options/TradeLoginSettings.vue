@@ -1,180 +1,84 @@
 <script setup lang="ts">
-import AppIcon from "../ui/AppIcon.vue";
-// Options → Price check → Travel to hideout: the user's trade-site login (POESESSID), opt-in,
-// behind a warning. The value is sent to the backend once and never comes back: the field then
-// only shows ******. Also the user's account name, so the price check hides their own listings.
-import { onMounted, onUnmounted, ref } from "vue";
+// Who the user is on the official site. Their account's name, to leave their own offers out of the prices; and, only if
+// they want it, their login, to go to a seller's hideout from the overlay. The login goes to the part of Garimpo that
+// keeps it encrypted, and never comes back here.
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Settings } from "./settings";
-import { DEFAULT_TRADE_OPTIONS } from "../trade/search-options";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { t } from "../i18n/i18n";
+import AppIcon from "../ui/AppIcon.vue";
+import "./form.css";
+import KeptSecret from "./KeptSecret.vue";
+import { useSettings } from "./use-settings";
 
-const settings = ref<Settings | null>(null);
-const saved = ref(false);
-const editing = ref(false);
-const input = ref("");
-const message = ref("");
-const showGuide = ref(false);
-/** The official site's login window is open. */
-const opening = ref(false);
-/** The account name is shown as ****** once saved, like the login; Change shows the field again. */
-const editingAccount = ref(false);
-const accountInput = ref("");
-/** Where the account name shows, and the trade page, whose POESESSID cookie is needed. */
-const openAccount = () => openUrl("https://www.pathofexile.com/my-account");
-const openSite = () => openUrl("https://pathofexile2.com/trade");
-
-const trade = () => ({ ...DEFAULT_TRADE_OPTIONS, ...settings.value?.trade });
-
-async function setAccount(account: string) {
-  settings.value = await saveSettings({ trade: { account: account.trim() } });
+const { settings, save } = useSettings();
+const account = computed(() => settings.value?.trade.account ?? "");
+async function keepAccount(name: string) {
+  await save({ trade: { account: name } });
+  return true;
 }
 
-function changeAccount() {
-  accountInput.value = trade().account;
-  editingAccount.value = true;
-}
-
-async function saveAccount() {
-  await setAccount(accountInput.value);
-  accountInput.value = "";
-  editingAccount.value = false;
-}
-
-async function removeAccount() {
-  await setAccount("");
-  editingAccount.value = false;
-}
-
-/** The official site in a window of its own: Garimpo takes the session from it once logged in. */
-async function openLogin() {
-  message.value = "";
-  opening.value = true;
+const isLoggedIn = ref(false);
+/** The site's own window is being opened. */
+const isOpening = ref(false);
+const isExplained = ref(false);
+/** How the last thing went: in the user's language already. */
+const said = ref<{ text: string; isError?: boolean }>();
+/** Returns whether it went well. */
+async function attempt(what: () => Promise<unknown>, done: () => string): Promise<boolean> {
+  said.value = undefined;
   try {
-    await invoke("trade_login_open");
-    message.value = t("Log in on the window that opened. It closes by itself once you're in; if it doesn't, paste the POESESSID below.");
-  } catch (e) {
-    message.value = String(e);
-  } finally {
-    opening.value = false;
+    await what();
+    said.value = { text: done() };
+    return true;
+  } catch (failure) {
+    said.value = { text: t(String(failure)), isError: true };
+    return false;
   }
 }
-
-const savedText = () => (trade().account ? t("Saved.") : t("Saved. Type your account name below to hide your own items."));
-
-function loginDone(done: { error: string | null }) {
-  if (done.error) {
-    message.value = done.error;
-    return;
-  }
-  saved.value = true;
-  editing.value = false;
-  input.value = "";
-  message.value = savedText();
+const loggedIn = () => {
+  isLoggedIn.value = true;
+  return account.value ? t("Saved.") : t("Saved. Type your account name above to hide your own items.");
+};
+const keepLogin = (id: string) => (id
+  ? attempt(() => invoke("trade_login_set", { id }), loggedIn)
+  : attempt(() => invoke("trade_login_clear"), () => { isLoggedIn.value = false; return t("Login removed from this PC."); }));
+async function logIn() {
+  isOpening.value = true;
+  await attempt(() => invoke("trade_login_open"), () => t("Log in on the window that opened. It closes by itself once you're in; if it doesn't, paste the POESESSID below."));
+  isOpening.value = false;
 }
 
-async function saveLogin() {
-  message.value = "";
-  try {
-    await invoke("trade_login_set", { id: input.value });
-    input.value = "";
-    saved.value = true;
-    editing.value = false;
-    message.value = savedText();
-  } catch (e) {
-    message.value = t(String(e));
-  }
-}
-
-async function removeLogin() {
-  message.value = "";
-  try {
-    await invoke("trade_login_clear");
-    saved.value = false;
-    editing.value = false;
-    message.value = t("Login removed from this PC.");
-  } catch (e) {
-    message.value = String(e);
-  }
-}
-
-let unlisten: UnlistenFn | undefined;
-let unlistenLogin: UnlistenFn | undefined;
-onMounted(async () => {
-  settings.value = await getSettings();
-  saved.value = await invoke<boolean>("trade_login_status").catch(() => false);
-  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
-  unlistenLogin = await listen<{ error: string | null }>("trade-login-done", ({ payload }) => loginDone(payload));
-});
-onUnmounted(() => {
-  unlisten?.();
-  unlistenLogin?.();
-});
+const listening = listen<{ error: string | null }>("trade-login-done", ({ payload: { error } }) => { said.value = error ? { text: t(error), isError: true } : { text: loggedIn() }; });
+onMounted(async () => { isLoggedIn.value = await invoke<boolean>("trade_login_status").catch(() => false); });
+onUnmounted(() => listening.then((stop) => stop(), () => {}));
 </script>
 
 <template>
-  <div v-if="settings" class="login">
-    <p class="name">{{ t("Your account") }}</p>
-    <div class="row">
-      <template v-if="trade().account && !editingAccount">
-        <input class="account" type="text" value="******" readonly />
-        <button @click="changeAccount">{{ t("Change") }}</button>
-        <button @click="removeAccount">{{ t("Remove") }}</button>
-      </template>
-      <template v-else>
-        <input
-          v-model="accountInput"
-          class="account"
-          type="text"
-          placeholder="Name#1234"
-          autocomplete="off"
-          spellcheck="false"
-          @keydown.enter="saveAccount"
-        />
-        <button :disabled="!accountInput.trim()" @click="saveAccount">{{ t("Save") }}</button>
-        <button v-if="editingAccount" @click="editingAccount = false">{{ t("Cancel") }}</button>
-      </template>
-      <button class="link" @click="openAccount">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
-    </div>
-    <p class="help">{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
+  <div v-if="settings" class="form">
+    <h3>{{ t("Your account") }}</h3>
+    <KeptSecret :label="t('Your account')" hint="Name#1234" :is-kept="!!account" :keep="keepAccount">
+      <button type="button" class="link" @click="openUrl('https://www.pathofexile.com/my-account')">{{ t("Open pathofexile.com") }} <AppIcon name="external-link" /></button>
+    </KeptSecret>
+    <p>{{ t("Your Path of Exile account name, with its # and 4 digits: pathofexile.com shows it at the top left once you're logged in (“Logged in as Name#1234”). Only used on this PC, to leave your own items for sale out of the prices: it isn't sent anywhere and nobody sees it.") }}</p>
 
-    <p class="name next">{{ t("Travel to hideout from the overlay") }}</p>
-    <div class="danger">
-      <p class="rule">⚠ {{ t("This uses your login to the Path of Exile website (POESESSID).") }}</p>
-      <p>
-        {{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; Garimpo can't be held responsible.") }}
-      </p>
-      <p>
-        {{ t("Garimpo keeps it encrypted on this PC (only your Windows account can read it), sends it only to the official Path of Exile sites, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}
-      </p>
+    <h3>{{ t("Travel to hideout from the overlay") }}</h3>
+    <div class="careful">
+      <strong>⚠ {{ t("This uses your login to the Path of Exile website (POESESSID).") }}</strong>
+      <p>{{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; Garimpo can't be held responsible.") }}</p>
+      <p>{{ t("Garimpo keeps it encrypted on this PC (only your Windows account can read it), sends it only to the official Path of Exile sites, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}</p>
     </div>
-
-    <div v-if="!saved || editing" class="row field">
-      <button class="primary" :disabled="opening" @click="openLogin">{{ t("Log in with Path of Exile") }}</button>
-      <span class="help">{{ t("Opens the official site in its own window: your password is typed there, and Garimpo doesn't see it.") }}</span>
+    <div v-if="!isLoggedIn">
+      <button type="button" class="main log-in" :disabled="isOpening" @click="logIn">{{ t("Log in with Path of Exile") }}</button>
+      <p>{{ t("Opens the official site in its own window: your password is typed there, and Garimpo doesn't see it.") }}</p>
     </div>
-    <div class="row field">
-      <template v-if="saved && !editing">
-        <input class="secret" type="text" value="******" readonly />
-        <button @click="editing = true">{{ t("Change") }}</button>
-        <button @click="removeLogin">{{ t("Remove") }}</button>
-      </template>
-      <template v-else>
-        <input v-model="input" class="secret" type="password" placeholder="POESESSID" autocomplete="off" spellcheck="false" @keydown.enter="saveLogin" />
-        <button :disabled="!input.trim()" @click="saveLogin">{{ t("Save") }}</button>
-        <button v-if="editing" @click="editing = false">{{ t("Cancel") }}</button>
-      </template>
-      <button class="link" @click="showGuide = !showGuide">{{ t("Where do I find it?") }}</button>
-    </div>
-    <p v-if="message" class="message">{{ message }}</p>
-
-    <ol v-if="showGuide" class="guide">
-      <li>
-        {{ t("In your browser, open pathofexile2.com and log in.") }}
-        <button class="link" @click="openSite">{{ t("Open pathofexile2.com") }} <AppIcon name="external-link" /></button>
-      </li>
+    <KeptSecret label="POESESSID" hint="POESESSID" hidden :is-kept="isLoggedIn" :keep="keepLogin">
+      <button type="button" class="link" :aria-expanded="isExplained" @click="isExplained = !isExplained">{{ t("Where do I find it?") }}</button>
+    </KeptSecret>
+    <p v-if="said" role="status" :class="said.isError ? 'error' : 'done'">{{ said.text }}</p>
+    <ol v-if="isExplained">
+      <li>{{ t("In your browser, open pathofexile2.com and log in.") }} <button type="button" class="link" @click="openUrl('https://pathofexile2.com/trade')">{{ t("Open pathofexile2.com") }} <AppIcon name="external-link" /></button></li>
       <li>{{ t("Press F12 to open the developer tools.") }}</li>
       <li>{{ t("Chrome, Edge, Opera, Brave: tab Application → Cookies → https://pathofexile2.com. Firefox: tab Storage → Cookies → https://pathofexile2.com.") }}</li>
       <li>{{ t("Find the line named POESESSID and copy its value (32 letters and digits).") }}</li>
@@ -184,23 +88,5 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.name { color: #eaf0ea; margin: 0.3rem 0; }
-.next { margin-top: 0.8rem; }
-.row .help { margin: 0; flex: 1; min-width: 14rem; }
-.row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.field { margin-top: 0.5rem; }
-input { background: #0f1b1e; color: #eaf0ea; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.25rem 0.45rem; font: inherit; }
-.account { width: 14rem; }
-.secret { width: 16rem; font-family: monospace; }
-button { background: #17262a; color: #c0cdca; border: 1px solid #2b3d42; border-radius: 4px; padding: 0.2rem 0.6rem; cursor: pointer; font: inherit; }
-button.primary { background: #6fd08c; border-color: #6fd08c; color: #0d181b; font-weight: 600; padding: 0.35rem 0.9rem; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.link { background: none; border: none; color: #6fd08c; text-decoration: underline; padding: 0; }
-.danger { border: 1px solid #a8433a; background: #2a1512; border-radius: 4px; padding: 0.4rem 0.7rem; color: #e8c8c0; font-size: 0.9em; }
-.danger p { margin: 0.25rem 0; }
-.rule { color: #ff8a7a; font-weight: 600; }
-.help { color: #84989a; font-size: 0.85em; margin: 0.2rem 0 0.6rem; }
-.message { color: #c0cdca; font-size: 0.85em; margin: 0.3rem 0; }
-.guide { color: #c0cdca; font-size: 0.85em; margin: 0.4rem 0 0; padding-left: 1.3rem; }
-.guide li { margin: 0.15rem 0; }
+ol { margin: 0; padding-left: 1.4rem; color: #c0cdca; font-size: 0.88em; line-height: 1.6; }
 </style>

@@ -17,6 +17,15 @@ export function applyChanges<T>(to: T, changes: Changes<NoInfer<T>>): T {
   return Object.fromEntries(all) as T;
 }
 
+/** One change and then another, in one. */
+export function joinChanges<T>(first: Changes<T>, then: Changes<T>): Changes<T> {
+  const all = { ...(first as Fields) };
+  for (const [name, change] of Object.entries(then as Fields)) {
+    if (change !== undefined) all[name] = hasFields(all[name]) && hasFields(change) ? joinChanges(all[name], change) : change;
+  }
+  return all as Changes<T>;
+}
+
 /** What makes `after` of `before`. */
 export function changesBetween<T extends object>(before: T, after: T): Changes<T> {
   const [was, is] = [before, after] as Fields[];

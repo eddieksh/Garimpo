@@ -1,0 +1,32 @@
+/* The look of the pages of the options: <section class="form">. */
+.form { display: grid; gap: 0.9rem; max-width: 52rem; color: #eaf0ea; }
+.form > *, .form fieldset > * { min-width: 0; }
+.form h2 { margin: 0; color: #f2b84b; font-size: 1.1rem; }
+.form h3 { margin: 0.4rem 0 -0.5rem; color: #f2b84b; font-size: 0.95rem; }
+.form p { margin: 0; color: #9db0b0; font-size: 0.88em; line-height: 1.5; }
+.form fieldset { display: grid; gap: 0.35rem; margin: 0; padding: 0; border: 0; }
+.form legend { margin-bottom: 0.35rem; padding: 0; font-weight: 600; }
+.form label { display: flex; align-items: baseline; gap: 0.5rem; cursor: pointer; }
+.form fieldset > label { color: #c0cdca; }
+.form [type="checkbox"], .form [type="radio"] { flex: none; margin: 0; accent-color: #6fd08c; translate: 0 0.12em; }
+.form .about { display: grid; gap: 0.3rem; margin: 0.15rem 0 0 1.65rem; }
+.form .unavailable { opacity: 0.55; }
+.form .line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; }
+.form select, .form [type="text"], .form [type="search"], .form [type="number"], .form [type="password"] { padding: 0.3rem 0.5rem; border: 1px solid #46626a; border-radius: 5px; background: #17262a; color: #eaf0ea; font: inherit; }
+.form [type="number"] { width: 4rem; }
+.form [type="range"] { accent-color: #6fd08c; }
+.form [type="color"] { width: 2rem; height: 1.4rem; padding: 0; border: 1px solid #46626a; border-radius: 3px; background: none; cursor: pointer; }
+.form button { padding: 0.3rem 0.8rem; border: 1px solid #46626a; border-radius: 5px; background: #2b3d42; color: #eaf0ea; font: inherit; cursor: pointer; }
+.form button:hover:not(:disabled) { border-color: #6d8e97; }
+.form button:disabled { opacity: 0.55; cursor: default; }
+.form .main { border-color: #6fd08c; background: #6fd08c; color: #0a1416; font-weight: 600; }
+.form .link { padding: 0; border: 0; background: none; color: #6fd08c; text-decoration: underline; }
+.form :is(button, input, select):focus-visible { outline: 2px solid #f2b84b; outline-offset: 2px; }
+.form .slide { display: grid; grid-template-columns: 11rem minmax(6rem, 20rem) 6rem; align-items: center; gap: 0.7rem; }
+.form .done { color: #8fd6a8; }
+.form .error { color: #ff8a7e; }
+.form .careful { display: grid; gap: 0.35rem; padding: 0.6rem 0.8rem; border: 1px solid #a8433a; border-radius: 5px; background: #2a1512; }
+.form .careful p { color: #e8c8c0; }
+.form .careful strong { color: #ff8a7e; }
+.form .warning { color: #e0a84a; }
+@media (max-width: 560px) { .form .slide { grid-template-columns: 1fr 4rem; } .form .slide > :first-child { grid-column: 1 / -1; } }

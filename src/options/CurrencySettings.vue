@@ -1,92 +1,56 @@
 <script setup lang="ts">
+// The currencies already ticked over an item: one, or several where the bar takes several.
+import { watch } from "vue";
+import { AVAILABLE_CURRENCIES, BASIC_CURRENCIES, type CurrencyId } from "../craft/currencies";
 import { t } from "../i18n/i18n";
-import { onMounted, onUnmounted, ref } from "vue";
-import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { getSettings, saveSettings, type Settings } from "./settings";
-import { BASIC_CURRENCIES, AVAILABLE_CURRENCIES, type CurrencyId } from "../craft/currencies";
+import "./form.css";
+import OneOf from "./OneOf.vue";
+import { useSettings } from "./use-settings";
 
-const settings = ref<Settings | null>(null);
+const say = (text: string) => text;
+const MOST_USED: CurrencyId = "exalted";
+const TAKES = [{ is: false, text: say("One currency at a time: clicking one unticks the other") }, { is: true, text: say("Several at once: their lists are combined") }];
+const ABOUT = {
+  one: say("Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time."),
+  several: say("Ticked in the overlay's currency bar when an item is shown, if they can be used on it."),
+};
 
-async function save(defaultCurrencies: CurrencyId[]) {
-  if (!settings.value) return;
-  settings.value = await saveSettings({ defaultCurrencies });
-}
-
-/** One at a time: one default currency, the Exalted Orb if it was ticked (the most used), else the first. */
-const oneOf = (list: CurrencyId[]): CurrencyId[] => (list.includes("exalted") ? ["exalted"] : list.slice(0, 1));
-
-async function setMulti(currencyMulti: boolean) {
-  if (!settings.value) return;
-  const defaultCurrencies = currencyMulti ? settings.value.defaultCurrencies : oneOf(settings.value.defaultCurrencies);
-  settings.value = await saveSettings({ currencyMulti, defaultCurrencies });
-}
-
-function toggle(id: CurrencyId) {
-  const list = settings.value?.defaultCurrencies ?? [];
-  if (list.includes(id)) save(list.filter((c) => c !== id));
-  else save(settings.value?.currencyMulti ? [...list, id] : [id]);
-}
-
-let unlisten: UnlistenFn | undefined;
-onMounted(async () => {
-  settings.value = await getSettings();
-  // Several defaults left from "several at once" (or the first start): one, as the bar takes one.
-  if (!settings.value.currencyMulti && settings.value.defaultCurrencies.length > 1) await save(oneOf(settings.value.defaultCurrencies));
-  unlisten = await listen<Settings>("settings-changed", ({ payload }) => (settings.value = payload));
+const { settings, error, save } = useSettings();
+const oneOf = (ids: CurrencyId[]) => (ids.includes(MOST_USED) ? [MOST_USED] : ids.slice(0, 1));
+// A new install has several, and a bar that takes one.
+watch(settings, (now) => {
+  if (now && !now.currencyMulti && now.defaultCurrencies.length > 1) save({ defaultCurrencies: oneOf(now.defaultCurrencies) });
 });
-onUnmounted(() => unlisten?.());
+function toggle(id: CurrencyId) {
+  const { currencyMulti, defaultCurrencies: ids } = settings.value!;
+  const others = ids.filter((one) => one !== id);
+  save({ defaultCurrencies: others.length < ids.length ? others : currencyMulti ? [...ids, id] : [id] });
+}
 </script>
 
 <template>
-  <section v-if="settings" class="currencies">
+  <section v-if="settings" class="form">
     <h2>{{ t("Currency bar") }}</h2>
-    <div class="mode">
-      <label><input type="radio" :checked="!settings.currencyMulti" @change="setMulti(false)" /> {{ t("One currency at a time: clicking one unticks the other") }}</label>
-      <label><input type="radio" :checked="settings.currencyMulti" @change="setMulti(true)" /> {{ t("Several at once: their lists are combined") }}</label>
-    </div>
-    <h2 class="next">{{ t("Default currencies") }}</h2>
-    <p class="help">
-      {{
-        t(
-          settings.currencyMulti
-            ? "Ticked in the overlay's currency bar when an item is shown, if they can be used on it."
-            : "Ticked in the overlay's currency bar when an item is shown, if it can be used on it: one at most, as the bar takes one at a time.",
-        )
-      }}
-    </p>
-    <div class="list">
-      <button
-        v-for="c in AVAILABLE_CURRENCIES"
-        :key="c.id"
-        class="currency"
-        :class="{ active: settings.defaultCurrencies.includes(c.id) }"
-        :title="`${c.name}\n${t(c.effect)}`"
-        @click="toggle(c.id)"
-      >
-        <img :src="c.icon" :alt="c.name" />
-        <span>{{ t(c.name) }}</span>
+    <p v-if="error" class="error" role="alert">{{ t(error) }}</p>
+    <OneOf :title="t('Ticked at a time')" :answers="TAKES" :chosen="settings.currencyMulti" @choose="(currencyMulti) => save({ currencyMulti })" />
+    <h3>{{ t("Default currencies") }}</h3>
+    <p>{{ t(settings.currencyMulti ? ABOUT.several : ABOUT.one) }}</p>
+    <div class="currencies">
+      <button v-for="{ id, name, effect, icon } in AVAILABLE_CURRENCIES" :key="id" type="button" class="currency" :aria-pressed="settings.defaultCurrencies.includes(id)" :title="`${name}\n${t(effect)}`" @click="toggle(id)">
+        <img :src="icon" alt="" />{{ t(name) }}
       </button>
     </div>
-    <button v-if="settings.currencyMulti" class="reset" @click="save([...BASIC_CURRENCIES])">{{ t("Reset to basic currencies") }}</button>
-    <button v-else-if="settings.defaultCurrencies.length" class="reset" @click="save([])">{{ t("None by default") }}</button>
+    <div class="line">
+      <button v-if="settings.currencyMulti" type="button" class="usual" @click="save({ defaultCurrencies: [...BASIC_CURRENCIES] })">{{ t("Reset to basic currencies") }}</button>
+      <button v-else type="button" class="none" :disabled="!settings.defaultCurrencies.length" @click="save({ defaultCurrencies: [] })">{{ t("None by default") }}</button>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.currencies { margin-top: 1.2rem; }
-h2 { font-size: 1.1rem; color: #f2b84b; margin: 0 0 0.2rem; }
-.help { color: #84989a; font-size: 0.85em; margin: 0 0 0.5rem; }
-.mode { display: flex; flex-direction: column; gap: 0.2rem; margin: 0 0 0.9rem; color: #eaf0ea; }
-.mode label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; }
-h2.next { margin-top: 0.4rem; }
-.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem; }
-.currency {
-  display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.5rem; cursor: pointer; text-align: left;
-  background: #17262a; color: #84989a; border: 1px solid #2b3d42; border-radius: 4px; opacity: 0.6;
-}
-.currency img { width: 1.8rem; height: 1.8rem; object-fit: contain; }
-.currency.active { color: #eaf0ea; border-color: #6fd08c; background: #15352a; opacity: 1; }
-.currency:hover { border-color: #6d8e97; }
-.reset { margin-top: 0.5rem; background: #2b3d42; color: #eaf0ea; border: 1px solid #46626a; padding: 0.25rem 0.8rem; cursor: pointer; }
-.reset:hover { border-color: #6d8e97; }
+.currencies { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.4rem; }
+.form .currency { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.6rem; border-color: #2b3d42; background: #17262a; color: #9db0b0; text-align: left; }
+.form .currency[aria-pressed="true"] { border-color: #6fd08c; background: #15352a; color: #eaf0ea; }
+img { width: 1.8rem; height: 1.8rem; object-fit: contain; opacity: 0.6; }
+[aria-pressed="true"] img { opacity: 1; }
 </style>
