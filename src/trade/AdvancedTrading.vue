@@ -45,7 +45,7 @@ import { LEAGUE_UNKNOWN } from "../market/league";
 import { loadLeagues, prices } from "../market/prices";
 import type { CopiedItem } from "../item/item";
 import type { ItemRules } from "../item/tier-rules";
-import { SALE_TYPES, type TradeOptions } from "./trade";
+import { SALE_TYPES, type TradeOptions } from "./search-options";
 import { exchangeOffers, marketName, sortOffers } from "../market/market";
 import { errorText } from "./listing";
 import { instantBuyoutFromSearch } from "./listing-sale-type";

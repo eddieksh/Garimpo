@@ -6,7 +6,9 @@ import rareCrossbow from "../item/fixtures/rare-crossbow.txt?raw";
 import rareWaystone from "../item/fixtures/rare-waystone.txt?raw";
 import uniqueBelt from "../item/fixtures/unique-belt.txt?raw";
 import { modData } from "../data/mod-data";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, startRarity, tradeQuery, tradeRows } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, startRarity } from "./search-options";
+import { presetPicks, tradeQuery } from "./trade-query";
+import { tradeRows } from "./trade-rows";
 import {
   activeFilters, buildExchangeQuery, buildQuery, checkSort, emptyExchange, emptySearch, exchangeSiteUrl, filterMatches, findNames, findStats, needsLogin, newGroup,
   searchFromQuery, setFilter, siteUrl, sortChoices, startFromItem, statText, STATS, TRADE_DATA, type AdvancedSearch,

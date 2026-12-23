@@ -14,7 +14,7 @@ import { isOwnAccount } from "../trade/trade-listing";
 import { LEAGUE_UNKNOWN } from "./league";
 import { ninjaUrl, priceLabel, prices, valueLabel } from "./prices";
 import { modData } from "../data/mod-data";
-import type { TradeOptions } from "../trade/trade";
+import type { TradeOptions } from "../trade/search-options";
 import { t } from "../i18n/i18n";
 
 const props = defineProps<{

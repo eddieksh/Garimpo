@@ -5,7 +5,7 @@ import type { CurrencyId } from "../craft/currencies";
 import type { HunterSettings } from "../hunter/hunter";
 import type { FollowedItem } from "../market/rows";
 import type { ItemRules } from "../item/tier-rules";
-import type { RarityFilter, StartTicks, UniqueTicks } from "../trade/trade";
+import type { RarityFilter, StartTicks, UniqueTicks } from "../trade/search-options";
 
 export interface Binding {
   /**

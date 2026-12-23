@@ -11,7 +11,7 @@ import type { ItemRules } from "../item/tier-rules";
 import { age, currencyIcon, currencyName, errorText } from "./listing";
 import type { ListingItem } from "./listing-item";
 import { sellerQuery, type Listing } from "./trade-listing";
-import { tradeUrl } from "./trade";
+import { tradeUrl } from "./trade-query";
 
 const props = defineProps<{
   /** `times`: that many of the same seller, at that price. */

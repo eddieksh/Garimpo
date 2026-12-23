@@ -8,7 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "./settings";
-import { DEFAULT_TRADE_OPTIONS } from "../trade/trade";
+import { DEFAULT_TRADE_OPTIONS } from "../trade/search-options";
 import { t } from "../i18n/i18n";
 
 const settings = ref<Settings | null>(null);

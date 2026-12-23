@@ -1,7 +1,8 @@
 // The price check's list, on the model of Exiled Exchange 2 (docs/EE2-LICENSE.txt): each thing the
 // item has is asked for once. What the trade site adds up (defences, DPS, life, resistances) is one
 // row, its modifiers are kept apart; what hardly changes a price is hidden, with the reason.
-import type { TradeOptions, TradeRow, TradeRows } from "./trade";
+import type { TradeOptions } from "./search-options";
+import type { TradeRow, TradeRows } from "./trade-rows";
 
 const say = (text: string) => text;
 

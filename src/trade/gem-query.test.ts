@@ -1,7 +1,7 @@
 import {expect,it} from "vitest";
 import {readItem} from "../item/item";
-import {canPriceCheck,gemQuery} from "./gem-trade";
-import {tradeSearch} from "./trade";
+import { canPriceCheck, gemQuery } from "./trade-query";
+import { tradeSearch } from "./trade-query";
 import {marketName} from "../market/market";
 import data from "../data/mod-data.json";
 import type { ModData } from "../data/game-data";

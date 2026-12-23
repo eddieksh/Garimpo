@@ -13,7 +13,7 @@ import { modTypes, ruleFamilies } from "./tier-rules";
 import { scoreSkipped } from "./gear-score";
 import { canBeRare, readItem, type CopiedItem } from "./item";
 import { currentModTiers, isRelic } from "./pools";
-import { tradeSearch } from "../trade/trade";
+import { tradeSearch } from "../trade/trade-query";
 
 const data = modData;
 const read = (text: string): CopiedItem => readItem(text)!;

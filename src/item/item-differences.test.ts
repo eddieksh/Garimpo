@@ -1,7 +1,7 @@
 import { readItem } from "./item";
 import { describe, it, expect } from "vitest";
-import { compareEffects, compareTotals } from "./compare-effects";
-import { tradeRows } from "../trade/trade";
+import { compareEffects, compareTotals } from "./item-differences";
+import { tradeRows } from "../trade/trade-rows";
 import { modData } from "../data/mod-data";
 const item = (lines: string[]) => ({ ...readItem("Item Class: Gloves\nRarity: Rare\nTest\nLinen Gloves\n--------\nItem Level: 66")!, mods: [{ kind: "prefix" as const, tags: [], lines }] });
 const compare = (a: string[], b: string[]) => compareEffects(item(a), item(b), modData);
@@ -56,7 +56,7 @@ it("keeps potentially local effects separate across item classes", () => {
 });
 
 it("groups additions and removals with neutral numeric changes", async () => {
-  const { groupEffects } = await import("./compare-effects");
+  const { groupEffects } = await import("./item-differences");
   const groups = groupEffects(compare(["Cannot be Frozen", "20% reduced Damage"], ["Cannot be Stunned", "10% reduced Damage"]));
   expect(groups.map(g => g.title)).toEqual(["Gains", "Losses", "Changes"]);
   expect(groups[2].rows[0]).toMatchObject({ kind: "changed", diff: "+10%", line: "20% reduced Damage" });

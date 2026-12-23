@@ -3,9 +3,9 @@ import gloves from "../item/fixtures/rare-gloves.txt?raw";
 import official from "../item/fixtures/trade-filters-official.json";
 import { readItem } from "../item/item";
 import { bySeller, freeAffixes, LISTED, looksPriceFixed, noFilters, possibleUniques, priceRange, priceNote, notedPrice, ownPriceSays, withFilters } from "./price-check";
-import { canPriceCheck } from "./gem-trade";
+import { canPriceCheck } from "./trade-query";
 import { modData } from "../data/mod-data";
-import { tradeSearch } from "./trade";
+import { tradeSearch } from "./trade-query";
 import type { Listing } from "./trade-listing";
 import type { UniqueSnapshot } from "../market/unique-prices";
 

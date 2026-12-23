@@ -23,7 +23,7 @@ import { hasModPool, screenFamilies, screenItem } from "../ground/screen-familie
 import MarketView from "../market/MarketView.vue";
 import { exchangeUrl, marketName } from "../market/market";
 import type { CopiedItem } from "../item/item";
-import { canPriceCheck } from "../trade/gem-trade";
+import { canPriceCheck } from "../trade/trade-query";
 
 import { applyLanguage, t } from "../i18n/i18n";
 import { debugState, watchDebugState } from "../shell/debug";
@@ -36,7 +36,8 @@ import { priceTag, showGroundLabels, type GroundLabel } from "../ground/ground-l
 import { createMarketPrices } from "../market/base-prices";
 import { followLeague, LEAGUE_UNKNOWN } from "../market/league";
 import { modData } from "../data/mod-data";
-import { UNKNOWN_BASE, tradeSearch, tradeUrl } from "../trade/trade";
+import { UNKNOWN_BASE } from "../trade/trade-rows";
+import { tradeSearch, tradeUrl } from "../trade/trade-query";
 import { debugLog } from "../shell/debug";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { frameOwner } from "./frame-owner";

@@ -3,7 +3,7 @@ import GameTerms from "./GameTerms.vue";
 import UtilityCrafts from "../craft/UtilityCrafts.vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { modData } from "../data/mod-data";
-import { compareEffects, compareTotals, groupEffects } from "./compare-effects";
+import { compareEffects, compareTotals, groupEffects } from "./item-differences";
 import { t } from "../i18n/i18n";
 import type { ItemSection } from "../options/settings";
 import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances } from "../craft/chances";

@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { readItem } from "./item";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows } from "../trade/trade";
+import { DEFAULT_TRADE_OPTIONS } from "../trade/search-options";
+import { presetPicks, tradeQuery } from "../trade/trade-query";
+import { tradeRows } from "../trade/trade-rows";
 import type { ModData } from "../data/game-data";
 import data from "../data/mod-data.json";
 import fixture from "./fixtures/distorted-amulet.txt?raw";

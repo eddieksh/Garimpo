@@ -3,7 +3,7 @@
 import { onMounted, onUnmounted, ref } from "vue";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getSettings, saveSettings, type Settings } from "./settings";
-import { DEFAULT_TRADE_OPTIONS, SALE_TYPES } from "../trade/trade";
+import { DEFAULT_TRADE_OPTIONS, SALE_TYPES } from "../trade/search-options";
 import type { SaleType } from "./settings";
 import { t } from "../i18n/i18n";
 import TradeLoginSettings from "./TradeLoginSettings.vue";

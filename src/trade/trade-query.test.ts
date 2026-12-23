@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import modData from "../data/mod-data.json";
 import { readItem } from "../item/item";
 import type { ModData } from "../data/game-data";
-import { DEFAULT_TRADE_OPTIONS, presetPicks, tradeQuery, tradeRows, tradeSearch, tradeUrl, type TradeOptions } from "./trade";
+import { DEFAULT_TRADE_OPTIONS, type TradeOptions } from "./search-options";
+import { presetPicks, tradeQuery, tradeSearch, tradeUrl } from "./trade-query";
+import { tradeRows } from "./trade-rows";
 
 /** Whatever the install defaults are. What is ticked at first: price-stats.test.ts. */
 const OPTIONS = { ...DEFAULT_TRADE_OPTIONS, minPercent: 90 };

@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { modData } from "../data/mod-data";
 import { readItem } from "../item/item";
-import { presetPicks, tradeQuery, tradeRows, tradeSearch, uniqueMinimum, DEFAULT_TRADE_OPTIONS as OPTIONS, type TradeOptions } from "./trade";
+import { presetPicks, tradeQuery, tradeSearch, uniqueMinimum } from "./trade-query";
+import { tradeRows } from "./trade-rows";
+import { DEFAULT_TRADE_OPTIONS as OPTIONS, type TradeOptions } from "./search-options";
 import { statLines } from "./price-stats";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import rareBoots from "../item/fixtures/rare-boots.txt?raw";
