@@ -285,7 +285,7 @@ fn screen_read(app: &AppHandle, auto: bool) {
         overlay::show_after_capture(&app, &hidden);
         // Small game text reads better enlarged: twice up to 1600 px high.
         let scale = if game.height <= 1600 { 2 } else { 1 };
-        let read = image.and_then(|image| ocr::read_both(&image, "en", scale, (game.left, game.top)));
+        let read = image.and_then(|image| ocr::read_both(&image, scale, (game.left, game.top)));
         drop(busy);
         let window = overlay::current_label(&app);
         let event = match read {

@@ -1,23 +1,21 @@
-//! Screen reading: one capture of the game window, read with the OCR engine built into
-//! Windows (Windows.Media.Ocr: offline, nothing to install). Only on the user's key press;
-//! nothing is sent to the game.
+//! Reads what the game only shows. One picture of its window, taken when the user presses the key, and
+//! the text recognition of Windows itself: nothing to install, nothing sent anywhere.
 
 use serde::Serialize;
-use windows::core::{Interface, HSTRING};
 use windows::Globalization::Language;
-use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, SoftwareBitmap};
-use windows::Media::Ocr::OcrEngine;
-use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
+use windows::Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap};
+use windows::Media::Ocr::{OcrEngine, OcrLine};
+use windows::Storage::Streams::DataWriter;
 use windows::Win32::Graphics::Gdi::{
-    BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SelectObject,
-    BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, SRCCOPY,
+    BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush, GetDC,
+    ReleaseDC, SRCCOPY, SelectObject,
 };
-use windows_future::IAsyncOperation;
+use windows::core::HSTRING;
 
 use crate::unique_colour::{Area, is_unique};
 use crate::win::Rect;
 
-/// One line of text read, its box in screen pixels.
+/// Where it is, in the screen's pixels.
 #[derive(Clone, Debug, Serialize)]
 pub struct Line {
     pub text: String,
@@ -25,9 +23,9 @@ pub struct Line {
     pub y: i32,
     pub width: i32,
     pub height: i32,
-    /// Each word's place, to tell apart two labels side by side read as one line.
+    /// Two names side by side on the ground come as one line: the gap between the words tells.
     pub words: Vec<Word>,
-    /// Written or framed in the uniques' colour.
+    /// In the colour of the uniques (unique_colour.rs).
     pub unique: bool,
 }
 
@@ -38,202 +36,196 @@ pub struct Word {
     pub width: i32,
 }
 
-/// An image: BGRA pixels, top row first.
+/// Four bytes a pixel (blue, green, red, opacity), from the top.
 pub struct Image {
     pub width: i32,
     pub height: i32,
     pub pixels: Vec<u8>,
 }
 
-/// Copies this part of the screen (what the user sees: the game, under any overlay).
+/// This part of the screen, as the user sees it.
 pub fn capture(area: Rect) -> Result<Image, String> {
-    let (w, h) = (area.width, area.height);
-    if w <= 0 || h <= 0 {
+    let (width, height) = (area.width, area.height);
+    if width <= 0 || height <= 0 {
         return Err("Nothing to capture.".into());
     }
-    let mut pixels = vec![0u8; (w * h * 4) as usize];
-    // SAFETY: plain GDI calls; every handle made here is released before returning, and the
-    // pixel buffer is exactly w × h × 4 bytes, as the 32-bit top-down DIB asks.
-    unsafe {
-        let screen = GetDC(None);
-        let memory = CreateCompatibleDC(Some(screen));
-        let bitmap = CreateCompatibleBitmap(screen, w, h);
-        let old = SelectObject(memory, bitmap.into());
-        let copied = BitBlt(memory, 0, 0, w, h, Some(screen), area.left, area.top, SRCCOPY | CAPTUREBLT);
-        let mut info = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: w,
-                biHeight: -h,
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
+    let info = BITMAPINFO {
+        bmiHeader: BITMAPINFOHEADER {
+            biSize: size_of::<BITMAPINFOHEADER>() as u32,
+            biWidth: width,
+            biHeight: -height, // From the top.
+            biPlanes: 1,
+            biBitCount: 32,
+            biCompression: BI_RGB.0,
             ..Default::default()
-        };
-        SelectObject(memory, old);
-        let rows = GetDIBits(memory, bitmap, 0, h as u32, Some(pixels.as_mut_ptr().cast()), &mut info, DIB_RGB_COLORS);
-        let _ = DeleteObject(bitmap.into());
-        let _ = DeleteDC(memory);
+        },
+        ..Default::default()
+    };
+    // SAFETY: Windows makes a picture of `width` × `height` pixels of four bytes and says where it is; it
+    // is copied from there before being deleted. Everything made here is given back.
+    let pixels = unsafe {
+        let screen = GetDC(None);
+        let paper = CreateCompatibleDC(Some(screen));
+        let mut start = std::ptr::null_mut();
+        let picture = CreateDIBSection(Some(screen), &info, DIB_RGB_COLORS, &mut start, None, 0);
+        let pixels = picture.and_then(|picture| {
+            let blank = SelectObject(paper, picture.into());
+            let drawn = BitBlt(paper, 0, 0, width, height, Some(screen), area.left, area.top, SRCCOPY | CAPTUREBLT);
+            let _ = GdiFlush();
+            let pixels = drawn.map(|()| std::slice::from_raw_parts(start.cast::<u8>(), width as usize * height as usize * 4).to_vec());
+            SelectObject(paper, blank);
+            let _ = DeleteObject(picture.into());
+            pixels
+        });
+        let _ = DeleteDC(paper);
         ReleaseDC(None, screen);
-        copied.map_err(|e| format!("Screen capture failed: {e}"))?;
-        if rows != h {
-            return Err("Screen capture failed.".into());
-        }
-    }
-    for alpha in pixels.iter_mut().skip(3).step_by(4) {
-        *alpha = 255;
-    }
-    Ok(Image { width: w, height: h, pixels })
-}
-
-/// The OCR engine for the game's language ("en", "fr"), else for the user's languages.
-fn engine(language: &str) -> Result<OcrEngine, String> {
-    let tags: &[&str] = if language == "fr" { &["fr-FR", "fr"] } else { &["en-US", "en-GB", "en"] };
-    for tag in tags {
-        if let Ok(lang) = Language::CreateLanguage(&HSTRING::from(*tag))
-            && OcrEngine::IsLanguageSupported(&lang).unwrap_or(false)
-            && let Ok(engine) = OcrEngine::TryCreateFromLanguage(&lang)
-        {
-            return Ok(engine);
-        }
-    }
-    OcrEngine::TryCreateFromUserProfileLanguages()
-        .map_err(|_| "Windows has no text recognition for your language: add English in Windows' language settings.".to_string())
-}
-
-/// Reads the text in the image. `scale`: the image is enlarged this many times first (small
-/// game text reads better bigger); the boxes are in the original image's pixels, plus `origin`.
-pub fn read(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Result<Vec<Line>, String> {
-    let max = OcrEngine::MaxImageDimension().unwrap_or(4096) as i32;
-    let scale = (scale.max(1) as i32).min((max / image.width.max(image.height)).max(1));
-    let big = if scale > 1 { enlarge(image, scale) } else { Image { width: image.width, height: image.height, pixels: image.pixels.clone() } };
-    let bitmap = to_bitmap(&big).map_err(|e| format!("Text recognition failed: {e}"))?;
-    let result = engine(language)?
-        .RecognizeAsync(&bitmap)
-        .and_then(|op| op.join())
-        .map_err(|e| format!("Text recognition failed: {e}"))?;
-    let mut lines = Vec::new();
-    for line in result.Lines().map_err(|e| e.to_string())? {
-        let text = line.Text().map(|t| t.to_string_lossy()).unwrap_or_default();
-        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-        let s = scale as f32;
-        let mut words = Vec::new();
-        for word in line.Words().map_err(|e| e.to_string())? {
-            if let Ok(r) = word.BoundingRect() {
-                let text = word.Text().map(|t| t.to_string_lossy()).unwrap_or_default();
-                words.push(Word { text, x: origin.0 + (r.X / s) as i32, width: (r.Width / s) as i32 });
-                x0 = x0.min(r.X);
-                y0 = y0.min(r.Y);
-                x1 = x1.max(r.X + r.Width);
-                y1 = y1.max(r.Y + r.Height);
-            }
-        }
-        if text.trim().is_empty() || x0 > x1 {
-            continue;
-        }
-        let (x, y, width, height) = ((x0 / s) as i32, (y0 / s) as i32, ((x1 - x0) / s) as i32, ((y1 - y0) / s) as i32);
-        let unique = is_unique(&image.pixels, image.width, image.height, Area { x, y, width, height });
-        lines.push(Line { text, x: origin.0 + x, y: origin.1 + y, width, height, words, unique });
-    }
-    Ok(lines)
-}
-
-/// Reads the image enlarged, then as it is, and keeps both reads' lines: Windows OCR sometimes
-/// leaves out a whole line at one scale that it reads at the other (a rune of the Runeshape
-/// tome). A line of the second read that overlaps one of the first is left out.
-pub fn read_both(image: &Image, language: &str, scale: u32, origin: (i32, i32)) -> Result<Vec<Line>, String> {
-    let mut lines = read(image, language, scale, origin)?;
-    if scale > 1 {
-        let more = read(image, language, 1, origin).unwrap_or_default();
-        let extra: Vec<Line> = more.into_iter().filter(|m| !lines.iter().any(|l| overlap(l, m))).collect();
-        lines.extend(extra);
-        lines.sort_by_key(|l| (l.y, l.x));
-    }
-    Ok(lines)
-}
-
-/// The two lines share a good part of their height and some of their width.
-fn overlap(a: &Line, b: &Line) -> bool {
-    let shared_h = (a.y + a.height).min(b.y + b.height) - a.y.max(b.y);
-    let shared_w = (a.x + a.width).min(b.x + b.width) - a.x.max(b.x);
-    shared_h * 2 > a.height.min(b.height) && shared_w > 0
-}
-
-/// Each pixel becomes a `scale` × `scale` square.
-fn enlarge(image: &Image, scale: i32) -> Image {
-    let (w, h) = (image.width * scale, image.height * scale);
-    let mut pixels = vec![0u8; (w * h * 4) as usize];
-    for y in 0..h {
-        let src_row = ((y / scale) * image.width * 4) as usize;
-        let dst_row = (y * w * 4) as usize;
-        for x in 0..w {
-            let s = src_row + ((x / scale) * 4) as usize;
-            let d = dst_row + (x * 4) as usize;
-            pixels[d..d + 4].copy_from_slice(&image.pixels[s..s + 4]);
-        }
-    }
-    Image { width: w, height: h, pixels }
-}
-
-fn to_bitmap(image: &Image) -> windows::core::Result<SoftwareBitmap> {
-    let writer = DataWriter::new()?;
-    writer.WriteBytes(&image.pixels)?;
-    let buffer = writer.DetachBuffer()?;
-    SoftwareBitmap::CreateCopyFromBuffer(&buffer, BitmapPixelFormat::Bgra8, image.width, image.height)
-}
-
-/// An image file (PNG, JPEG, WebP…) as BGRA pixels: for tests on saved screenshots.
-#[allow(dead_code)]
-pub fn load(bytes: &[u8]) -> windows::core::Result<Image> {
-    let stream = InMemoryRandomAccessStream::new()?;
-    let writer = DataWriter::CreateDataWriter(&stream)?;
-    writer.WriteBytes(bytes)?;
-    writer.StoreAsync()?.cast::<IAsyncOperation<u32>>()?.join()?;
-    writer.DetachStream()?;
-    stream.Seek(0)?;
-    let decoder = BitmapDecoder::CreateAsync(&stream)?.join()?;
-    let bitmap = decoder.GetSoftwareBitmapConvertedAsync(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Ignore)?.join()?;
-    let (width, height) = (bitmap.PixelWidth()?, bitmap.PixelHeight()?);
-    let mut pixels = vec![0u8; (width * height * 4) as usize];
-    let buffer = windows::Storage::Streams::Buffer::Create(pixels.len() as u32)?;
-    bitmap.CopyToBuffer(&buffer)?;
-    let reader = windows::Storage::Streams::DataReader::FromBuffer(&buffer)?;
-    reader.ReadBytes(&mut pixels)?;
+        pixels
+    };
+    let mut pixels = pixels.map_err(|error| format!("Screen capture failed: {error}"))?;
+    // The screen has no opacity: it comes as 0, which would be nothing at all.
+    pixels.iter_mut().skip(3).step_by(4).for_each(|opacity| *opacity = 255);
     Ok(Image { width, height, pixels })
+}
+
+/// English, which the game is in. Failing that, whatever Windows has: the letters are the same.
+fn recogniser() -> Result<OcrEngine, String> {
+    ["en-US", "en-GB", "en"]
+        .into_iter()
+        .filter_map(|tag| Language::CreateLanguage(&HSTRING::from(tag)).ok())
+        .find_map(|language| OcrEngine::TryCreateFromLanguage(&language).ok())
+        .or_else(|| OcrEngine::TryCreateFromUserProfileLanguages().ok())
+        .ok_or_else(|| "Windows has no text recognition for your language: add English in Windows' language settings.".into())
+}
+
+/// Reads the picture `times` larger, for small letters, then as it is, for the lines missed that way:
+/// it does miss some at one size that it reads at the other. `corner`: where the picture is on the screen.
+pub fn read_both(image: &Image, times: u32, corner: (i32, i32)) -> Result<Vec<Line>, String> {
+    let recogniser = recogniser()?;
+    let largest = OcrEngine::MaxImageDimension().unwrap_or(4096) as i32 / image.width.max(image.height).max(1);
+    let times = (times as i32).min(largest).max(1);
+    let mut lines = read(&recogniser, image, times, corner)?;
+    if times > 1 {
+        let again = read(&recogniser, image, 1, corner).unwrap_or_default();
+        let missed: Vec<Line> = again.into_iter().filter(|line| !lines.iter().any(|known| same_place(known, line))).collect();
+        lines.extend(missed);
+        lines.sort_by_key(|line| (line.y, line.x));
+    }
+    Ok(lines)
+}
+
+fn read(recogniser: &OcrEngine, image: &Image, times: i32, corner: (i32, i32)) -> Result<Vec<Line>, String> {
+    let found = picture(image, times)
+        .and_then(|picture| recogniser.RecognizeAsync(&picture)?.join())
+        .and_then(|result| result.Lines())
+        .map_err(|error| format!("Text recognition failed: {error}"))?;
+    Ok(found.into_iter().filter_map(|line| place(&line, image, times, corner).ok().flatten()).collect())
+}
+
+fn place(line: &OcrLine, image: &Image, times: i32, corner: (i32, i32)) -> windows::core::Result<Option<Line>> {
+    let text = line.Text()?.to_string_lossy();
+    let mut words = Vec::new();
+    // Left, top, right, bottom, in the picture.
+    let mut around: Option<[i32; 4]> = None;
+    for word in line.Words()? {
+        let at = word.BoundingRect()?;
+        let [left, top, right, bottom] = [at.X, at.Y, at.X + at.Width, at.Y + at.Height].map(|edge| (edge / times as f32).round() as i32);
+        words.push(Word { text: word.Text()?.to_string_lossy(), x: corner.0 + left, width: right - left });
+        around = Some(around.map_or([left, top, right, bottom], |a| [a[0].min(left), a[1].min(top), a[2].max(right), a[3].max(bottom)]));
+    }
+    let Some([left, top, right, bottom]) = around.filter(|_| !text.trim().is_empty()) else { return Ok(None) };
+    let area = Area { x: left, y: top, width: right - left, height: bottom - top };
+    let unique = is_unique(&image.pixels, image.width, image.height, area);
+    Ok(Some(Line { text, x: corner.0 + left, y: corner.1 + top, width: area.width, height: area.height, words, unique }))
+}
+
+/// The same line, read twice: more than half as high as either, side by side somewhere.
+fn same_place(a: &Line, b: &Line) -> bool {
+    let shared = |start: (i32, i32), length: (i32, i32)| (start.0 + length.0).min(start.1 + length.1) - start.0.max(start.1);
+    shared((a.x, b.x), (a.width, b.width)) > 0 && 2 * shared((a.y, b.y), (a.height, b.height)) > a.height.min(b.height)
+}
+
+fn picture(image: &Image, times: i32) -> windows::core::Result<SoftwareBitmap> {
+    let writer = DataWriter::new()?;
+    if times == 1 {
+        writer.WriteBytes(&image.pixels)?;
+    } else {
+        writer.WriteBytes(&enlarged(image, times as usize))?;
+    }
+    SoftwareBitmap::CreateCopyFromBuffer(&writer.DetachBuffer()?, BitmapPixelFormat::Bgra8, image.width * times, image.height * times)
+}
+
+/// Each pixel becomes a square.
+fn enlarged(image: &Image, times: usize) -> Vec<u8> {
+    let mut large = Vec::with_capacity(image.pixels.len() * times * times);
+    for row in image.pixels.chunks_exact(image.width as usize * 4) {
+        let start = large.len();
+        row.chunks_exact(4).for_each(|pixel| (0..times).for_each(|_| large.extend_from_slice(pixel)));
+        let end = large.len();
+        (1..times).for_each(|_| large.extend_from_within(start..end));
+    }
+    large
 }
 
 #[cfg(test)]
 mod tests {
-    /// A real screen: an exceptional base on the ground, hovered, with its tooltip.
+    use super::*;
+    use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapDecoder};
+    use windows::Storage::Streams::{Buffer, DataReader, InMemoryRandomAccessStream};
+    use windows::core::Interface;
+
+    /// A picture in a file.
+    fn open(file: &[u8]) -> windows::core::Result<Image> {
+        let stream = InMemoryRandomAccessStream::new()?;
+        let writer = DataWriter::CreateDataWriter(&stream)?;
+        writer.WriteBytes(file)?;
+        writer.StoreAsync()?.cast::<windows_future::IAsyncOperation<u32>>()?.join()?;
+        writer.DetachStream()?;
+        stream.Seek(0)?;
+        let decoded = BitmapDecoder::CreateAsync(&stream)?.join()?.GetSoftwareBitmapConvertedAsync(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Ignore)?.join()?;
+        let (width, height) = (decoded.PixelWidth()?, decoded.PixelHeight()?);
+        let mut pixels = vec![0; (width * height * 4) as usize];
+        let buffer = Buffer::Create(pixels.len() as u32)?;
+        decoded.CopyToBuffer(&buffer)?;
+        DataReader::FromBuffer(&buffer)?.ReadBytes(&mut pixels)?;
+        Ok(Image { width, height, pixels })
+    }
+
     #[test]
-    fn reads_the_name_of_an_item_on_the_ground() {
-        let image = super::load(include_bytes!("../fixtures/ground-exceptional.png")).unwrap();
-        for scale in [1, 2] {
-            let lines = match super::read_both(&image, "en", scale, (0, 0)) {
+    fn enlarges_both_ways() {
+        let two = Image { width: 2, height: 1, pixels: vec![1, 1, 1, 1, 2, 2, 2, 2] };
+        let row = [[1; 8], [2; 8]].concat();
+        assert_eq!(enlarged(&two, 2), [row.clone(), row].concat());
+    }
+
+    #[test]
+    fn a_line_read_twice_is_one_line() {
+        let line = |x, y, width, height| Line { text: String::new(), x, y, width, height, words: vec![], unique: false };
+        let name = line(100, 50, 80, 20);
+        assert!(same_place(&name, &line(105, 53, 90, 18)));
+        assert!(!same_place(&name, &line(100, 72, 80, 20)), "the next one");
+        assert!(!same_place(&name, &line(200, 50, 80, 20)), "beside it");
+    }
+
+    /// From the game: an exceptional base on the ground, its description open beside it.
+    #[test]
+    fn reads_a_name_on_the_ground() {
+        let image = open(include_bytes!("../fixtures/ground-exceptional.png")).unwrap();
+        for times in [1, 2] {
+            let lines = match read_both(&image, times, (0, 0)) {
                 Ok(lines) => lines,
-                // A Windows without any text recognition installed (some servers).
-                Err(e) => return println!("skipped: {e}"),
+                Err(why) => return println!("skipped, for this Windows can't read: {why}"),
             };
-            let texts: Vec<String> = lines.iter().map(|l| format!("{},{} {}x{} {}", l.x, l.y, l.width, l.height, l.text)).collect();
-            println!("scale {scale}: {texts:#?}");
-            assert!(lines.iter().any(|l| l.text.to_lowercase().contains("exceptional vile robe") && l.x < 200), "scale {scale}: {texts:#?}");
+            assert!(lines.iter().any(|line| line.x < 200 && line.text.to_lowercase().contains("exceptional vile robe")), "{times}: {lines:#?}");
         }
     }
 
-    /// Reads a saved screenshot: `OCR_IMAGE=path cargo test ocr -- --ignored --nocapture`.
+    /// OCR_IMAGE=<file> cargo test ocr -- --ignored --nocapture
     #[test]
-    #[ignore]
-    fn reads_a_screenshot() {
-        let path = std::env::var("OCR_IMAGE").expect("OCR_IMAGE");
-        let scale: u32 = std::env::var("OCR_SCALE").ok().and_then(|s| s.parse().ok()).unwrap_or(2);
-        let image = super::load(&std::fs::read(path).unwrap()).unwrap();
-        let start = std::time::Instant::now();
-        let lines = super::read_both(&image, "en", scale, (0, 0)).unwrap();
-        println!("{}x{}, scale {scale}, {} ms", image.width, image.height, start.elapsed().as_millis());
-        for l in lines {
-            println!("{:>5},{:<5} {}", l.x, l.y, l.text);
+    #[ignore = "reads a picture of one's own"]
+    fn reads_a_picture() {
+        let file = std::fs::read(std::env::var("OCR_IMAGE").unwrap()).unwrap();
+        for line in read_both(&open(&file).unwrap(), 2, (0, 0)).unwrap() {
+            println!("{:>5} {:>5}  {}", line.x, line.y, line.text);
         }
     }
 }
