@@ -1,108 +1,83 @@
-// Relics (Trial of the Sekhemas). The fixtures are written in the game's known advanced copy format
-// (no real copy was at hand): the magic one has the modifiers and values of a reported item, the
-// unique one lists lines of the game data (not checked to be that unique's own).
+// Relics, of the Trial of the Sekhemas. No copy of a real one was at hand: the fixtures are written as the game writes its
+// other items. The magic one has what a player reported; the lines of the unique one may not be its own.
 import { describe, expect, it } from "vitest";
 import { modData } from "../data/mod-data";
+import { tradeSearch } from "../trade/trade-query";
 import magicRelic from "./fixtures/magic-relic.txt?raw";
 import magicSword from "./fixtures/magic-sword.txt?raw";
 import normalRelic from "./fixtures/normal-relic.txt?raw";
 import rareBoots from "./fixtures/rare-boots.txt?raw";
 import uniqueRelic from "./fixtures/unique-relic.txt?raw";
-import { gearSlotsFor } from "./gear-slots";
-import { modTypes, ruleFamilies } from "./tier-rules";
 import { scoreSkipped } from "./gear-score";
+import { gearSlotsFor } from "./gear-slots";
 import { canBeRare, readItem, type CopiedItem } from "./item";
 import { currentModTiers, isRelic } from "./pools";
-import { tradeSearch } from "../trade/trade-query";
+import { modTypes, ruleFamilies } from "./tier-rules";
 
-const data = modData;
-const read = (text: string): CopiedItem => readItem(text)!;
-const search = (item: CopiedItem, options = {}) => {
-  const { query, found } = tradeSearch(item, data, options);
-  return { found, query: (query as { query: any }).query };
-};
+const MAGIC = readItem(magicRelic)!;
+interface Asked { name?: string; type?: string; stats: { filters: { id: string; value: { min?: number; max?: number } }[] }[]; filters: { type_filters: { filters: { category?: { option: string } } } } }
+function asked(from: CopiedItem | string, options: Parameters<typeof tradeSearch>[2] = {}) {
+  const { query, found } = tradeSearch(typeof from === "string" ? readItem(from)! : from, modData, options);
+  const inside = (query as { query: Asked }).query;
+  return { found, name: inside.name, type: inside.type, category: inside.filters.type_filters.filters.category?.option, stats: inside.stats[0]!.filters };
+}
 
-describe("relics", () => {
-  it("searches the reported magic relic by category, with the relic stats", () => {
-    const { found, query } = search(read(magicRelic), { tickTier: 2 });
-    expect(found).toMatchObject({ base: "Urn Relic", resolved: true, category: "sanctum.relic", unknown: [] });
-    expect(query.type).toBeUndefined();
-    expect(query.filters.type_filters.filters.category).toEqual({ option: "sanctum.relic" });
-    // The relics' movement speed, not the boots' one, and no gear total.
-    expect(query.stats[0].filters.map((f: any) => [f.id, f.value.min])).toEqual([
-      ["sanctum.stat_1416455556", 6],
-      ["sanctum.stat_231205265", 14],
-    ]);
-    expect(found.rows.map((r) => [r.tier, r.range])).toEqual([[2, [5, 6]], [1, [11, 15]]]);
-    expect(search(read(magicRelic), { sameBase: true }).query.type).toBe("Urn Relic");
+describe("a relic", () => {
+  it("is searched among relics, by the relics' own modifiers", () => {
+    const { found, type, category, stats } = asked(MAGIC, { tickTier: 2 });
+    expect([found.base, found.unknown, type, category]).toEqual(["Urn Relic", [], undefined, "sanctum.relic"]);
+    // Boots have a movement speed too, which is another one to the site.
+    expect(stats.map(({ id, value }) => [id, value.min])).toEqual([["sanctum.stat_1416455556", 6], ["sanctum.stat_231205265", 14]]);
+    expect(found.rows.map(({ tier, range }) => [tier, range])).toEqual([[2, [5, 6]], [1, [11, 15]]]);
   });
-
-  it("knows the tiers of its modifiers", () => {
-    const tiers = currentModTiers(read(magicRelic), data);
-    expect(tiers.map((t) => t?.length)).toEqual([3, 4]);
-    expect(tiers[0]![1]).toMatchObject({ name: "Swift", level: 55, text: "(5-6)% increased Movement Speed" });
-    expect(tiers[1]![0]).toMatchObject({ name: "of Saturating", level: 70 });
+  it("is searched by its base when asked, and a unique one by its name", () => {
+    expect([asked(MAGIC, { sameBase: true }).type, asked(normalRelic, { sameBase: true }).type]).toEqual(["Urn Relic", "Tapestry Relic"]);
+    const { name, type, found } = asked(uniqueRelic);
+    expect([name, type, found.unknown, found.rows.filter(({ target }) => !target.id.startsWith("sanctum.stat_"))]).toEqual(["The Changing Seasons", "Seal Relic", [], []]);
   });
-
-  it("searches a normal one by its base and a unique one by its name and base", () => {
-    expect(search(read(normalRelic), { sameBase: true }).query.type).toBe("Tapestry Relic");
-    const { found, query } = search(read(uniqueRelic));
-    expect(query).toMatchObject({ name: "The Changing Seasons", type: "Seal Relic" });
-    expect(found.unknown).toEqual([]);
-    expect(found.rows.every((r) => r.target.id.startsWith("sanctum.stat_"))).toBe(true);
+  it("has tiers", () => {
+    const [speed, water] = currentModTiers(MAGIC, modData);
+    expect([speed!.length, water!.length]).toEqual([3, 4]);
+    expect(speed![1]).toMatchObject({ name: "Swift", level: 55, text: "(5-6)% increased Movement Speed" });
   });
-
-  it("has all seven bases, and a trade stat for every modifier a relic can roll", () => {
-    const bases = Object.keys(data.bases).filter((b) => data.bases[b].domain === "sanctum_relic");
-    expect(bases.sort()).toEqual(["Amphora", "Coffer", "Incense", "Seal", "Tapestry", "Urn", "Vase"].map((b) => `${b} Relic`));
-    const mods = data.mods.filter((m) => m.domain === "sanctum_relic");
-    expect(mods.length).toBeGreaterThan(100);
-    const item = { ...read(magicRelic), mods: mods.map((m) => ({ kind: "prefix" as const, name: m.name, tags: [], lines: m.text.split("\n") })) };
-    expect(search(item as CopiedItem).found.unknown).toEqual([]);
+  it("asks for at most what is reduced", () => {
+    const line = "Monsters have 14(11-15)% chance to drop double Sacred Water";
+    expect(magicRelic).toContain(line);
+    expect(asked(magicRelic.replace(line, "Monsters deal 8(7-9)% reduced Damage")).stats[1]).toMatchObject({ id: "sanctum.stat_1890519597", value: { max: -8 } });
   });
-
-  it("searches a reduced line as a negative increased one, at most", () => {
-    const item = read(magicRelic.replace("Monsters have 14(11-15)% chance to drop double Sacred Water", "Monsters deal 8(7-9)% reduced Damage"));
-    expect(search(item).query.stats[0].filters[1]).toMatchObject({ id: "sanctum.stat_1890519597", value: { max: -8 } });
-  });
-
-  it("is never compared, scored or ruled as gear", () => {
-    const item = read(magicRelic);
-    expect(isRelic(item, data)).toBe(true);
-    expect(gearSlotsFor(item.itemClass)).toEqual([]);
-    expect(scoreSkipped(item, [])).toBe(true);
-    expect(modTypes(item, data)).toEqual([undefined, undefined]);
-    expect(canBeRare(item)).toBe(false);
-    expect(ruleFamilies(data).some((f) => /sacred water|honour/.test(f.type))).toBe(false);
+  it("is no gear: nothing compares it, scores it or colours it", () => {
+    expect([isRelic(MAGIC, modData), canBeRare(MAGIC), scoreSkipped(MAGIC, [])]).toEqual([true, false, true]);
+    expect([gearSlotsFor(MAGIC.itemClass), modTypes(MAGIC, modData)]).toEqual([[], [undefined, undefined]]);
+    expect(ruleFamilies(modData).filter(({ type }) => /sacred water|honour/.test(type))).toEqual([]);
   });
 });
 
-describe("a base nothing knows", () => {
-  const unknownSword = magicSword.replace("Crackling Saw Blade of Conflict", "Crackling Newbase of Conflict");
+it("the site has every modifier a relic can have, and the data every relic", () => {
+  const bases = Object.entries(modData.bases).flatMap(([name, { domain }]) => (domain === "sanctum_relic" ? [name] : []));
+  expect(bases.sort()).toEqual(["Amphora Relic", "Coffer Relic", "Incense Relic", "Seal Relic", "Tapestry Relic", "Urn Relic", "Vase Relic"]);
+  const mods = modData.mods.filter(({ domain }) => domain === "sanctum_relic").map(({ name, text }) => ({ kind: "prefix" as const, name, tags: [], lines: text.split("\n") }));
+  expect(mods.length).toBeGreaterThan(100);
+  expect(asked({ ...MAGIC, mods }).found.unknown).toEqual([]);
+});
 
-  it("is searched by the kind of item, never by a magic item's whole name", () => {
+describe("an item of a base Garimpo doesn't know", () => {
+  const sword = magicSword.replace("Saw Blade", "Newbase");
+  it("is searched by its type, for its name isn't its base", () => {
     for (const sameBase of [false, true]) {
-      const { found, query } = search(read(unknownSword), { sameBase });
-      expect(found).toMatchObject({ resolved: false, searchable: true });
-      expect(query.type).toBeUndefined();
-      expect(query.filters.type_filters.filters.category).toEqual({ option: "weapon.twosword" });
+      const { found, type, category } = asked(sword, { sameBase });
+      expect([found.resolved, found.searchable, type, category]).toEqual([false, true, undefined, "weapon.twosword"]);
     }
   });
-
-  it("isn't searched at all when the kind is unknown too", () => {
-    const { found, query } = search(read(unknownSword.replace("Two Hand Swords", "Newthings")));
-    expect(found).toMatchObject({ resolved: false, searchable: false });
-    expect(query.type).toBeUndefined();
+  it("isn't searched when its type is new as well", () => {
+    const { found, type } = asked(sword.replace("Two Hand Swords", "Newthings"));
+    expect([found.resolved, found.searchable, type]).toEqual([false, false, undefined]);
   });
-
-  it("is the copied line itself on an item that isn't magic", () => {
-    const normal = read("Item Class: Newthings\nRarity: Normal\nSuperior New Base\n--------\nItem Level: 10");
-    expect(search(normal).query.type).toBe("New Base");
+  it("is searched by that base when it isn't Magic: the copy has it alone", () => {
+    expect(asked("Item Class: Newthings\nRarity: Normal\nSuperior New Base\n--------\nItem Level: 10").type).toBe("New Base");
   });
-
-  it("changes nothing for a known item", () => {
-    const { found, query } = search(read(rareBoots));
-    expect(found).toMatchObject({ resolved: true, searchable: true, category: "armour.boots" });
-    expect(query.stats[0].filters.some((f: any) => f.id.startsWith("sanctum."))).toBe(false);
+  it("is another case than those it knows", () => {
+    const { found, category, stats } = asked(rareBoots);
+    expect([found.resolved, found.searchable, category]).toEqual([true, true, "armour.boots"]);
+    expect(stats.filter(({ id }) => id.startsWith("sanctum."))).toEqual([]);
   });
 });

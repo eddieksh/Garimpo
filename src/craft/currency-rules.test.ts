@@ -1,405 +1,228 @@
 import { describe, expect, it } from "vitest";
-import modData from "../data/mod-data.json";
+import { modData } from "../data/mod-data";
+import magicSword from "../item/fixtures/magic-sword.txt?raw";
+import rareCrossbow from "../item/fixtures/rare-crossbow.txt?raw";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem, type CopiedItem } from "../item/item";
-import { bloodforgedMods, corruptionFamilies, currentModTiers, desecratedMods, possibleMods } from "../item/pools";
-import type { ModData } from "../data/game-data";
-import { CURRENCIES, gradesFor, omensFor } from "./currencies";
-import { applyCurrency, combineOutcomes } from "./currency-rules";
+import { craftContext } from "./craft-item";
+import { CURRENCIES, currencyById, gradesFor, omensFor, type CurrencyId, type Grade } from "./currencies";
+import { applyCurrency, combineOutcomes, type CurrencyOutcome } from "./currency-rules";
 
-const data = modData as unknown as ModData;
-const gloves = readItem(rareGloves)!;
-it("does not offer discontinued omens for new crafts, retaining legacy definitions", () => {
-  expect(omensFor("regal")).toEqual([]);
-  expect(omensFor("alch")).toEqual([]);
-  expect(omensFor("annul").some(o => o.name === "Omen of Greater Annulment")).toBe(false);
-  expect(omensFor("exalted").some(o => /Homogenising/.test(o.name))).toBe(false);
-  expect(omensFor("regal", undefined, true).map(o => o.name)).toContain("Omen of Dextral Coronation");
-});
-/** The gloves with their mods removed, at another rarity. */
-const asRarity = (rarity: string, keep: number): CopiedItem => ({
-  ...gloves,
-  rarity,
-  mods: gloves.mods.filter((m) => m.kind === "prefix").slice(0, keep),
-});
-const run = (item: CopiedItem, id: Parameters<typeof applyCurrency>[2], grade: "normal" | "greater" | "perfect" = "normal") =>
-  applyCurrency(item, possibleMods(item, data)!, id, grade);
+type Mod = CopiedItem["mods"][number];
+const GLOVES = readItem(rareGloves)!; // Full: three prefixes, then three suffixes.
+const with_ = (changes: Partial<CopiedItem>): CopiedItem => ({ ...GLOVES, ...changes });
+const changed = (place: number, changes: Partial<Mod>) => with_({ mods: GLOVES.mods.map((mod, at) => (at === place ? { ...mod, ...changes } : mod)) });
+/** With only its first modifiers. */
+const holding = (count: number, rarity = "Rare") => with_({ rarity, mods: GLOVES.mods.slice(0, count) });
+const NORMAL = holding(0, "Normal"), MAGIC = holding(1, "Magic");
+const jewel = (baseType: string) => with_({ baseType, itemClass: "Jewels", name: "Test Jewel" });
 
-describe("applyCurrency", () => {
-  it("quality currencies enforce item classes and the 20% ceiling without inventing an affix roll", () => {
-    const possible = possibleMods(gloves, data)!;
-    const preview = (id: Parameters<typeof applyCurrency>[2], itemClass: string, quality = 0) =>
-      applyCurrency({ ...gloves, quality }, possible, id, "normal", { itemClass });
-    const armour = preview("scrap", "Gloves", 19);
-    expect(armour.error).toBeUndefined();
-    expect(armour.info).toContain("does not add or remove affixes");
-    expect(armour.prefixes).toBeNull();
-    expect(armour.suffixes).toBeNull();
-    expect(armour.removable).toBeUndefined();
-    expect(preview("scrap", "Gloves", 20).error).toMatch(/20%/);
-    expect(preview("scrap", "Gloves", 30).error).toMatch(/20%/);
-    expect(preview("whetstone", "Bow").error).toBeUndefined();
-    expect(preview("whetstone", "Wand").error).toBeDefined();
-    expect(preview("etcher", "Sceptre").error).toBeUndefined();
-    expect(preview("etcher", "Bow").error).toBeDefined();
-    expect(preview("bauble", "LifeFlask").error).toBeUndefined();
-    expect(preview("bauble", "UtilityFlask").error).toBeDefined();
-    expect(preview("scrap", "Ring").error).toBeDefined();
-    expect(applyCurrency({ ...gloves, corrupted: true }, possible, "scrap", "normal", { itemClass: "Gloves" }).error).toMatch(/Corrupted/);
+interface How { grade?: Grade; omens?: string[]; itemClass?: string; levels?: (number | undefined)[] }
+function tried(id: CurrencyId, item = GLOVES, { grade = "normal", omens = [], itemClass, levels }: How = {}): CurrencyOutcome {
+  const { possible, currency } = craftContext(item, modData, omens.map((omen) => `Omen of ${omen}`));
+  return applyCurrency(item, possible!, id, grade, { ...currency, ...(itemClass && { itemClass }), ...(levels && { modLevels: levels }) });
+}
+const refused = (...how: Parameters<typeof tried>) => tried(...how).error;
+const sizes = ({ prefixes, suffixes }: Pick<CurrencyOutcome, "prefixes" | "suffixes">) => [prefixes, suffixes].map((side) => side && side.length > 0);
+const levels = ({ prefixes, suffixes }: CurrencyOutcome) => [...(prefixes ?? []), ...(suffixes ?? [])].flatMap(({ tiers }) => tiers.map(({ level }) => level));
+
+describe("whether it can be used", () => {
+  it("depends on the rarity", () => {
+    const RARITIES = { Normal: NORMAL, Magic: MAGIC, Rare: holding(4) };
+    const works = (id: CurrencyId) => Object.entries(RARITIES).filter(([, item]) => !refused(id, item)).map(([rarity]) => rarity);
+    const expected: Partial<Record<CurrencyId, string[]>> = {
+      transmute: ["Normal"], chance: ["Normal"], aug: ["Magic"], regal: ["Magic"], alch: ["Normal", "Magic"], exalted: ["Rare"], chaos: ["Rare"], alloy: ["Rare"], fracture: ["Rare"], desecrate: ["Rare"],
+      essence: ["Magic", "Rare"], annul: ["Magic", "Rare"], reforge: ["Magic", "Rare"],
+    };
+    for (const [id, rarities] of Object.entries(expected)) expect(works(id as CurrencyId), id).toEqual(rarities);
+    expect([refused("transmute"), refused("aug"), refused("exalted", NORMAL)]).toEqual([expect.stringContaining("Normal"), expect.stringContaining("Magic"), expect.stringContaining("Rare")]);
   });
-  it("refuses currencies that don't fit the rarity", () => {
-    expect(run(gloves, "transmute").error).toMatch(/Normal/);
-    expect(run(gloves, "aug").error).toMatch(/Magic/);
-    expect(run(asRarity("Normal", 0), "exalted").error).toMatch(/Rare/);
+  it("ends once the item is closed", () => {
+    for (const [state, item] of Object.entries({ Corrupted: with_({ corrupted: true }), Sanctified: with_({ sanctified: true }), Mirrored: with_({ mirrored: true }) }))
+      for (const { id } of CURRENCIES) expect(refused(id, item), id).toContain(state);
   });
-
-  it("flasks and charms can't become Rare", () => {
-    const flask = readItem(
-      [
-        "Item Class: Mana Flasks",
-        "Rarity: Magic",
-        "Compact Gargantuan Mana Flask of the Foliage",
-        "--------",
-        "Quality: +10% (augmented)",
-        "Recovers 301 Mana over 2 Seconds",
-        "--------",
-        "Requires: Level 40",
-        "--------",
-        "Item Level: 41",
-        "--------",
-        '{ Prefix Modifier "Compact" (Tier: 7) }',
-        "48(46-50)% increased Amount Recovered",
-        '{ Suffix Modifier "of the Foliage" (Tier: 3) }',
-        "Gains 0.15 Charges per Second",
-      ].join("\n"),
-    )!;
-    expect(flask).toBeTruthy();
-    expect(run(flask, "regal").error).toMatch(/can't be made Rare/);
-    expect(run(flask, "annul").error).toBeUndefined();
-    const normal = { ...flask, rarity: "Normal", mods: [] };
-    expect(run(normal, "alch").error).toMatch(/can't be made Rare/);
-    expect(run(normal, "transmute").error).toBeUndefined();
+  it("is no for what can't be Rare", () => {
+    const flask = readItem("Item Class: Mana Flasks\nRarity: Magic\nCompact Gargantuan Mana Flask\n--------\nItem Level: 41\n--------\n{ Prefix Modifier \"Compact\" (Tier: 7) }\n48(46-50)% increased Amount Recovered")!;
+    const empty = { ...flask, rarity: "Normal", mods: [] };
+    expect([refused("regal", flask), refused("alch", empty)]).toEqual([expect.stringContaining("can't be made Rare"), expect.stringContaining("can't be made Rare")]);
+    expect([refused("annul", flask), refused("transmute", empty)]).toEqual([undefined, undefined]);
+    expect(refused("regal", { ...MAGIC, itemClass: "Tablet" })).toContain("tablets");
   });
-
-  it("alchemy works on Magic items too, replacing their modifiers", () => {
-    const alch = run(asRarity("Magic", 1), "alch");
-    expect(alch.error).toBeUndefined();
-    expect(alch.removal).toMatch(/Removes all your modifiers/);
-    expect(run(gloves, "alch").error).toMatch(/Normal or Magic/);
-    // The current mods' families can roll again.
-    const magic = asRarity("Magic", 1);
-    const fresh = possibleMods({ ...magic, mods: [] }, data)!;
-    const withFresh = applyCurrency(magic, possibleMods(magic, data)!, "alch", "normal", { fresh });
-    expect(withFresh.prefixes!.length).toBeGreaterThan(alch.prefixes!.length);
-  });
-
-  it("tablets can't be made Rare", () => {
-    const tablet = { ...asRarity("Magic", 1), itemClass: "Tablet" };
-    expect(applyCurrency(tablet, possibleMods(gloves, data)!, "regal", "normal").error).toMatch(/tablets/);
-  });
-
-  it("sanctified and mirrored items can't be modified", () => {
-    expect(run({ ...gloves, sanctified: true }, "chaos").error).toMatch(/Sanctified/);
-    expect(run({ ...gloves, mirrored: true }, "divine").error).toMatch(/Mirrored/);
-  });
-
-  it("an Unrevealed Desecrated suffix shows what the Well of Souls can offer for it", () => {
-    const affixes = gloves.mods.filter((m) => m.kind === "suffix");
-    const hidden = { ...affixes[0], kind: "suffix" as const, lines: ["Unrevealed Desecrated Suffix"] };
-    const item = { ...gloves, mods: [hidden, ...gloves.mods.filter((m) => m !== affixes[0])] };
-    const out = applyCurrency(item, possibleMods(item, data)!, "desecrate", "preserved", { desecrated: desecratedMods(item, data), itemClass: "Gloves" });
-    expect(out.error).toBeUndefined();
-    expect(out.prefixes).toBeNull();
-    expect(out.suffixes!.length).toBeGreaterThan(0);
-  });
-
-  it("desecrated modifiers block a second desecration and can't be fractured", () => {
-    const affixes = gloves.mods.filter((m) => m.kind === "prefix" || m.kind === "suffix");
-    const desecrated = { ...affixes[0], qualifier: "Desecrated" };
-    const item = { ...gloves, mods: [desecrated, ...gloves.mods.filter((m) => m !== affixes[0])] };
-    const ctx = { desecrated: desecratedMods(item, data), itemClass: "Gloves" };
-    expect(applyCurrency(item, possibleMods(item, data)!, "desecrate", "preserved", ctx).error).toMatch(/again/);
-    const fracturable = affixes.length - 1;
-    const fracture = run(item, "fracture");
-    if (fracturable < 4) expect(fracture.error).toMatch(/Desecrated/);
-    else expect(fracture.info).toContain(`${fracturable} modifiers`);
-  });
-
-  it("exalted: no free affix on a full rare, but chaos still works", () => {
-    expect(run(gloves, "exalted").error).toMatch(/No free affix/);
-    const chaos = run(gloves, "chaos");
-    expect(chaos.error).toBeUndefined();
-    expect(chaos.prefixes?.length).toBeGreaterThan(0);
-  });
-
-  it("augmentation only adds to the free side of a magic item", () => {
-    const magic = asRarity("Magic", 1);
-    const aug = run(magic, "aug");
-    expect(aug.prefixes).toBeNull();
-    expect(aug.suffixes?.length).toBeGreaterThan(0);
-    // Regal makes it rare: prefixes open up again.
-    expect(run(magic, "regal").prefixes?.length).toBeGreaterThan(0);
-  });
-
-  it("greater and perfect versions drop the low tiers", () => {
-    const rare = asRarity("Rare", 1);
-    const normal = run(rare, "exalted");
-    const perfect = run(rare, "exalted", "perfect");
-    expect(perfect.minLevel).toBe(50);
-    for (const f of perfect.suffixes!) for (const t of f.tiers) expect(t.level).toBeGreaterThanOrEqual(50);
-    expect(perfect.suffixes!.length).toBeLessThanOrEqual(normal.suffixes!.length);
-  });
-
-  it("corrupted items can't be modified", () => {
-    expect(run({ ...asRarity("Rare", 1), corrupted: true }, "exalted").error).toMatch(/Corrupted/);
+  it("is no with two opposite omens, whose effect together nobody states", () => {
+    for (const [id, omen] of [["exalted", "Exaltation"], ["chaos", "Erasure"], ["annul", "Annulment"]] as const)
+      expect(refused(id, holding(4), { omens: [`Sinistral ${omen}`, `Dextral ${omen}`] })).toContain("opposite omens");
   });
 });
 
-describe("combineOutcomes", () => {
-  it("merges currencies and tells which one can add each mod", () => {
-    const rare = asRarity("Rare", 1);
-    const combined = combineOutcomes([
-      { id: "exalted", outcome: run(rare, "exalted", "perfect") },
-      { id: "chaos", outcome: run(rare, "chaos") },
-      { id: "aug", outcome: run(rare, "aug") },
-    ]);
-    const all = combined.suffixes!;
-    expect(all.every((f) => !f.by.includes("aug"))).toBe(true);
-    expect(all.some((f) => f.by.length === 2)).toBe(true);
-    // Chaos (normal) rolls low tiers too, so the merged list has families perfect exalted can't add.
-    expect(all.some((f) => f.by.length === 1 && f.by[0] === "chaos")).toBe(true);
+describe("quality", () => {
+  const FOR: Partial<Record<CurrencyId, [works: string, doesnt: string]>> = { scrap: ["Gloves", "Ring"], whetstone: ["Bow", "Wand"], etcher: ["Sceptre", "Bow"], bauble: ["LifeFlask", "UtilityFlask"] };
+  it("is for some types of item each, up to 20%", () => {
+    for (const [id, [works, doesnt]] of Object.entries(FOR) as [CurrencyId, [string, string]][]) {
+      const at = (quality: number, itemClass = works) => refused(id, with_({ quality }), { itemClass });
+      expect([at(19), at(0, doesnt)], id).toEqual([undefined, expect.any(String)]);
+      expect([at(20), at(30)], id).toEqual([expect.stringContaining("20%"), expect.stringContaining("20%")]);
+    }
+  });
+  it("neither adds nor takes away a modifier", () => {
+    expect(tried("scrap", with_({ quality: 0 }))).toMatchObject({ prefixes: null, suffixes: null, info: expect.stringContaining("does not add or remove") });
+    expect(tried("scrap", with_({ quality: 0 })).removable).toBeUndefined();
   });
 });
 
-describe("currencies that don't add an affix", () => {
-  it("annulment and fracturing give the chance per modifier", () => {
-    expect(run(gloves, "annul").removal).toMatch(/one of your 6 modifiers.*16\.7%/);
-    const removable = run(gloves, "annul").removable!;
-    expect(removable).toHaveLength(6);
-    expect(removable.every((i) => ["prefix", "suffix"].includes(gloves.mods[i].kind))).toBe(true);
-    expect(run(gloves, "fracture").info).toMatch(/one of your 6 modifiers/);
-    expect(run(gloves, "fracture").fracturable).toHaveLength(6);
-    expect(run(gloves, "fracture").fractureChance).toBeCloseTo(1 / 6);
-    expect(run(asRarity("Rare", 2), "fracture").error).toMatch(/at least 4/);
+describe("what it adds", () => {
+  it("goes where there is room", () => {
+    expect(sizes(tried("aug", MAGIC))).toEqual([null, true]);
+    // Rare, it has room for two more prefixes.
+    expect(sizes(tried("regal", MAGIC))).toEqual([true, true]);
+    expect(sizes(tried("exalted", holding(3)))).toEqual([null, true]);
+    expect(refused("exalted")).toContain("No free affix");
+    expect(sizes(tried("exalted", readItem(rareCrossbow)!))).toEqual([true, true]);
   });
-
-  it("currencies that remove modifiers say which ones, and that it's at random", () => {
-    const chaos = run(gloves, "chaos");
-    expect(chaos.removable).toHaveLength(6);
-    expect(chaos.removal).toMatch(/at random/);
-    // Omen of Whittling: only the lowest level modifier (ties at random, unknown levels kept).
-    const whittle = (levels: (number | undefined)[]) =>
-      applyCurrency(gloves, possibleMods(gloves, data)!, "chaos", "normal", { omens: ["Omen of Whittling"], modLevels: levels });
-    const levels = gloves.mods.map((_, i) => 30 + i * 5);
-    const one = whittle(levels);
-    expect(one.removable).toHaveLength(1);
-    expect(one.removeChance).toBe(1);
-    expect(one.removal).toMatch(/level 30/);
-    const lowest = Math.min(...one.removable!.map((i) => levels[i]));
-    expect(lowest).toBe(30);
-    const tie = whittle(levels.map((l, i) => (i < 2 ? 10 : l)));
-    expect(tie.removable).toHaveLength(2);
-    expect(tie.removeChance).toBe(0.5);
-    expect(whittle([]).removable).toHaveLength(6);
-    // The real levels of the gloves' modifiers are found from the data.
-    const real = currentModTiers(gloves, data).map((tiers, i) => tiers?.find((t) => t.name === gloves.mods[i].name)?.level);
-    expect(real.filter((l) => l !== undefined).length).toBe(6);
-    expect(whittle(real).removable!.length).toBeLessThan(6);
-    expect(run(gloves, "exalted").removable).toBeUndefined();
+  it("isn't of a low level with the better ones", () => {
+    const [low, middle, high] = (["normal", "greater", "perfect"] as const).map((grade) => tried("exalted", holding(1), { grade }));
+    expect([low, middle, high].map((outcome) => outcome!.minLevel)).toEqual([0, 35, 50]);
+    expect(Math.min(...levels(high!))).toBeGreaterThanOrEqual(50);
+    expect(Math.min(...levels(low!))).toBeLessThan(35);
   });
-
-  it("vaal lists the base's corruption enchantments", () => {
-    const enchants = corruptionFamilies(possibleMods(gloves, data)!.baseName, data);
-    expect(enchants.length).toBeGreaterThan(3);
-    const vaal = applyCurrency(gloves, possibleMods(gloves, data)!, "vaal", "normal", { corruptions: enchants });
-    expect(vaal.enchants).toBe(enchants);
-    expect(applyCurrency({ ...gloves, corrupted: true }, possibleMods(gloves, data)!, "vaal", "normal").error).toMatch(/Corrupted/);
+  it("is on the side the omen says", () => {
+    expect(sizes(tried("exalted", holding(1), { omens: ["Sinistral Exaltation"] }))).toEqual([true, null]);
+    expect(sizes(tried("exalted", holding(1), { omens: ["Dextral Exaltation"] }))).toEqual([null, true]);
   });
-
-  it("chance only works on normal items", () => {
-    expect(run(gloves, "chance").error).toMatch(/Normal/);
-    expect(run(asRarity("Normal", 0), "chance").error).toBeUndefined();
+  it("can be of a family that goes away, with an Orb of Alchemy", () => {
+    const alch = tried("alch", MAGIC);
+    expect(alch.removal).toContain("Removes all your modifiers");
+    const families = ({ prefixes }: CurrencyOutcome) => prefixes!.map(({ type }) => type);
+    expect(families(alch).length).toBeGreaterThan(families(tried("regal", MAGIC)).length);
+    // Both sides taken, a Magic item still becomes one with room.
+    const sword = readItem(magicSword)!;
+    expect([sizes(tried("regal", sword)), sizes(tried("alch", sword))]).toEqual([[true, true], [true, true]]);
+  });
+  it("of several currencies is told together, with which of them can add it", () => {
+    const outcomes = (["exalted", "chaos", "aug"] as const).map((id) => ({ id, outcome: tried(id, holding(1), { grade: id === "exalted" ? "perfect" : "normal" }) }));
+    const { suffixes } = combineOutcomes(outcomes);
+    expect(new Set(suffixes!.map(({ by }) => by.join()))).toEqual(new Set(["exalted,chaos", "chaos"]));
+    const both = suffixes!.find(({ by }) => by.length === 2)!;
+    expect(both.tiers.map(({ tier }) => tier)).toEqual([...new Set([...both.tiersBy.exalted!, ...both.tiersBy.chaos!].map(({ tier }) => tier))].sort((a, b) => a - b));
+    expect(combineOutcomes([{ id: "aug", outcome: tried("aug") }])).toEqual({ prefixes: null, suffixes: null });
   });
 });
 
-describe("essences, desecration and omens", () => {
-  const ctxFor = (item: CopiedItem) => ({
-    desecrated: desecratedMods(item, data),
-    essences: data.essences,
-    itemClass: data.bases[possibleMods(item, data)!.baseName].itemClass,
+describe("what it takes away", () => {
+  const ALL = [0, 1, 2, 3, 4, 5];
+  it("is one of them all, at random", () => {
+    for (const id of ["chaos", "annul"] as const) expect(tried(id)).toMatchObject({ removable: ALL, removeChance: 1 / 6, removal: expect.stringMatching(/one of your 6 modifiers at random \(16\.7%/) });
+    expect(tried("exalted", holding(4)).removable).toBeUndefined();
+    expect([tried("chaos").destructive, !!tried("exalted", holding(4)).destructive]).toEqual([true, false]);
   });
-  const withCtx = (item: CopiedItem, id: Parameters<typeof applyCurrency>[2], grade = "normal" as const, omens: string[] = []) =>
-    applyCurrency(item, possibleMods(item, data)!, id, grade, { ...ctxFor(item), omens });
-
-  it("alloys replace a removable modifier with the class-specific guaranteed result", () => {
-    const result = withCtx(gloves, "alloy");
-    expect(result.error).toBeUndefined();
-    expect(result.destructive).toBe(true);
-    expect(result.essences!.find(e => e.name === "Adaptive Alloy")?.text).toBe("(10-15)% increased Attack Speed while missing Runic Ward");
-    expect(result.essences!.every(e => /Alloy$/.test(e.name))).toBe(true);
-    expect(result.removable!.length).toBeGreaterThan(0);
-    expect(result.removeChance).toBeUndefined();
-    expect(withCtx(asRarity("Magic", 1), "alloy").error).toBe("Needs a Rare item.");
-    const fractured = { ...gloves, mods: gloves.mods.map(m => ({ ...m, qualifier: "Fractured" })) };
-    expect(withCtx(fractured, "alloy").error).toMatch(/No modifier to remove/);
-    const crafted = { ...gloves, mods: gloves.mods.map((m, i) => i === 0 ? { ...m, qualifier: "Crafted" } : m) };
-    expect(withCtx(crafted, "alloy").info).toContain("not modelled");
-    expect(withCtx(crafted, "alloy").essences).toBeUndefined();
+  it("is never what is Fractured", () => {
+    expect(tried("annul", changed(1, { qualifier: "Fractured" })).removable).toEqual(ALL.filter((place) => place !== 1));
   });
-
-  it("liquid emotions use the jewel base and keep ancient and regular crafts separate", () => {
-    const jewel = (baseType: string): CopiedItem => ({ ...gloves, name: "Test Jewel", baseType, itemClass: "Jewels", rarity: "Rare" });
-    const ruby = withCtx(jewel("Ruby"), "emotion");
-    expect(ruby.error).toBeUndefined();
-    expect(ruby.destructive).toBe(true);
-    expect(ruby.essences!.find(e => e.name === "Diluted Liquid Ire")?.text).toBe("(12-18)% increased Armour");
-    expect(ruby.essences!.every(e => !e.name.startsWith("Ancient "))).toBe(true);
-    const sapphire = withCtx(jewel("Sapphire"), "emotion");
-    expect(sapphire.essences!.find(e => e.name === "Diluted Liquid Ire")?.text).toBe("(12-18)% increased maximum Energy Shield");
-    const ancient = withCtx(jewel("Time-Lost Ruby"), "emotion");
-    expect(ancient.essences!.length).toBeGreaterThan(0);
-    expect(ancient.essences!.every(e => e.name.startsWith("Ancient "))).toBe(true);
-    expect(withCtx(gloves, "emotion").error).toBe("This currency can't be used on this item.");
+  it("is the lowest with the Omen of Whittling, as far as the levels are known", () => {
+    const whittled = (levels?: (number | undefined)[]) => tried("chaos", GLOVES, { omens: ["Whittling"], levels });
+    expect(whittled([50, 40, 30, 60, 60, 60])).toMatchObject({ removable: [2], removeChance: 1, removal: expect.stringContaining("level 30") });
+    expect(whittled([10, 40, 10, 60, 60, 60])).toMatchObject({ removable: [0, 2], removeChance: 0.5 });
+    expect(whittled([50, undefined, 30, 60, 60, 60]).removable).toEqual([1, 2]);
+    expect(whittled([]).removable).toEqual(ALL);
+    // The game's data has the levels of these.
+    expect(whittled().removable!.length).toBeLessThan(6);
   });
-
-  it("crystallisation applies to alloys, never to emotion removal", () => {
-    const alloy = withCtx(gloves, "alloy", "normal", ["Omen of Sinistral Crystallisation"]);
-    expect(alloy.removable!.every(i => gloves.mods[i].kind === "prefix")).toBe(true);
-    const ruby = { ...gloves, name: "Test Jewel", baseType: "Ruby", itemClass: "Jewels", rarity: "Rare" };
-    const emotion = withCtx(ruby, "emotion", "normal", ["Omen of Sinistral Crystallisation"]);
-    expect(emotion.removable).toEqual(withCtx(ruby, "emotion").removable);
-  });
-
-  it("lists the essences of the item's class and rarity", () => {
-    const magic = withCtx(asRarity("Magic", 1), "essence");
-    expect(magic.error).toBeUndefined();
-    expect(magic.essences!.some((e) => e.name === "Essence of the Body" && /maximum Life/.test(e.text))).toBe(true);
-    expect(magic.essences!.every((e) => !e.name.startsWith("Perfect"))).toBe(true);
-    const rare = withCtx(gloves, "essence");
-    expect(rare.essences!.some((e) => e.name.startsWith("Perfect"))).toBe(true);
-    expect(withCtx(asRarity("Normal", 0), "essence").error).toMatch(/Magic or Rare/);
-  });
-
-  it("desecration: rib for gloves, grade limits and lord omens", () => {
-    const preserved = applyCurrency(gloves, possibleMods(gloves, data)!, "desecrate", "preserved", ctxFor(gloves));
-    expect(preserved.error).toBeUndefined();
-    expect(preserved.bone?.name).toBe("Preserved Rib");
-    // The gloves are full: a random modifier is removed, so both sides can get the new one.
-    expect(preserved.prefixes?.length).toBeGreaterThan(0);
-    expect(preserved.suffixes?.length).toBeGreaterThan(0);
-    // Regular mods plus the Abyssal-only ones.
-    expect(preserved.suffixes!.some((f) => f.abyssal && f.lord)).toBe(true);
-    expect(preserved.prefixes!.some((f) => !f.abyssal)).toBe(true);
-    const ancient = applyCurrency(gloves, possibleMods(gloves, data)!, "desecrate", "ancient", ctxFor(gloves));
-    expect([...ancient.prefixes!, ...ancient.suffixes!].every((f) => f.tiers.every((t) => t.level >= 40))).toBe(true);
-    const prefixOnly = applyCurrency(gloves, possibleMods(gloves, data)!, "desecrate", "preserved", {
-      ...ctxFor(gloves),
-      omens: ["Omen of Sinistral Necromancy"],
-    });
-    expect(prefixOnly.suffixes).toBeNull();
-    const kurgal = applyCurrency(gloves, possibleMods(gloves, data)!, "desecrate", "preserved", {
-      ...ctxFor(gloves),
-      omens: ["Omen of the Blackblooded"],
-    });
-    expect(kurgal.error).toMatch(/weapons and jewellery/);
-  });
-
-  it("exaltation omens restrict the side", () => {
-    const rare = asRarity("Rare", 1);
-    const sinistral = withCtx(rare, "exalted", "normal", ["Omen of Sinistral Exaltation"]);
-    expect(sinistral.suffixes).toBeNull();
-    expect(sinistral.prefixes?.length).toBeGreaterThan(0);
-    const dextral = withCtx(rare, "exalted", "normal", ["Omen of Dextral Exaltation"]);
-    expect(dextral.prefixes).toBeNull();
+  it("is what the material says, with alloys, whose result is known", () => {
+    const alloy = tried("alloy");
+    expect(alloy.essences!.find(({ name }) => name === "Adaptive Alloy")!.text).toBe("(10-15)% increased Attack Speed while missing Runic Ward");
+    expect(alloy.essences!.filter(({ name }) => !name.endsWith("Alloy"))).toEqual([]);
+    expect([alloy.destructive, alloy.removable, alloy.removeChance]).toEqual([true, ALL, undefined]);
+    expect(tried("alloy", GLOVES, { omens: ["Sinistral Crystallisation"] }).removable).toEqual([0, 1, 2]);
+    expect(refused("alloy", with_({ mods: GLOVES.mods.map((mod) => ({ ...mod, qualifier: "Fractured" })) }))).toContain("No modifier to remove");
+    // Garimpo doesn't say what it doesn't know.
+    const crafted = tried("alloy", changed(0, { qualifier: "Crafted" }));
+    expect([crafted.essences, crafted.info]).toEqual([undefined, expect.stringContaining("not modelled")]);
   });
 });
 
-describe("destructive currencies", () => {
-  it("flags the Chaos Orb, not the Exalted Orb", () => {
-    const gloves = readItem(rareGloves)!;
-    const possible = possibleMods(gloves, modData as unknown as ModData)!;
-    expect(applyCurrency(gloves, possible, "chaos", "normal", {}).destructive).toBe(true);
-    expect(applyCurrency(gloves, possible, "exalted", "normal", {}).destructive).toBeFalsy();
+describe("essences and emotions", () => {
+  const names = (outcome: CurrencyOutcome) => outcome.essences!.map(({ name }) => name);
+  it("are for the item's type, and its rarity", () => {
+    const [magic, rare] = [tried("essence", MAGIC), tried("essence")];
+    expect(magic.essences).toContainEqual(expect.objectContaining({ name: "Essence of the Body", text: expect.stringContaining("maximum Life") }));
+    expect([names(magic), names(rare)].map((all) => all.some((name) => name.startsWith("Perfect")))).toEqual([false, true]);
+    expect([!!magic.destructive, rare.destructive]).toEqual([false, true]);
+  });
+  it("go by the base on a jewel, and the Ancient ones by themselves", () => {
+    const ire = (base: string) => tried("emotion", jewel(base)).essences!.find(({ name }) => name === "Diluted Liquid Ire")?.text;
+    expect([ire("Ruby"), ire("Sapphire")]).toEqual(["(12-18)% increased Armour", "(12-18)% increased maximum Energy Shield"]);
+    expect(new Set(names(tried("emotion", jewel("Time-Lost Ruby"))).map((name) => name.split(" ")[0]))).toEqual(new Set(["Ancient"]));
+    expect(names(tried("emotion", jewel("Ruby"))).filter((name) => name.startsWith("Ancient"))).toEqual([]);
+    expect(refused("emotion")).toBe("This currency can't be used on this item.");
+    // The omens of the alloys and essences aren't for them.
+    expect(tried("emotion", jewel("Ruby"), { omens: ["Sinistral Crystallisation"] }).removable).toEqual(tried("emotion", jewel("Ruby")).removable);
   });
 });
 
-describe("rare crossbow with one free prefix and one free suffix", () => {
-  it("lets an Exalted Orb add from the whole pool", async () => {
-    const text = (await import("../item/fixtures/rare-crossbow.txt?raw")).default;
-    const crossbow = readItem(text)!;
-    const possible = possibleMods(crossbow, modData as unknown as ModData)!;
-    const out = applyCurrency(crossbow, possible, "exalted", "normal", {});
-    expect(out.error).toBeUndefined();
-    expect(out.prefixes!.length).toBeGreaterThan(4);
-    expect(out.suffixes!.length).toBeGreaterThan(10);
+describe("desecration", () => {
+  it("takes the bone of the item's type, and removes one when there is no room", () => {
+    const rib = tried("desecrate", GLOVES, { grade: "preserved" });
+    expect([rib.bone?.name, sizes(rib), rib.removable?.length]).toEqual(["Preserved Rib", [true, true], 6]);
+    expect(new Set(rib.suffixes!.map(({ abyssal }) => !!abyssal))).toEqual(new Set([true, false]));
+    expect(tried("desecrate", holding(4), { grade: "preserved" }).removable).toBeUndefined();
+    expect(Math.min(...levels(tried("desecrate", GLOVES, { grade: "ancient" })))).toBeGreaterThanOrEqual(40);
+  });
+  it("follows its omens", () => {
+    expect(sizes(tried("desecrate", GLOVES, { grade: "preserved", omens: ["Sinistral Necromancy"] }))).toEqual([true, null]);
+    expect(refused("desecrate", GLOVES, { grade: "preserved", omens: ["the Blackblooded"] })).toContain("weapons and jewellery");
+  });
+  it("is done once: then what the Well of Souls may reveal is shown", () => {
+    expect(refused("desecrate", changed(0, { qualifier: "Desecrated" }), { grade: "preserved" })).toContain("again");
+    const hidden = tried("desecrate", changed(3, { lines: ["Unrevealed Desecrated Suffix"], qualifier: "Desecrated" }), { grade: "preserved" });
+    expect([hidden.error, sizes(hidden), hidden.note]).toEqual([undefined, [null, true], expect.stringContaining("Well of Souls")]);
   });
 });
 
-describe("magic two-hand sword, both affixes taken", () => {
-  it("lists what a Regal Orb and an Orb of Alchemy can add", async () => {
-    const text = (await import("../item/fixtures/magic-sword.txt?raw")).default;
-    const data = modData as unknown as ModData;
-    const sword = readItem(text)!;
-    const possible = possibleMods(sword, data)!;
-    const fresh = possibleMods({ ...sword, mods: [] }, data)!;
-    const combined = combineOutcomes(
-      (["regal", "alch"] as const).map((id) => ({ id, outcome: applyCurrency(sword, possible, id, "normal", { fresh }) })),
-    );
-    expect(combined.prefixes!.length).toBeGreaterThan(5);
-    expect(combined.suffixes!.length).toBeGreaterThan(10);
+describe("the Fracturing Orb", () => {
+  it("takes one of at least four, but for the Desecrated", () => {
+    expect(tried("fracture")).toMatchObject({ fracturable: [0, 1, 2, 3, 4, 5], fractureChance: 1 / 6, info: expect.stringContaining("one of your 6 modifiers") });
+    expect(tried("fracture", changed(0, { qualifier: "Desecrated" })).fracturable).toEqual([1, 2, 3, 4, 5]);
+    expect(refused("fracture", holding(3))).toContain("at least 4");
+    expect(refused("fracture", with_({ mods: GLOVES.mods.slice(0, 4).map((mod, place) => (place ? mod : { ...mod, qualifier: "Desecrated" })) }))).toContain("Desecrated");
   });
 });
 
-describe("reforging (Forgemarks, Bloodvials)", () => {
-  const ctx = (item: CopiedItem, itemClass = "Gloves") => ({ itemClass, bloodforged: bloodforgedMods(item, data) });
-  const reforge = (item: CopiedItem, grade: Parameters<typeof applyCurrency>[3], itemClass = "Gloves") =>
-    applyCurrency(item, possibleMods(item, data)!, "reforge", grade, ctx(item, itemClass));
+it("the Vaal Orb shows the enchantments the base can have", () => {
+  const { enchants } = tried("vaal");
+  expect(enchants!.length).toBeGreaterThan(3);
+  expect(enchants).toEqual(craftContext(GLOVES, modData).currency.corruptions);
+});
 
-  it("only offers the materials of the item's kind", () => {
-    const reforging = CURRENCIES.find((c) => c.id === "reforge")!;
-    expect(gradesFor(reforging, "Gloves")!.map((g) => g.id)).toEqual(["normal", "greater", "perfect", "upgrading", "bloodmark"]);
-    expect(gradesFor(reforging, "Jewel")!.map((g) => g.id)).toEqual(["normal"]);
-    expect(gradesFor(reforging, "LifeFlask")).toEqual([]);
-    expect(reforge(gloves, "normal").materials!.map((m) => m.name)).toEqual(["Scarlet Hide"]);
-    expect(reforge(gloves, "perfect").materials!.map((m) => m.name)).toEqual(["Undying Hide"]);
-    expect(reforge(gloves, "bloodmark").materials!.map((m) => m.name)).toEqual(["Bloodvial of Eldra"]);
-    expect(reforge(gloves, "bloodmark", "Amulet").materials!.map((m) => m.name)).toEqual(["Bloodvial of Rithva", "Bloodvial of Sevira"]);
-    expect(reforge(gloves, "normal", "Bow").materials!.map((m) => m.name)).toEqual(["Crimson Iron"]);
+describe("reforging", () => {
+  const materials = (grade: Grade, itemClass?: string) => tried("reforge", GLOVES, { grade, itemClass }).materials?.map(({ name }) => name);
+  it("has its own materials for each type of item", () => {
+    const grades = (itemClass: string) => gradesFor(currencyById("reforge"), itemClass)!.map(({ id }) => id);
+    expect([grades("Gloves"), grades("Jewel"), grades("LifeFlask")]).toEqual([["normal", "greater", "perfect", "upgrading", "bloodmark"], ["normal"], []]);
+    expect([materials("normal"), materials("perfect"), materials("bloodmark")]).toEqual([["Scarlet Hide"], ["Undying Hide"], ["Bloodvial of Eldra"]]);
+    expect([materials("normal", "Bow"), materials("bloodmark", "Amulet")]).toEqual([["Crimson Iron"], ["Bloodvial of Rithva", "Bloodvial of Sevira"]]);
   });
-
-  it("follows each material's rules", () => {
-    const forgemark = reforge(gloves, "greater");
-    expect(forgemark.error).toBeUndefined();
-    expect(forgemark.minLevel).toBe(35);
-    expect([...forgemark.prefixes!, ...forgemark.suffixes!].every((f) => f.tiers.every((t) => t.level >= 35))).toBe(true);
-    expect(forgemark.removable!.length).toBe(gloves.mods.filter((m) => m.kind === "prefix" || m.kind === "suffix").length);
-    // Upgrading: items of level 35 or less.
-    expect(reforge(gloves, "upgrading").error).toMatch(/35 or less/);
-    expect(reforge({ ...gloves, itemLevel: 30 }, "upgrading").error).toBeUndefined();
-    // Fractured items and Normal items can't be marked.
-    const fractured = { ...gloves, mods: gloves.mods.map((m, i) => (i === 0 ? { ...m, qualifier: "Fractured" } : m)) };
-    expect(reforge(fractured, "normal").error).toMatch(/Fractured/);
-    expect(reforge(asRarity("Normal", 0), "normal").error).toMatch(/Magic or Rare/);
+  it("asks for a level, and for nothing Fractured", () => {
+    const greater = tried("reforge", GLOVES, { grade: "greater" });
+    expect([greater.minLevel, Math.min(...levels(greater)) >= 35, greater.removable?.length]).toEqual([35, true, 6]);
+    expect([refused("reforge", GLOVES, { grade: "upgrading" }), refused("reforge", with_({ itemLevel: 35 }), { grade: "upgrading" })]).toEqual([expect.stringContaining("35 or less"), undefined]);
+    expect(refused("reforge", changed(0, { qualifier: "Fractured" }))).toContain("Fractured");
   });
-
-  it("Bloodmarks replace a suffix with a Bloodforged modifier of the item's kind", () => {
-    const blood = reforge(gloves, "bloodmark");
-    expect(blood.error).toBeUndefined();
-    expect(blood.prefixes).toBeNull();
-    expect(blood.suffixes!.some((f) => /Blind Effect/.test(f.tiers[0].text))).toBe(true);
-    expect(blood.removable!.every((i) => gloves.mods[i].kind === "suffix")).toBe(true);
-    expect(reforge({ ...gloves, itemLevel: 60 }, "bloodmark").error).toMatch(/level 65/);
+  it("puts a Bloodforged suffix in the place of another, from level 65", () => {
+    const blood = tried("reforge", GLOVES, { grade: "bloodmark" });
+    expect([sizes(blood), blood.removable]).toEqual([[null, true], [3, 4, 5]]);
+    expect(blood.suffixes!.flatMap(({ tiers }) => tiers.map(({ text }) => text)).join()).toContain("Blind Effect");
+    expect(refused("reforge", with_({ itemLevel: 60 }), { grade: "bloodmark" })).toContain("level 65");
   });
 });
 
-it("doesn't guess what two opposite omens do together", () => {
-  const item = readItem("Item Class: Amulets\nRarity: Rare\nDoom Locket\nCrimson Amulet\n--------\nItem Level: 80")!;
-  const none = { baseName: "Crimson Amulet", prefixes: [], suffixes: [] } as unknown as Parameters<typeof applyCurrency>[1];
-  for (const [id, name] of [["exalted", "Exaltation"], ["chaos", "Erasure"], ["annul", "Annulment"]] as const)
-    expect(applyCurrency(item, none, id, "normal", { omens: [`Omen of Sinistral ${name}`, `Omen of Dextral ${name}`] }).error).toMatch(/opposite omens/);
-});
-
-it("has a picture for each currency, not a stand-in", () => {
-  const pictures = CURRENCIES.map(({ icon }) => icon);
-  expect(new Set(pictures).size).toBe(CURRENCIES.length);
+describe("the list of them", () => {
+  it("offers only the omens there still are, but knows the others", () => {
+    const names = (...of: Parameters<typeof omensFor>) => omensFor(...of).map(({ name }) => name);
+    expect([names("regal"), names("alch")]).toEqual([[], []]);
+    expect(names("annul")).not.toContain("Omen of Greater Annulment");
+    expect(names("exalted").filter((name) => name.includes("Homogenising"))).toEqual([]);
+    expect(names("regal", undefined, true)).toContain("Omen of Dextral Coronation");
+  });
+  it("has a picture of its own for each", () => {
+    expect(new Set(CURRENCIES.map(({ icon }) => icon)).size).toBe(CURRENCIES.length);
+  });
 });

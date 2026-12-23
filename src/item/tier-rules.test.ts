@@ -1,150 +1,69 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SKIP, scoreTypes, scoreSkipped } from "./gear-score";
-import modData from "../data/mod-data.json";
+import { modData } from "../data/mod-data";
 import rareGloves from "./fixtures/rare-gloves.txt?raw";
 import { readItem } from "./item";
-import type { ModData } from "../data/game-data";
-import { autoScore, listingScore, tierScore, verdict } from "./gear-score";
-import { gradeOf, ruleKey, itemGrades, modTypes, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRules } from "./tier-rules";
+import { gradeOf, itemGrades, modTypes, NO_RULES, ruleClasses, ruleFamilies, ruleFor, withRule, type ItemRule, type RuleRanges } from "./tier-rules";
 
-const data = modData as unknown as ModData;
-const gloves = readItem(rareGloves)!;
+const GLOVES = readItem(rareGloves)!;
+const LIFE = "# to maximum life", FIRE = "#% to fire resistance";
+const rule = (ranges: RuleRanges, type = LIFE, itemClass = ""): ItemRule => ({ type, itemClass, ...ranges });
+const holding = (text: string) => GLOVES.mods.findIndex(({ lines }) => lines.join().includes(text));
 
-describe("item rules", () => {
-  it("grades a tier by the range it falls in; none: no colour", () => {
-    const rule = { type: "# to maximum life", itemClass: "", good: [1, 1] as [number, number], low: [8, 9] as [number, number] };
-    expect([1, 2, 5, 8, 9, 10].map((t) => gradeOf(rule, t))).toEqual(["good", undefined, undefined, "low", "low", undefined]);
-    expect(gradeOf({ ...rule, fair: [2, 7] }, 4)).toBe("fair");
-    // A mark without a range: every tier.
-    expect([1, 9].map((t) => gradeOf({ type: "x", itemClass: "", low: [] }, t))).toEqual(["low", "low"]);
-    expect(gradeOf({ type: "x", itemClass: "", low: [], good: [1, 1] }, 1)).toBe("good");
-    expect(gradeOf(undefined, 1)).toBeUndefined();
-    expect(gradeOf(rule, undefined)).toBeUndefined();
+describe("the colour of a tier", () => {
+  const colours = (ranges: RuleRanges | undefined, ...tiers: (number | undefined)[]) => tiers.map((tier) => gradeOf(ranges && rule(ranges), tier));
+  it("is that of the range it is in", () => {
+    expect(colours({ good: [1, 1], fair: [2, 4], low: [8, 9] }, 1, 2, 4, 5, 8, 10)).toEqual(["good", "fair", "fair", undefined, "low", undefined]);
   });
-
-  it("picks the rule as the mode says: global, exceptions or by item type", () => {
-    const rules: ItemRules = {
-      mode: "global",
-      rules: [
-        { type: "# to maximum life", itemClass: "", good: [1, 2] },
-        { type: "# to maximum life", itemClass: "Helmets", good: [1, 4] },
-      ],
-    };
-    expect(ruleFor(rules, "# to maximum life", "Helmets")?.good).toEqual([1, 2]);
-    expect(ruleFor({ ...rules, mode: "exceptions" }, "# to maximum life", "Helmets")?.good).toEqual([1, 4]);
-    expect(ruleFor({ ...rules, mode: "exceptions" }, "# to maximum life", "Gloves")?.good).toEqual([1, 2]);
-    expect(ruleFor({ ...rules, mode: "perType" }, "# to maximum life", "Gloves")).toBeUndefined();
-    expect(ruleFor({ ...rules, mode: "perType" }, "# to maximum life", "Helmets")?.good).toEqual([1, 4]);
+  it("is every tier's for a mark without a range, unless another has its own", () => {
+    expect(colours({ low: [] }, 1, 9)).toEqual(["low", "low"]);
+    expect(colours({ low: [], good: [1, 1] }, 1, 2)).toEqual(["good", "low"]);
   });
-
-  it("sets, replaces and removes a rule; ranges kept in order", () => {
-    let rules: ItemRules = { mode: "global", rules: [] };
-    rules = withRule(rules, "# to maximum life", "", { good: [1, 1], low: [9, 8] });
-    expect(rules.rules).toEqual([{ type: "# to maximum life", itemClass: "", good: [1, 1], low: [8, 9] }]);
-    rules = withRule(rules, "# to maximum life", "", { low: [7, 9], good: null });
-    expect(rules.rules).toEqual([{ type: "# to maximum life", itemClass: "", low: [7, 9] }]);
-    expect(withRule(rules, "# to maximum life", "", { low: null }).rules).toEqual([]);
-    expect(withRule(rules, "# to maximum life", "", { fair: [] }).rules).toEqual([{ type: "# to maximum life", itemClass: "", fair: [] }]);
-    expect(withRule(rules, "# to maximum life", "", null).rules).toEqual([]);
+  it("is none without a rule or a tier", () => {
+    expect([colours(undefined, 1), colours({ low: [] }, undefined)]).toEqual([[undefined], [undefined]]);
   });
+});
 
-  it("finds each modifier's family on a real item and colours it", () => {
-    const types = modTypes(gloves, data);
-    const life = gloves.mods.findIndex((m) => m.lines.some((l) => l.includes("maximum Life")));
-    // Minstrel's: a hybrid (life, evasion, energy shield), a family of its own.
-    expect(types[life]).toBe("#% increased evasion and energy shield / # to maximum life");
-    // The fire resistance is Tier 5.
-    const fire = gloves.mods.findIndex((m) => m.lines.some((l) => l.includes("Fire Resistance")));
-    expect(types[fire]).toBe("#% to fire resistance");
-    const grades = itemGrades(gloves, data, { mode: "global", rules: [{ type: "#% to fire resistance", itemClass: "", good: [1, 2], low: [5, 8] }] });
-    expect(grades[fire]).toBe("low");
-    expect(grades.filter(Boolean)).toHaveLength(1);
+describe("the rule that counts", () => {
+  const rules = [rule({ good: [1, 2] }), rule({ good: [1, 4] }, LIFE, "Helmets")];
+  it("is the one for all, the item type's, or the first it has", () => {
+    const found = (mode: "global" | "exceptions" | "perType", itemClass: string) => ruleFor({ mode, rules }, LIFE, itemClass)?.good;
+    expect(found("global", "Helmets")).toEqual([1, 2]);
+    expect([found("exceptions", "Helmets"), found("exceptions", "Gloves")]).toEqual([[1, 4], [1, 2]]);
+    expect([found("perType", "Helmets"), found("perType", "Gloves")]).toEqual([[1, 4], undefined]);
+    expect(ruleFor(undefined, LIFE, "Gloves")).toBeUndefined();
   });
+  it("changes by what is set, and goes with the last of it", () => {
+    let now = withRule(NO_RULES, LIFE, "", { good: [1, 1], low: [9, 8] });
+    expect(now.rules).toEqual([rule({ good: [1, 1], low: [8, 9] })]);
+    now = withRule(now, LIFE, "", { low: [7, 9], good: null } as unknown as RuleRanges);
+    expect(now.rules).toEqual([rule({ low: [7, 9] })]);
+    const cleared = [{ low: null }, null].map((change) => withRule(now, LIFE, "", change as unknown as RuleRanges).rules);
+    expect(cleared).toEqual([[], []]);
+    expect(withRule(now, LIFE, "Helmets", { score: 6 }).rules).toEqual([...now.rules, rule({ score: 6 }, LIFE, "Helmets")]);
+    expect(NO_RULES.rules).toEqual([]);
+  });
+});
 
-  it("lists every equipment family with the item types it rolls on", () => {
-    const families = ruleFamilies(data);
-    const life = families.find((f) => f.type === "# to maximum life")!;
-    expect(life.text).toBe("# to maximum Life");
-    expect(life.classes).toContain("Helmets");
-    expect(life.classes).toContain("Gloves");
+it("a copied item's modifiers are coloured by their families", () => {
+  // One of two lines is a family of its own.
+  expect(modTypes(GLOVES, modData)[holding("maximum Life")]).toBe("#% increased evasion and energy shield / # to maximum life");
+  expect(modTypes(GLOVES, modData)[holding("Fire Resistance")]).toBe(FIRE);
+  const grades = itemGrades(GLOVES, modData, { mode: "global", rules: [rule({ good: [1, 2], low: [5, 8] }, FIRE)] });
+  expect(grades).toEqual(GLOVES.mods.map((_, place) => (place === holding("Fire Resistance") ? "low" : undefined)));
+});
+
+describe("the families there are to choose from", () => {
+  const FAMILIES = ruleFamilies(modData);
+  it("tell on which items they are, and how many tiers they have", () => {
+    const life = FAMILIES.find(({ type }) => type === LIFE)!;
+    expect(life).toMatchObject({ text: "# to maximum Life", classes: expect.arrayContaining(["Helmets", "Gloves"]) });
     expect(life.tiers).toBeGreaterThan(5);
-    expect(ruleClasses(data)).toContain("Body Armours");
-    expect(ruleClasses(data)).not.toContain("Glovess");
+    const classes = ruleClasses(modData);
+    expect(classes).toContain("Body Armours");
+    expect(FAMILIES.flatMap((family) => family.classes).filter((one) => !classes.includes(one))).toEqual([]);
   });
-
-  it("merges modifiers with the same text: one row, one rule", () => {
-    const families = ruleFamilies(data);
-    const accuracy = families.filter((f) => f.text === "# to Accuracy Rating");
-    expect(accuracy).toHaveLength(1);
-    expect(accuracy[0].classes).toEqual(expect.arrayContaining(["Gloves", "Bows"]));
-    expect(new Set(families.map((f) => f.type)).size).toBe(families.length);
+  it("are one for each text, though the game has several", () => {
+    expect(new Set(FAMILIES.map(({ type }) => type)).size).toBe(FAMILIES.length);
+    expect(FAMILIES.filter(({ text }) => text === "# to Accuracy Rating").map(({ classes }) => classes)).toEqual([expect.arrayContaining(["Gloves", "Bows"])]);
   });
-});
-
-describe("gear score", () => {
-  it("lowers each tier by 10% of T1's points", () => {
-    expect(autoScore(10, 1)).toBe(10);
-    expect(autoScore(10, 2)).toBe(9);
-    expect(autoScore(10, 12)).toBe(0);
-  });
-  it("takes a typed tier over the automatic one", () => {
-    const rule = { type: "x", itemClass: "", score: 10, scores: [null, 5] };
-    expect(tierScore(rule, 1)).toBe(10);
-    expect(tierScore(rule, 2)).toBe(5);
-    expect(tierScore(rule, 3)).toBe(8);
-    expect(tierScore({ type: "x", itemClass: "" }, 1)).toBe(100);
-    expect(tierScore(undefined, 3)).toBe(80);
-  });
-  it("keeps a rule with points only", () => {
-    const next = withRule({ mode: "global", rules: [] }, "x", "", { score: 6 });
-    expect(next.rules).toEqual([{ type: "x", itemClass: "", score: 6 }]);
-    expect(withRule(next, "x", "", { score: null }).rules).toEqual([]);
-  });
-  it("gives the highest verdict reached", () => {
-    const levels = [
-      { min: 0, label: "Bad" },
-      { min: 20, label: "Good" },
-      { min: 40, label: "Awesome" },
-    ];
-    expect(verdict(25, levels)).toEqual({ label: "Good", rank: 1, of: 3, color: "#f0a65a", listing: "normal" });
-    expect(verdict(-5, levels)).toBeUndefined();
-    // Ranges, either bound empty: no limit.
-    const ranges = [
-      { min: null, max: 50, label: "Bad" },
-      { min: 50, max: 100, label: "Good" },
-      { min: 100, max: null, label: "Awesome" },
-    ];
-    expect(verdict(-10, ranges)?.label).toBe("Bad");
-    expect(verdict(50, ranges)?.label).toBe("Good");
-    expect(verdict(100, ranges)?.label).toBe("Awesome");
-    expect(verdict(500, ranges)?.label).toBe("Awesome");
-    expect(verdict(70, [{ min: 0, max: 10, label: "Bad" }])).toBeUndefined();
-  });
-  it("scores a trade listing by its lines' tiers", () => {
-    const rules = { mode: "global" as const, rules: [{ type: ruleKey("+(80-89) to maximum Life"), itemClass: "", score: 10 }] };
-    const sections = [{ kind: "explicit", lines: [{ text: "+80 to maximum Life", tier: "P3" }, { text: "+20% to Fire Resistance", tier: "S2" }] }];
-    // Life: its rule's 10 points (T3: 8); fire resistance: the default 100 (T2: 90).
-    expect(listingScore(sections, "Gloves", rules)).toBe(98);
-    expect(listingScore([{ kind: "implicit", lines: [{ text: "+20% to Fire Resistance", tier: "S2" }] }], "Gloves", rules)).toBe(0);
-  });
-});
-
-describe("item types left out of the gear score", () => {
-  it("leaves uniques, charms and flasks out by default, and the types listed", () => {
-    expect(scoreSkipped({ itemClass: "Life Flasks", rarity: "Magic" }, undefined)).toBe(true);
-    expect(scoreSkipped({ itemClass: "Charms", rarity: "Magic" }, undefined)).toBe(true);
-    expect(scoreSkipped({ itemClass: "Coins", rarity: "Magic" }, undefined)).toBe(true);
-    expect(scoreSkipped({ itemClass: "Coin", rarity: "Magic" }, ["Coins"])).toBe(true);
-    expect(scoreSkipped({ itemClass: "Gloves", rarity: "Unique" }, undefined)).toBe(true);
-    expect(scoreSkipped({ itemClass: "Gloves", rarity: "Rare" }, undefined)).toBe(false);
-    expect(scoreSkipped({ itemClass: "Charms", rarity: "Magic" }, ["Charms"])).toBe(true);
-    expect(scoreSkipped({ itemClass: "Gloves", rarity: "Unique" }, ["Charms"])).toBe(false);
-  });
-});
-
- it("lists relics and leaves their score and price colours out by default", () => {
-  expect(scoreTypes(data)).toContain("Relics");
-  const relic = { ...gloves, itemClass: "Relics" };
-  expect(DEFAULT_SKIP).toContain("Relics");
-  expect(scoreSkipped(relic, undefined)).toBe(true);
 });

@@ -1,78 +1,63 @@
 import { describe, expect, it } from "vitest";
-import modData from "../data/mod-data.json";
+import { modData } from "../data/mod-data";
+import magicSword from "../item/fixtures/magic-sword.txt?raw";
 import rareGloves from "../item/fixtures/rare-gloves.txt?raw";
 import { readItem } from "../item/item";
-import { possibleMods, type ModFamily } from "../item/pools";
-import type { ModData } from "../data/game-data";
-import { chaosChances, familyChances, familyKey, formatChance, tierShares } from "./chances";
+import { possibleMods, weightsEstimated, type ModFamily } from "../item/pools";
+import { chaosChances, familyChances, familyKey, formatChance, mergeChances, tierShares, type Chances, type ChaosSide } from "./chances";
 
-const fam = (type: string, kind: "prefix" | "suffix", weights: (number | undefined)[]): ModFamily => {
-  const tiers = weights.map((weight, i) => ({ tier: i + 1, name: "", level: 1, text: "", weight }));
-  return { type, kind, tiers, allTiers: tiers };
-};
+/** "prefix:Life", with the weight of each of its tiers. */
+function family(key: string, ...weights: (number | undefined)[]): ModFamily {
+  const [kind, type] = key.split(":") as [ModFamily["kind"], string];
+  const tiers = weights.map((weight, place) => ({ tier: place + 1, name: "", level: 1, text: "", weight }));
+  return { kind, type, tiers, allTiers: tiers };
+}
+const LIFE = family("prefix:Life", 400, 600), SPEED = family("suffix:Speed", 1000), ODD = family("prefix:Odd", undefined);
+const chancesOf = (chances: Chances | null) => chances && Object.fromEntries([...chances.families].map(([key, { chance }]) => [key, chance && +chance.toFixed(4)]));
 
-describe("chances", () => {
-  it("divides each family's weight by the total", () => {
-    const c = familyChances([fam("Life", "prefix", [500, 500]), fam("Mana", "suffix", [1000, 1000])])!;
-    expect(c.families.get("prefix:Life")!.chance).toBeCloseTo(1 / 3);
-    expect(c.families.get("suffix:Mana")!.chance).toBeCloseTo(2 / 3);
-    expect(c.incomplete).toBe(false);
+describe("when one modifier is added", () => {
+  it("each family has its share of the weights", () => {
+    expect(chancesOf(familyChances([LIFE, SPEED, family("suffix:Mana", 1000, 1000)]))).toEqual({ "prefix:Life": 0.25, "suffix:Speed": 0.25, "suffix:Mana": 0.5 });
+    expect([...tierShares(LIFE)]).toEqual([[1, 0.4], [2, 0.6]]);
   });
-
-  it("leaves unknown weights out and says so", () => {
-    const c = familyChances([fam("Life", "prefix", [1000]), fam("Odd", "prefix", [undefined])])!;
-    expect(c.families.get("prefix:Life")!.chance).toBe(1);
-    expect(c.families.get("prefix:Odd")!.chance).toBeUndefined();
-    expect(c.incomplete).toBe(true);
-    expect(familyChances([fam("Odd", "prefix", [undefined])])).toBeNull();
+  it("one without a weight has no chance to show, and the others are called incomplete", () => {
+    const chances = familyChances([LIFE, ODD, family("suffix:Half", 1000, undefined)])!;
+    expect(chancesOf(chances)).toEqual({ "prefix:Life": 0.5, "prefix:Odd": undefined, "suffix:Half": 0.5 });
+    expect([chances.incomplete, chances.families.get("suffix:Half")!.partial, familyChances([LIFE])!.incomplete]).toEqual([true, true, false]);
+    expect([familyChances([ODD]), familyChances([]), tierShares(ODD).size]).toEqual([null, null, 0]);
   });
-
-  it("gives tier shares and readable percentages", () => {
-    expect(tierShares(fam("Life", "prefix", [250, 750])).get(2)).toBe(0.75);
-    expect(formatChance(0.1234)).toBe("12 %");
-    expect(formatChance(0.0456)).toBe("4.6 %");
-    expect(formatChance(0.0004)).toBe("< 0.1 %");
-  });
-
-  it("uses the poe2db weights of real items, summing to 100 %", () => {
-    const possible = possibleMods(readItem(rareGloves)!, modData as unknown as ModData)!;
-    const families = [...possible.prefixes, ...possible.suffixes];
-    const c = familyChances(families)!;
-    expect(c).not.toBeNull();
-    const sum = families.reduce((s, f) => s + (c.families.get(familyKey(f))!.chance ?? 0), 0);
-    expect(sum).toBeCloseTo(1);
+  it("those of a real item make 1, even where the weights are those of other items", () => {
+    for (const [copy, estimated] of [[rareGloves, false], [magicSword, true]] as const) {
+      const { baseName, prefixes, suffixes } = possibleMods(readItem(copy)!, modData)!;
+      expect(weightsEstimated(baseName, modData)).toBe(estimated);
+      const { families } = familyChances([...prefixes, ...suffixes])!;
+      expect([...families.values()].reduce((all, { chance = 0 }) => all + chance, 0)).toBeCloseTo(1);
+      expect(families.has(familyKey(prefixes[0]!))).toBe(true);
+    }
   });
 });
 
-describe("item classes poe2db has no weights for", () => {
-  it("estimates the chances from the same mods on other items", async () => {
-    const { weightsEstimated } = await import("../item/pools");
-    const text = (await import("../item/fixtures/magic-sword.txt?raw")).default;
-    const data = modData as unknown as ModData;
-    const possible = possibleMods(readItem(text)!, data)!;
-    expect(weightsEstimated(possible.baseName, data)).toBe(true);
-    expect(familyChances([...possible.prefixes, ...possible.suffixes])).not.toBeNull();
+describe("with a Chaos Orb", () => {
+  const side = (one: ModFamily, used: number, removable = used): ChaosSide => ({ families: [one], used, max: 3, removable });
+  it("depends on which side loses one", () => {
+    // A prefix goes 3 times in 5, and either side can take the new one; a suffix goes 2 in 5, and only suffixes have room.
+    expect(chancesOf(chaosChances({ prefix: side(LIFE, 3), suffix: side(SPEED, 2) }))).toEqual({ "prefix:Life": 0.3, "suffix:Speed": 0.7 });
+    expect(chancesOf(chaosChances({ prefix: side(LIFE, 3), suffix: side(SPEED, 3) }))).toEqual({ "prefix:Life": 0.5, "suffix:Speed": 0.5 });
+  });
+  it("what can't go makes no room", () => {
+    const sides = { prefix: side(LIFE, 3, 0), suffix: side(SPEED, 3) };
+    expect(chancesOf(chaosChances(sides))).toEqual({ "prefix:Life": 0, "suffix:Speed": 1 });
+    expect(chancesOf(chaosChances(sides, ["suffix"]))).toEqual({ "suffix:Speed": 1 });
+    expect(chaosChances({ prefix: side(LIFE, 3, 0), suffix: side(SPEED, 3, 0) })).toBeNull();
   });
 });
 
-describe("chaos orb chances", () => {
-  const side = (families: ModFamily[], used: number, removable = used) => ({ families, used, max: 3, removable });
+it("two sides can be put together", () => {
+  const [one, other] = [familyChances([LIFE]), familyChances([SPEED, family("suffix:Odd", undefined)])];
+  expect(mergeChances(one, other)).toEqual({ families: new Map([...one!.families, ...other!.families]), incomplete: true });
+  expect([mergeChances(one, null), mergeChances(null, other), mergeChances(null, null)]).toEqual([one, other, null]);
+});
 
-  it("adds only on the side that has room after the removal", () => {
-    // Prefixes full (3), suffixes 2/3: a removed prefix opens both sides, a removed suffix only suffixes.
-    const life = fam("Life", "prefix", [1000]);
-    const speed = fam("Speed", "suffix", [1000]);
-    const c = chaosChances({ prefix: side([life], 3), suffix: side([speed], 2) })!;
-    // Life: 3/5 x 1/2. Speed: 3/5 x 1/2 + 2/5 x 1 (a removed suffix leaves only the suffixes open).
-    expect(c.families.get("prefix:Life")!.chance).toBeCloseTo(0.3);
-    expect(c.families.get("suffix:Speed")!.chance).toBeCloseTo(0.7);
-  });
-
-  it("reports only the asked sides and skips fractured mods", () => {
-    const life = fam("Life", "prefix", [1000]);
-    const speed = fam("Speed", "suffix", [1000]);
-    const c = chaosChances({ prefix: side([life], 3, 0), suffix: side([speed], 3) }, ["suffix"])!;
-    expect(c.families.has("prefix:Life")).toBe(false);
-    expect(c.families.get("suffix:Speed")!.chance).toBe(1);
-  });
+it("is shown with what matters of it", () => {
+  expect([1, 0.1234, 0.0999, 0.0456, 0.001, 0.0004].map(formatChance)).toEqual(["100 %", "12 %", "10 %", "4.6 %", "0.1 %", "< 0.1 %"]);
 });
