@@ -9,7 +9,7 @@ import {
   emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, otherOrders, searchPassives, withEmotions,
   type InstilPassive,
 } from "./instilling";
-import { INSTIL_REPLACES } from "./craft-simulation";
+import { INSTIL_REPLACES } from "./simulate";
 import type { CopiedItem } from "../item/item";
 
 const props = defineProps<{

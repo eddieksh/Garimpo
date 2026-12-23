@@ -1,7 +1,8 @@
 import { readItem } from "../item/item";
 import { describe, expect, it } from "vitest";
 import { modData } from "../data/mod-data";
-import { activeOmens, currentState, newSession, startCraft, type CraftSession, type CraftStage } from "../craft/craft-simulation";
+import { activeOmens, startCraft, type CraftStage } from "../craft/simulate";
+import { currentState, newSession, type CraftSession } from "../craft/craft-session";
 import { craftContext } from "../craft/craft-item";
 import { craftMethods } from "../craft/methods";
 import { methodStatus } from "../craft/method-status";

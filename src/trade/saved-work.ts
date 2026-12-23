@@ -5,7 +5,7 @@
 
 import { craftContext } from "../craft/craft-item";
 import { craftMethods, type CraftMethod } from "../craft/methods";
-import type { CraftLog, CraftSession, CraftState, CraftStep } from "../craft/craft-simulation";
+import type { CraftLog, CraftSession, CraftState, CraftStep } from "../craft/craft-session";
 import type { CopiedItem, ItemMod } from "../item/item";
 import type { ModData } from "../item/possible-mods";
 import type { UtilityAssumptions } from "../craft/utility-crafting";

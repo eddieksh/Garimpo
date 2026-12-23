@@ -8,7 +8,8 @@ import { TRADE_DATA } from "../trade/advanced-trade";
 import { craftContext } from "./craft-item";
 import { craftMethods, INSTILLING, searchMethods } from "./methods";
 import { methodStatus } from "./method-status";
-import { INSTIL_REPLACES, newSession, startCraft, type CraftState } from "./craft-simulation";
+import { INSTIL_REPLACES, startCraft } from "./simulate";
+import { newSession, type CraftState } from "./craft-session";
 import {
   emotionMaterials, INSTIL_PASSIVES, instilledLimit, instilledOn, INSTILLING_EMOTIONS, INSTILLING_SOURCE, isRavenTouched, otherOrders, readInstilled, searchPassives, withEmotions,
 } from "./instilling";
