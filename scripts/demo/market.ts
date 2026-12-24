@@ -22,6 +22,13 @@ export const overview = ({ category }: { category: string }): Overview => {
     lines: all.map(({ id, price }, place) => ({ id, primaryValue: price, volumePrimaryValue: 4.8, sparkline: { totalChange: place % 2 ? -12.4 : 12.4, data: WEEK.map((change) => (place % 2 ? -change : change)) } })),
   };
 };
+/** Each currency has its own price, as in the game. */
+export const pairs = ({ id }: { id: string }) => {
+  const price = Object.entries(PRICES).find(([key]) => key.split(":")[1]!.toLowerCase().replace(/ /g, "-") === id || key.startsWith(`${id}:`))?.[1] ?? 0;
+  const rates = { exalted: 150, chaos: 26.1 };
+  const pair = (unit: string, rate: number, volumePrimaryValue: number) => ({ id: unit, rate, volumePrimaryValue, history: WEEK.map((change, day) => ({ timestamp: `2026-12-${24 - day}`, rate: rate * (1 - change / 200) })) });
+  return { core: { primary: "divine", rates }, pairs: [pair("chaos", price * rates.chaos, 40), pair("divine", price * 1.04, 22), pair("exalted", price * rates.exalted * 0.97, 9)] };
+};
 export const uniques = ({ category }: { category: string }) => ({
   core: { primary: "divine", rates: { exalted: 150 } },
   lines: category !== "UniqueAccessories" ? [] : [{ name: "Headhunter", baseType: "Heavy Belt", detailsId: "headhunter-heavy-belt", primaryValue: 348, listingCount: 238, sparkLine: { totalChange: 9.9, data: [0, 2, 1, 4, 6, 8, 9.9] } }],
@@ -30,11 +37,13 @@ export const uniques = ({ category }: { category: string }) => ({
 const SELLERS = ["Oswald", "MistyRain", "Kiwi_Bow", "Tarn", "Farrow"];
 const account = (place: number) => ({ name: `${SELLERS[place % SELLERS.length]}#1234`, lastCharacterName: SELLERS[place % SELLERS.length] });
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-export const exchange = () => ({
+const wantOf = (query?: { query?: { want?: string[] } }) => query?.query?.want?.[0] ?? "divine";
+const DEMO_IDS = new Map(Object.keys(PRICES).map((key) => [key.split(":")[1]!.toLowerCase().replace(/ /g, "-"), PRICES[key]!]));
+export const exchange = ({ query }: { query?: { query?: { want?: string[] } } } = {}) => ({
   total: 562,
   result: SELLERS.map((_, place) => ({
     id: `offer${place}`,
-    listing: { indexed: minutesAgo(33 * (place + 1)), account: account(place), offers: [{ exchange: { currency: "exalted", amount: 148 + 2 * place }, item: { currency: "divine", amount: 1, stock: 3 + 7 * place } }] },
+    listing: { indexed: minutesAgo(33 * (place + 1)), account: account(place), offers: [{ exchange: { currency: "exalted", amount: Math.round((DEMO_IDS.get(wantOf(query)) ?? 1) * (148 + 2 * place) * 100) / 100 }, item: { currency: wantOf(query), amount: 1, stock: 3 + 7 * place } }] },
   })),
 });
 

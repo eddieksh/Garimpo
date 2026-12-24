@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Home: the league's market at a glance, the items followed, the deal hunter and the keys to use in game.
-import { computed, onMounted } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { followedRows, marketRows, movers, percent, sparkline, tone } from "../market/rows";
-import { payingNow } from "../craft/ideas-now";
+import { checkIdeas, payingNow } from "../craft/ideas-now";
 import { uniques } from "../market/uniques";
 import { hunter, refreshMarket } from "../hunter/service";
 import { divineInExalted, priceText } from "../market/price-text";
@@ -27,6 +27,7 @@ const followed = computed(() => followedRows(rows.value, props.settings.followed
 const divine = computed(() => divineInExalted());
 const divineRow = computed(() => rows.value.find((r) => r.name === "Divine Orb"));
 onMounted(() => void refreshMarket(props.settings).catch(() => {}));
+watch(() => prices.snapshot?.fetchedAt, () => void checkIdeas(), { immediate: true });
 
 const on = computed(() => props.settings.hunter.watches.filter((w) => w.enabled).length);
 const watching = computed(() => Object.values(hunter.statuses).filter((s) => s.state === "watching").length);
@@ -85,7 +86,7 @@ const keys = computed(() => {
         <div v-if="payingNow.length" class="box">
           <h2>{{ t("Paying now") }}</h2>
           <ul class="plain">
-            <li v-for="idea in payingNow.slice(0, 3)" :key="idea.from" :title="`${idea.count} × ${idea.from} → ${idea.to}`">
+            <li v-for="idea in payingNow.slice(0, 3)" :key="idea.to" :title="`${idea.parts.map(({ name, count }) => `${count} × ${name}`).join(' + ')} → ${idea.to}`">
               <span class="what">{{ idea.to }}</span>
               <span class="good">{{ percent(idea.margin) }}</span>
             </li>

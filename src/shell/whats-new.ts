@@ -14,6 +14,21 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.9.0",
+    kind: "features",
+    title: { en: "Craft profit as it is in the game", pt: "Lucro de craft como é no jogo" },
+    sections: [
+      {
+        items: [
+          { en: "Each recipe is checked in chaos, divines and Exalted Orbs, which have different prices in the game.", pt: "Cada receita é conferida em chaos, divine e exalted, que têm preços diferentes no jogo." },
+          { en: "Check: live prices from the trade site, again each minute, with whether the margin went up or down.", pt: "Conferir: preço ao vivo do site de trocas, de novo a cada minuto, mostrando se a margem subiu ou caiu." },
+          { en: "The gold the exchange takes, and a place to type the prices you see in the game.", pt: "O ouro cobrado na troca, e um lugar para digitar os preços que você vê no jogo." },
+          { en: "New recipes: Origin Core and the essences.", pt: "Receitas novas: Origin Core e as essências." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.8.1",
     kind: "fixes",
     title: { en: "Better choices with real prices", pt: "Escolhas melhores com os preços reais" },

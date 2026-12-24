@@ -26,6 +26,7 @@ export function answersOf(chosen: Changes<Settings>): Record<string, (about: nev
 
     price_leagues: () => market.leagues,
     price_overview: market.overview,
+    price_pairs: market.pairs,
     unique_overview: market.uniques,
     trade_login_status: () => false,
     trade_exchange: market.exchange,

@@ -1,31 +1,40 @@
-// What makes something else, for certain.
+// What makes something else, for certain. The three to one, and what the Tower of Origins joins, are those of
+// the game's own table of the bench (poe2db.tw/us/Reforging_Bench); the stacks say it on themselves.
 
-export interface Recipe { from: string; count: number; to: string }
+export interface Part { name: string; count: number }
+/** `where`: elsewhere than at the bench or in the stash. To show with t(). */
+export interface Recipe { parts: Part[]; to: string; where?: string }
+
+const say = (text: string) => text;
+const of = (name: string, count: number, to: string): Recipe => ({ parts: [{ name, count }], to });
 
 /** Said by the game on the item itself (crafting-catalogue.json). */
 export const STACKS: Recipe[] = [
-  { from: "Transmutation Shard", count: 10, to: "Orb of Transmutation" },
-  { from: "Regal Shard", count: 10, to: "Regal Orb" },
-  { from: "Chance Shard", count: 10, to: "Orb of Chance" },
-  { from: "Artificer's Shard", count: 10, to: "Artificer's Orb" },
-  { from: "Simulacrum Splinter", count: 300, to: "Simulacrum" },
-  { from: "Breach Splinter", count: 300, to: "Revelatory Wombgift" },
+  of("Transmutation Shard", 10, "Orb of Transmutation"),
+  of("Regal Shard", 10, "Regal Orb"),
+  of("Chance Shard", 10, "Orb of Chance"),
+  of("Artificer's Shard", 10, "Artificer's Orb"),
+  of("Simulacrum Splinter", 300, "Simulacrum"),
+  of("Breach Splinter", 300, "Revelatory Wombgift"),
+];
+export const JOINED: Recipe[] = [
+  { parts: [{ name: "Origin Spark", count: 1 }, { name: "Origin Cradle", count: 1 }], to: "Origin Core", where: say("made in the Tower of Origins") },
 ];
 
-/** Three of one make one of the next at the Forgemaster's Workbench. The Potent ones aren't here: their order isn't sure. */
+/** Three of one make one of the next. The Potent and the Ancient ones aren't in that line. */
 export const EMOTIONS = [
   "Diluted Liquid Ire", "Diluted Liquid Guilt", "Diluted Liquid Greed", "Liquid Paranoia", "Liquid Envy", "Liquid Disgust", "Liquid Despair",
   "Concentrated Liquid Fear", "Concentrated Liquid Suffering", "Concentrated Liquid Isolation",
 ];
 
-const bench = (chain: string[]): Recipe[] => chain.slice(1).map((to, place) => ({ from: chain[place]!, count: 3, to }));
+const bench = (chain: string[]): Recipe[] => chain.slice(1).map((to, place) => of(chain[place]!, 3, to));
 
-/** `names`: all there are, for the runes, which come in Lesser, plain and Greater. */
+/** `names`: all there are, for the runes and essences, which come in Lesser, plain and Greater. */
 export function inOrder(names: string[]): Recipe[] {
   const known = new Set(names);
-  const runes = names.flatMap((name) => {
-    const plain = /^Lesser (.+ Rune)$/.exec(name)?.[1];
+  const graded = names.flatMap((name) => {
+    const plain = /^Lesser (.+ Rune|Essence of .+)$/.exec(name)?.[1];
     return plain ? bench([name, plain, `Greater ${plain}`]) : [];
   });
-  return [...STACKS, ...bench(EMOTIONS), ...runes].filter(({ from, to }) => known.has(from) && known.has(to));
+  return [...STACKS, ...JOINED, ...bench(EMOTIONS), ...graded].filter(({ parts, to }) => known.has(to) && parts.every(({ name }) => known.has(name)));
 }

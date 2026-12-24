@@ -20,6 +20,12 @@ const PAGES: Record<string, string | undefined> = {
   Forgemarks: undefined,
 };
 export const LISTS = Object.keys(PAGES);
+/** Where poe.ninja has it, from what comes after the league in its page's address: "currency/divine-orb". */
+export function placeOf(page: string | undefined): { category: string; id: string } | undefined {
+  const [list, id] = page?.split("/") ?? [];
+  const category = LISTS.find((name) => PAGES[name] === list);
+  return list && id && category ? { category, id } : undefined;
+}
 
 /** One of its lists, as it answers. */
 export interface Overview {

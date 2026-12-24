@@ -30,6 +30,7 @@ const COMMANDS: &[&str] = &[
     "trade_login_open",
     "price_leagues",
     "price_overview",
+    "price_pairs",
     "unique_overview",
     "hunter_sync",
     "hunter_alert",

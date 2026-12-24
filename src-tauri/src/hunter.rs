@@ -59,7 +59,8 @@ static CHIME: &[u8] = include_bytes!("../sounds/offer.wav");
 static OPENS: Mutex<VecDeque<Instant>> = Mutex::new(VecDeque::new());
 
 /// The running live searches, by watch id, each with what it searches.
-static TASKS: Mutex<Option<HashMap<String, (String, JoinHandle<()>)>>> = Mutex::new(None);
+type Tasks = HashMap<String, (String, JoinHandle<()>)>;
+static TASKS: Mutex<Option<Tasks>> = Mutex::new(None);
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())

@@ -8,18 +8,21 @@ const known = new Map((Object.values(catalogue).filter(Array.isArray).flat() as 
 
 describe("the recipes", () => {
   it("of shards and splinters are the ones the game writes on them", () => {
-    for (const { from, count, to } of STACKS) {
-      const says = known.get(from)?.directions ?? "";
-      expect(says, from).toContain(`${count} `);
-      expect(says, from).toContain(to);
+    for (const { parts: [part], to } of STACKS) {
+      const says = known.get(part!.name)?.directions ?? "";
+      expect(says, to).toContain(`${part!.count} `);
+      expect(says, to).toContain(to);
     }
+    expect(known.get("Origin Spark")?.directions).toContain("combined with the Origin Cradle");
   });
   it("are of emotions the game has", () => {
     expect(EMOTIONS.filter((name) => !known.has(name))).toEqual([]);
   });
-  it("make each kind of rune better, and only what is on the market", () => {
-    const names = ["Lesser Iron Rune", "Iron Rune", "Greater Iron Rune", "Perfect Iron Rune", "Lesser Mind Rune", "Regal Shard"];
-    expect(inOrder(names)).toEqual([{ from: "Lesser Iron Rune", count: 3, to: "Iron Rune" }, { from: "Iron Rune", count: 3, to: "Greater Iron Rune" }]);
+  it("make each kind of rune and essence better, and only what is on the market", () => {
+    const names = ["Lesser Iron Rune", "Iron Rune", "Greater Iron Rune", "Perfect Iron Rune", "Lesser Mind Rune", "Regal Shard", "Lesser Essence of Haste", "Essence of Haste", "Perfect Essence of Haste"];
+    expect(inOrder(names).map(({ parts, to }) => [parts, to])).toEqual([
+      [[{ name: "Lesser Iron Rune", count: 3 }], "Iron Rune"], [[{ name: "Iron Rune", count: 3 }], "Greater Iron Rune"], [[{ name: "Lesser Essence of Haste", count: 3 }], "Essence of Haste"],
+    ]);
   });
 });
 
@@ -28,16 +31,18 @@ describe("the ideas", () => {
   const market = (volumes: Record<string, number> = {}): IdeaMarket => ({ value: (name) => PRICES[name], volume: (name) => volumes[name] ?? 1000, trend: () => ({ change: 4, days: [] }) });
   const names = Object.keys(PRICES);
 
-  it("say what each costs and gives, what is worth most first", () => {
+  it("say what each costs and gives", () => {
     const ideas = craftIdeas(names, market());
-    expect(ideas.map(({ to, cost, profit }) => [to, cost, profit])).toEqual([["Liquid Despair", 60, 15], ["Simulacrum", 300, 30], ["Concentrated Liquid Fear", 225, -25]]);
-    expect(ideas[0]).toMatchObject({ from: "Liquid Disgust", count: 3, margin: 25, change: 4 });
+    expect(ideas.map(({ to, cost, profit }) => [to, cost, profit])).toEqual([["Simulacrum", 300, 30], ["Liquid Despair", 60, 15], ["Concentrated Liquid Fear", 225, -25]]);
+    expect(ideas[1]).toMatchObject({ parts: [{ name: "Liquid Disgust", count: 3 }], margin: 25, change: 4 });
   });
-  it("put a smaller margin first where far more is traded", () => {
-    expect(craftIdeas(names, market({ Simulacrum: 9000, "Simulacrum Splinter": 9000 }))[0]!.to).toBe("Simulacrum");
+  it("add up all that is used", () => {
+    const value: Record<string, number> = { "Origin Spark": 224, "Origin Cradle": 101, "Origin Core": 409 };
+    expect(craftIdeas(Object.keys(value), { ...market(), value: (name) => value[name] })).toMatchObject([{ to: "Origin Core", cost: 325, profit: 84 }]);
   });
-  it("leave out what hardly anyone trades, on either side", () => {
+  it("leave out what hardly anyone trades, on either side, and what loses far too much", () => {
     expect(craftIdeas(names, market({ "Liquid Disgust": QUIET - 1, Simulacrum: 0 })).map(({ to }) => to)).toEqual(["Concentrated Liquid Fear"]);
+    expect(craftIdeas(names, { ...market(), value: (name) => (name === "Simulacrum" ? 200 : PRICES[name]) }).map(({ to }) => to)).not.toContain("Simulacrum");
   });
   it("are none without prices", () => {
     expect(craftIdeas([], market())).toEqual([]);

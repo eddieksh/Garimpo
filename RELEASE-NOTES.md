@@ -1,4 +1,12 @@
-**Garimpo 0.8.1**
+**Garimpo 0.9.0**
+
+- Lucro de craft conferido em cada moeda. No jogo, o mesmo item tem um preço em chaos, outro em divine e outro em exalted; o preço único usado antes mostrava lucro que não existia na prática. Agora cada receita diz "Dá lucro", "Apertado" ou "Dá prejuízo", e em quantos dos últimos 7 dias deu lucro.
+- Preço ao vivo: clique em "Conferir" e o Garimpo busca no site oficial de trocas quanto os vendedores pedem, de novo a cada minuto, e mostra se a margem subiu ou caiu.
+- Mostra o ouro cobrado na troca.
+- Dá para digitar o preço que você vê no jogo e ver o lucro na hora.
+- Receitas novas: Origin Core e essências.
+
+**Da versão 0.8.1**
 
 - Lucro de craft põe no topo as receitas com bastante negociação, e o Início mostra as três melhores.
 - Início: "Subindo" e "Caindo" deixam de fora materiais que quase ninguém negocia.

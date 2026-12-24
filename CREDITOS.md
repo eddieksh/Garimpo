@@ -12,6 +12,7 @@ O Garimpo é software livre, sob a [GNU GPL, versão 3](LICENSE).
 
 - Modificadores e bases: [RePoE PoE2](https://repoe-fork.github.io/poe2/) e [poe2db](https://poe2db.tw/).
 - Habilidades passivas: [dados da árvore](https://github.com/grindinggear/poe2-skilltree-export), da Grinding Gear Games.
+- Ouro cobrado na troca de moedas e receitas da bancada: poe2db ([CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/)).
 - Preços: [poe.ninja](https://poe.ninja/) e o site oficial de trocas do Path of Exile.
 
 ## Aparência

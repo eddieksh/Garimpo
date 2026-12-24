@@ -2,9 +2,10 @@
 // move. A craft's result is never certain: `attempts` is the user's own guess of the tries needed.
 import type { Trend } from "../market/prices";
 
-export type Unit = "exalted" | "divine";
+export type Unit = "exalted" | "chaos" | "divine";
 export interface Amount { amount: number; unit: Unit }
-export interface Material { name: string; count: number }
+/** `price`: of one, as the user sees it in the game; without it, the market's average. */
+export interface Material { name: string; count: number; price?: Amount }
 /** One reading of the result's price on the trade site, in Exalted Orbs. */
 export interface Reading { at: number; low: number; typical: number; found: number }
 export interface CraftProject {
@@ -34,13 +35,15 @@ export interface Market {
   /** Exalted Orbs of one of each item, by name. */
   value: (name: string) => number | undefined;
   trend: (name: string) => Trend | undefined;
-  /** Exalted Orbs in a Divine Orb. */
+  /** Exalted Orbs in a Divine Orb, and in a Chaos Orb. */
   divine?: number;
+  chaos?: number;
 }
 
-export function inExalted(a: Amount | undefined, divine: number | undefined): number | undefined {
+export function inExalted(a: Amount | undefined, rates: Pick<Market, "divine" | "chaos">): number | undefined {
   if (!a || !Number.isFinite(a.amount) || a.amount < 0) return undefined;
-  return a.unit === "exalted" ? a.amount : divine && a.amount * divine;
+  const rate = a.unit === "exalted" ? 1 : rates[a.unit];
+  return rate && a.amount * rate;
 }
 
 export interface Profit {
@@ -66,21 +69,21 @@ export function profitOf(p: CraftProject, market: Market, now = Date.now()): Pro
   let before = 0;
   let trended = p.materials.length > 0;
   for (const m of p.materials) {
-    const each = market.value(m.name);
+    const each = m.price ? inExalted(m.price, market) : market.value(m.name);
     if (!each) {
       missing.push(m.name);
       continue;
     }
     once += each * m.count;
-    const change = market.trend(m.name)?.change;
+    const change = m.price ? undefined : market.trend(m.name)?.change;
     if (change === undefined || change <= -100) trended = false;
     else before += (each * m.count) / (1 + change / 100);
   }
-  const base = inExalted(p.base, market.divine);
+  const base = inExalted(p.base, market);
   const attempts = Math.max(p.attempts || 1, 1);
   const cost = missing.length || base === undefined ? undefined : base + once * attempts;
   const last = p.history[p.history.length - 1];
-  const sale = p.sale ? inExalted(p.sale, market.divine) : p.result ? market.value(p.result) : last?.typical;
+  const sale = p.sale ? inExalted(p.sale, market) : p.result ? market.value(p.result) : last?.typical;
   const listed = p.result && !p.sale ? market.trend(p.result)?.change : undefined;
   const week = p.result ? [] : p.history.filter((r) => now - r.at <= WEEK);
   return {
@@ -105,7 +108,7 @@ export const withReading = (p: CraftProject, r: Reading): CraftProject => ({ ...
 
 const isRaw = (x: unknown): x is Record<string, any> => typeof x === "object" && x !== null && !Array.isArray(x);
 const number = (x: unknown, or: number) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : or);
-const amount = (x: unknown): Amount | undefined => (isRaw(x) && typeof x.amount === "number" ? { amount: number(x.amount, 0), unit: x.unit === "divine" ? "divine" : "exalted" } : undefined);
+const amount = (x: unknown): Amount | undefined => (isRaw(x) && typeof x.amount === "number" ? { amount: number(x.amount, 0), unit: x.unit === "divine" || x.unit === "chaos" ? x.unit : "exalted" } : undefined);
 
 /** The crafts as stored: what can't be read is left out, never trusted. */
 export function readProjects(text: string | null): CraftProject[] {
@@ -118,7 +121,7 @@ export function readProjects(text: string | null): CraftProject[] {
   return (Array.isArray(all) ? all : []).filter((x) => isRaw(x) && typeof x.id === "string" && typeof x.name === "string").map((x) => ({
     id: x.id, name: x.name,
     base: amount(x.base) ?? { amount: 0, unit: "exalted" },
-    materials: (Array.isArray(x.materials) ? x.materials : []).filter((m: any) => isRaw(m) && typeof m.name === "string" && number(m.count, 0) > 0).map((m: any) => ({ name: m.name, count: m.count })),
+    materials: (Array.isArray(x.materials) ? x.materials : []).filter((m: any) => isRaw(m) && typeof m.name === "string" && number(m.count, 0) > 0).map((m: any) => ({ name: m.name, count: m.count, ...(amount(m.price)?.amount ? { price: amount(m.price) } : {}) })),
     attempts: Math.max(number(x.attempts, 1), 1),
     ...(amount(x.sale) ? { sale: amount(x.sale) } : {}),
     ...(typeof x.result === "string" && x.result ? { result: x.result } : {}),

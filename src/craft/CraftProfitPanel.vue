@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { currencyValue } from "../hunter/hunter";
 import { refreshMarket } from "../hunter/service";
 import { divineInExalted, priceText } from "../market/price-text";
-import { profitOf, readingOf, readProjects, withReading, type Amount, type CraftProject, type Market } from "./profit";
+import { inExalted, profitOf, readingOf, readProjects, withReading, type Amount, type CraftProject, type Market, type Material } from "./profit";
 import CraftIdeas from "./CraftIdeas.vue";
 import type { Idea } from "./ideas";
 import { percent, sparkline } from "../market/rows";
@@ -21,7 +21,7 @@ import type { Settings } from "../options/settings";
 import { language, t } from "../i18n/i18n";
 import "../ui/tools.css";
 
-const UNITS = PRICE_UNITS.filter((u) => u.id !== "chaos");
+const UNITS = PRICE_UNITS;
 const props = defineProps<{ settings: Settings }>();
 const STORAGE_KEY = "garimpo.craftProfit";
 const projects = ref<CraftProject[]>(readProjects(localStorage.getItem(STORAGE_KEY)));
@@ -37,7 +37,7 @@ const asking = ref("");
 const market = computed<Market>(() => {
   const s = prices.snapshot;
   const exalted = s?.units.exalted;
-  return { value: (n) => (exalted && s?.values[n] ? s.values[n]! / exalted : undefined), trend: (n) => s?.trends?.[n], divine: divineInExalted() };
+  return { value: (n) => (exalted && s?.values[n] ? s.values[n]! / exalted : undefined), trend: (n) => s?.trends?.[n], divine: divineInExalted(), chaos: exalted && s?.units.chaos ? s.units.chaos / exalted : undefined };
 });
 const names = computed(() => Object.keys(prices.snapshot?.values ?? {}).sort());
 const results = computed(() => projects.value.map((p) => ({ p, r: profitOf(p, market.value) })));
@@ -56,9 +56,9 @@ function addSaved(event: Event) {
   select.value = "";
   if (entry) projects.value.unshift({ ...blank(entry.name), materials: (entry.about.materials ?? []).map((m) => ({ ...m })) });
 }
-const isFollowed = (idea: Idea) => projects.value.some((p) => p.result === idea.to && p.materials.some((m) => m.name === idea.from));
+const isFollowed = (idea: Idea) => projects.value.some((p) => p.result === idea.to && idea.parts.every(({ name }) => p.materials.some((m) => m.name === name)));
 const followIdea = (idea: Idea) => {
-  if (!isFollowed(idea)) projects.value.unshift({ ...blank(idea.to), materials: [{ name: idea.from, count: idea.count }], result: idea.to });
+  if (!isFollowed(idea)) projects.value.unshift({ ...blank(idea.to), materials: idea.parts.map((part) => ({ ...part })), result: idea.to });
 };
 function setResult(p: CraftProject, event: Event) {
   const typed = (event.target as HTMLInputElement).value.trim();
@@ -81,7 +81,13 @@ function setSale(p: CraftProject, event: Event) {
   const amount = numberOf(event, 0);
   p.sale = amount ? { amount, unit: p.sale?.unit ?? "divine" } : undefined;
 }
-const setUnit = (a: Amount, event: Event) => (a.unit = (event.target as HTMLSelectElement).value === "divine" ? "divine" : "exalted");
+const setUnit = (a: Amount, event: Event) => (a.unit = (event.target as HTMLSelectElement).value as Amount["unit"]);
+/** 0 or nothing: back to the market's. */
+function setPrice(m: Material, event: Event) {
+  const amount = numberOf(event, 0);
+  m.price = amount ? { amount, unit: m.price?.unit ?? "exalted" } : undefined;
+}
+const each = (m: Material) => (m.price ? inExalted(m.price, market.value) : market.value.value(m.name));
 
 async function chooseSearch(p: CraftProject, event: Event) {
   const id = (event.target as HTMLSelectElement).value;
@@ -170,7 +176,9 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
       <ul class="plain">
         <li v-for="(m, i) in p.materials" :key="m.name" class="row line">
           <input type="number" min="1" :value="m.count" :aria-label="t('Count of {name}', { name: m.name })" @change="m.count = Math.round(numberOf($event, 1))" /> × {{ m.name }}
-          <span class="dim">{{ market.value(m.name) ? priceText(market.value(m.name)! * m.count) : t("No price") }}<template v-if="market.trend(m.name)"> · {{ percent(market.trend(m.name)!.change) }}</template></span>
+          <span class="dim">{{ each(m) ? priceText(each(m)! * m.count) : t("No price") }}<template v-if="!m.price && market.trend(m.name)"> · {{ percent(market.trend(m.name)!.change) }}</template></span>
+          <label class="dim">{{ t("price of one in the game") }} <input class="own" type="number" min="0" step="any" :value="m.price?.amount" :placeholder="t('market')" @change="setPrice(m, $event)" />
+            <select v-if="m.price" :value="m.price.unit" :aria-label="t('Currency')" @change="setUnit(m.price, $event)"><option v-for="u in UNITS" :key="u.id" :value="u.id">{{ u.short }}</option></select></label>
           <button class="small" :aria-label="t('Remove {name}', { name: m.name })" @click="p.materials.splice(i, 1)">{{ t("Remove") }}</button>
         </li>
       </ul>

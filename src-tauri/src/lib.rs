@@ -87,6 +87,7 @@ pub fn run() {
             trade_login_window::trade_login_open,
             prices::price_leagues,
             prices::price_overview,
+            prices::price_pairs,
             prices::unique_overview,
             hunter::hunter_sync,
             hunter::hunter_alert,

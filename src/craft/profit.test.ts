@@ -28,6 +28,13 @@ describe("the profit of a craft", () => {
     expect(profitOf(project(), market).costChange).toBeCloseTo((200 / 175 - 1) * 100);
     expect(profitOf(project({ materials: [] }), market).costChange).toBeUndefined();
   });
+  it("takes the price the user saw in the game over the market's, in any of the currencies", () => {
+    const materials = [{ name: "Chaos Orb", count: 5, price: { amount: 2, unit: "exalted" as const } }, { name: "Unknown", count: 1, price: { amount: 3, unit: "chaos" as const } }];
+    const p = project({ base: { amount: 0, unit: "exalted" }, materials, attempts: 1 });
+    expect(profitOf(p, { ...market, chaos: 10 })).toMatchObject({ cost: 40, missing: [] });
+    expect(profitOf(p, market).missing).toEqual(["Unknown"]);
+    expect(readProjects(JSON.stringify([p]))).toEqual([p]);
+  });
   it("sells at the market's price when the result is on it, unless one is typed", () => {
     const history = [{ at: 0, low: 1, typical: 1, found: 1 }, { at: 1, low: 1, typical: 2, found: 1 }];
     expect(profitOf(project({ sale: undefined, result: "Perfect Essence", history }), market, 2)).toMatchObject({ sale: 150, saleChange: 0 });

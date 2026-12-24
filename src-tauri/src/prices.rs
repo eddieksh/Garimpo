@@ -1,5 +1,6 @@
 //! Prices from poe.ninja's public PoE2 API (economy overviews). Fetched here and not in the
-//! webview, which poe.ninja doesn't allow (no CORS). Read-only, a few requests an hour at most.
+//! webview, which poe.ninja doesn't allow (no CORS). Read-only: its lists once an hour, and what is
+//! on the craft page every ten minutes while it is open.
 
 use serde_json::Value;
 use tauri_plugin_http::reqwest;
@@ -46,6 +47,26 @@ pub async fn price_overview(league: String, category: String) -> Result<Value, S
     get(url).await
 }
 
+/// What one item is traded for in each currency, today and in the days before. In the game's exchange each
+/// currency has its own price, and the overview only gives one.
+#[tauri::command]
+pub async fn price_pairs(league: String, category: String, id: String) -> Result<Value, String> {
+    if !CATEGORIES.contains(&category.as_str()) || !is_item_id(&id) {
+        return Err(format!("unknown item in {category}"));
+    }
+    let url = reqwest::Url::parse_with_params(
+        &format!("{API}/economy/exchange/current/details"),
+        &[("league", league.as_str()), ("type", category.as_str()), ("id", id.as_str())],
+    )
+    .map_err(|e| e.to_string())?;
+    get(url).await
+}
+
+/// "concentrated-liquid-fear".
+fn is_item_id(id: &str) -> bool {
+    (1..=100).contains(&id.len()) && id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
 /// Lists of unique items poe.ninja follows from what is on sale.
 const UNIQUES: [&str; 8] = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueJewels", "UniqueFlasks", "UniqueCharms", "UniqueTablets", "UniqueSanctumRelics"];
 
@@ -66,6 +87,14 @@ pub async fn unique_overview(league: String, category: String) -> Result<Value, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_item_is_asked_for_by_its_id_alone() {
+        assert!(is_item_id("concentrated-liquid-fear") && is_item_id("uncut-skill-gem-level-19"));
+        for id in ["", "Liquid Fear", "a/../b", "a&type=b", "á"] {
+            assert!(!is_item_id(id), "{id}");
+        }
+    }
 
     /// Reaches poe.ninja: run with `cargo test -- --ignored`.
     #[test]
