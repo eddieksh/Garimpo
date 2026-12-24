@@ -97,7 +97,7 @@ pub fn refusal(error: &str) -> Refusal {
         return Refusal::Wait(secs);
     }
     let status = error.split("answered ").nth(1).and_then(|s| s.get(..3)).and_then(|s| s.parse::<u16>().ok());
-    if matches!(status, Some(400 | 401 | 403 | 404)) { Refusal::Stop } else { Refusal::Retry }
+    if error == crate::trade::LOGIN_REFUSED || matches!(status, Some(400 | 403 | 404)) { Refusal::Stop } else { Refusal::Retry }
 }
 
 /// An offer worth buying, as the main window found it. `token`: the ticket of Travel to Hideout.
@@ -247,6 +247,7 @@ mod tests {
         assert_eq!(refusal("wait:42"), Refusal::Wait(42));
         assert_eq!(refusal("the trade site answered 403 Forbidden: Forbidden"), Refusal::Stop);
         assert_eq!(refusal("the trade site answered 400 Bad Request: Invalid query"), Refusal::Stop);
+        assert_eq!(refusal(crate::trade::LOGIN_REFUSED), Refusal::Stop);
         assert_eq!(refusal("the trade site answered 502 Bad Gateway"), Refusal::Retry);
         assert_eq!(refusal("error sending request"), Refusal::Retry);
         assert_eq!((backoff(0), backoff(5)), (Some(Duration::from_secs(10)), None));

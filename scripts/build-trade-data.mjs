@@ -1,10 +1,10 @@
 // Builds src/data/trade-data.json: the official trade site's own lists (filters, stats, item names,
 // exchange items), as Advanced Trading shows them. Public endpoints, no login, one request each:
-// https://www.pathofexile.com/api/trade2/data/{filters,stats,items,static}
+// https://pathofexile2.com/api/trade/data/{filters,stats,items,static}
 //   node scripts/build-trade-data.mjs [folder holding already downloaded filters.json, stats.json…]
 import { readFile, writeFile } from "node:fs/promises";
 
-const API = "https://www.pathofexile.com/api/trade2/data/";
+const API = "https://pathofexile2.com/api/trade/data/";
 const folder = process.argv[2];
 
 async function read(name) {

@@ -38,6 +38,12 @@ export function age(listed: string): string {
   return minutes < 48 * 60 ? `${hours} h` : `${Math.round(minutes / 1440)} d`;
 }
 
+/** Why a trip to a hideout wasn't made: Garimpo's own sentences as they are, the rest as the reason. */
+export function tripError(error: unknown): string {
+  const told = String(error);
+  if (told.startsWith("wait:")) return errorText(told);
+  return /^[A-Z]/.test(told) ? t(told) : t("The trip wasn't made: {error}", { error: told });
+}
 /** "wait:30" is Garimpo's own: it keeps to the site's limit, and asks nothing before then. */
 export function errorText(error: unknown): string {
   const [, secs] = /^wait:(\d+)/.exec(String(error)) ?? [];

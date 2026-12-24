@@ -27,15 +27,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::PCWSTR;
 
 use crate::hunter_core::{Alerts, Closed, Live, Offer, Refusal, backoff, closed, open_live, out_of_step, parse_live, refusal};
-use crate::trade::Site;
+use crate::trade::{LOGIN_REFUSED, Site};
 use crate::{debug, settings, trade, trade_session, win};
 
 /// The live search left www.pathofexile.com with the game's 1.0: that address still accepts the
 /// connection, then closes it.
 const SITE: Site = Site::Poe2;
 const LOGIN_NEEDED: &str = "Log in to pathofexile2.com first.";
-/// Read by src/hunter/state.ts.
-const LOGIN_REFUSED: &str = "pathofexile2.com refused the login: log in again.";
 const GAVE_UP: &str = "The trade site keeps closing the connection. Untick the item and tick it again to retry.";
 /// The account's limit, when the site doesn't say for how long: an hour, as players report.
 const LIMITED_FOR: u64 = 3600;
@@ -140,7 +138,6 @@ fn retry(why: impl Into<String>) -> End {
 fn ended(error: String) -> End {
     match refusal(&error) {
         Refusal::Wait(secs) => End::Wait(secs),
-        Refusal::Stop if error.contains("answered 401") => End::Stop(LOGIN_REFUSED.into()),
         Refusal::Stop => End::Stop(error),
         Refusal::Retry => retry(error),
     }

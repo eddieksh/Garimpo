@@ -8,9 +8,9 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const REPO = "grindinggear/poe2-skilltree-export";
 // To update: the last commit of the repository, its date and its tag.
-const COMMIT = "73854d1d3484e99dac5a4f82f3b6e0ab9ee45c18";
-const DATE = "2026-12-11";
-const VERSION = "1.0.0";
+const COMMIT = "1a72b08b75823aae3110523a81f164a99511e7e7";
+const DATE = "2026-12-24";
+const VERSION = "1.0.1";
 const ALLOCATES = "enchant.stat_2954116742|";
 const folder = process.argv[2];
 
@@ -21,7 +21,7 @@ async function read(name, url) {
   return res.json();
 }
 const tree = await read("data", `https://raw.githubusercontent.com/${REPO}/${COMMIT}/data.json`);
-const { result } = await read("stats", "https://www.pathofexile.com/api/trade2/data/stats");
+const { result } = await read("stats", "https://pathofexile2.com/api/trade/data/stats");
 /** Skill → its name on the trade site. */
 const listed = new Map(result.flatMap((g) => g.entries).filter((e) => e.id.startsWith(ALLOCATES)).map((e) => [Number(e.id.slice(ALLOCATES.length)), e.text.replace("Allocates ", "")]));
 
@@ -51,7 +51,7 @@ const data = {
   version: VERSION,
   commit: COMMIT,
   date: DATE,
-  names: "https://www.pathofexile.com/api/trade2/data/stats",
+  names: "https://pathofexile2.com/api/trade/data/stats",
   fetchedAt: new Date().toISOString().slice(0, 10),
   emotions,
   // [skill, name, effect, the three emotions, 1: not on the tree]

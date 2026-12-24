@@ -1,4 +1,10 @@
-**Garimpo 0.9.3**
+**Garimpo 0.9.4**
+
+- **Dados do jogo atualizados para a 1.0.1**: bases, ídolos, essências, passivas de amuleto e modificadores novos.
+- **Preços vêm do site novo do Path of Exile 2**, e a viagem ao hideout usa o login de lá, mesmo se ainda houver um login antigo salvo.
+- Quando uma viagem não dá certo, o aviso diz o motivo.
+
+**Também novo, da 0.9.3**
 
 - **O login do Path of Exile volta a ser salvo.** O site novo mudou a resposta que o Garimpo usava para conferir o login, e todos eram recusados, até o POESESSID colado à mão.
 - Se a janela de login for fechada antes da confirmação, o Garimpo avisa que nada foi salvo.

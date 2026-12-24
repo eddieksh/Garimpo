@@ -34,6 +34,10 @@ describe("the list", () => {
     expect(names.filter((name) => !named.has(name))).toEqual([]);
     expect(named.size).toBe(METHODS.length);
   });
+  it("takes in what a patch adds before the catalogue knows it", () => {
+    const newer = new Map(craftMethods({ ...modData, exchange: { ...modData.exchange, "Heron Idol": "heron-idol", "Horn of Someone": "horn" } }).map((method) => [method.name, method.family]));
+    expect([newer.get("Heron Idol"), newer.get("Horn of Someone")]).toEqual(["idols", "other"]);
+  });
   it("has them in families, none of them empty", () => {
     const used = new Set(METHODS.map(({ family }) => family));
     expect(CRAFT_FAMILIES.map(({ id }) => id).filter((id) => !used.has(id))).toEqual([]);

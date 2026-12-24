@@ -12,7 +12,7 @@ import { uniques } from "../market/uniques";
 import { buildQuery } from "../trade/advanced-search";
 import { openTrade } from "../saved/saved-trade";
 import { readEntry, type SavedEntry } from "../saved/entry";
-import { currencyName } from "../trade/listing";
+import { currencyName, tripError } from "../trade/listing";
 import { formatPrice, prices } from "../market/prices";
 import { saveSettings, type Settings } from "../options/settings";
 import { language, t } from "../i18n/i18n";
@@ -179,7 +179,7 @@ onUnmounted(() => { unlisten?.(); unlistenDone?.(); });
             <td>
               <span class="dim">{{ time(d.at) }}</span> <strong>{{ d.title }}</strong> <span class="dim">{{ d.base }} · {{ d.seller }}</span>
               <span v-if="d.corrupted" class="bad"> {{ t("corrupted") }}</span>
-              <div v-if="d.travel && d.travel !== 'sent'" class="bad">{{ t(d.travel) }}</div>
+              <div v-if="d.travel && d.travel !== 'sent'" class="bad">{{ tripError(d.travel) }}</div>
             </td>
             <td>{{ formatPrice(d.amount) }} {{ currencyName(d.currency) }}</td>
             <td>{{ d.market ? priceText(d.market) : "—" }}</td>

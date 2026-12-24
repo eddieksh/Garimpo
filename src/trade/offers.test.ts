@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { fetchBoundedBatches, hasListingPrice, instantBuyoutFromSearch, isOwnAccount, listingItem, plainText, sellerQuery, withPriceCurrency } from "./offers";
+import { tripError } from "./listing";
+
+it("says why a trip wasn't made, not that prices are missing", () => {
+  expect(tripError("This item is in demand: press again to confirm.")).toBe("This item is in demand: press again to confirm.");
+  expect(tripError("the trade site answered 502 Bad Gateway")).toBe("The trip wasn't made: the trade site answered 502 Bad Gateway");
+  expect(tripError("wait:12")).toContain("12 s");
+});
 
 describe("listing item", () => {
   it("drops the trade site's markup", () => {

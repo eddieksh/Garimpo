@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.4
+
+- The game's data is that of 1.0.1: 26 new bases, new idols and essences, the renamed passives of amulets, the trade site's new modifiers. A material added by a patch no longer waits for a new version.
+- Prices are asked at pathofexile2.com, and a login there is the one used for trips even when one of the old address is still saved. Options asks for the new login when only the old one is there.
+- A trip that wasn't made says why, in the user's language, and no longer that prices are unavailable.
+
 ## 0.9.3
 
 - The login on pathofexile2.com is saved again. Garimpo asked the site about it where the site now wants a token of its own page's too, so every login was refused, a pasted POESESSID as well. It asks for the trade settings instead, which take the cookie alone.

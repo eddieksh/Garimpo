@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { reactive, ref } from "vue";
 import { t } from "../i18n/i18n";
-import { errorText } from "./listing";
+import { tripError } from "./listing";
 
 const say = (text: string) => text;
 const NEEDS_LOGIN = say("To travel to hideouts from here, add your pathofexile2.com login in Options → Price check.");
@@ -27,7 +27,7 @@ export function useTravel(complain: (text: string) => void) {
       await invoke("hide_overlay");
     } catch (error) {
       delete said[id];
-      complain(errorText(error));
+      complain(tripError(error));
     }
   }
   return { loggedIn, said, go };

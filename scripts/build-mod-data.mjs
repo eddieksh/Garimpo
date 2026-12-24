@@ -186,6 +186,8 @@ const decodeHtml = (s) =>
     .trim();
 /** Compares mod texts whatever the range dash and markup. */
 const normalise = (text) => cleanMarkup(text).replace(/[–—�]/g, "-").replace(/\s+/g, " ").trim();
+/** poe2db loses some of the spaces: "onHit". */
+const withoutSpaces = (text) => normalise(text).replaceAll(" ", "");
 
 async function loadEssences() {
   const res = await fetch(POE2DB_ESSENCES, { headers: { "User-Agent": "Mozilla/5.0 (Garimpo data build)" } });
@@ -195,7 +197,7 @@ async function loadEssences() {
   const modsByText = new Map();
   for (const m of Object.values(mods)) {
     if ((m.domain !== "item" && m.domain !== "misc") || (m.generation_type !== "prefix" && m.generation_type !== "suffix")) continue;
-    const key = normalise(m.text ?? "");
+    const key = withoutSpaces(m.text ?? "");
     if (key && !modsByText.has(key)) modsByText.set(key, m);
   }
 
@@ -211,9 +213,10 @@ async function loadEssences() {
       const at = line.indexOf(": ");
       if (at < 0) continue;
       const phrase = line.slice(0, at);
-      const text = normalise(line.slice(at + 2));
+      const told = normalise(line.slice(at + 2));
       const classes = [...new Set(phrase.split(/, | or /).flatMap((t) => TARGET_CLASSES[t] ?? warn(`essence target "${t}"`)))];
-      const mod = modsByText.get(text);
+      const mod = modsByText.get(withoutSpaces(told));
+      const text = mod ? normalise(mod.text) : told;
       // "+X to Strength, Dexterity or Intelligence": one of the attribute suffixes, picked at random.
       const kind = mod?.generation_type ?? (/Strength, Dexterity or Intelligence/.test(text) ? "suffix" : null);
       targets.push({ classes, text, kind, type: mod?.type ?? null });
@@ -239,11 +242,12 @@ async function loadEssences() {
       const at = line.indexOf(": ");
       if (at < 0) continue;
       const phrase = line.slice(0, at);
-      const text = normalise(line.slice(at + 2));
+      const told = normalise(line.slice(at + 2));
       const jewel = /^(Ruby|Emerald|Sapphire) (Prefix|Suffix)$/.exec(phrase);
       const classes = jewel ? ["Jewel"] : [...new Set(phrase.split(/, | or /).flatMap(t => TARGET_CLASSES[t] ?? (t === "Jewel" || t === "Basic Jewel" ? ["Jewel"] : [])))];
       if (!classes.length) continue;
-      const mod = modsByText.get(text);
+      const mod = modsByText.get(withoutSpaces(told));
+      const text = mod ? normalise(mod.text) : told;
       targets.push({ classes, ...(jewel ? { bases: [(name.startsWith("Ancient ") ? "Time-Lost " : "") + jewel[1]] } : {}), text, kind: jewel ? jewel[2].toLowerCase() : mod?.generation_type ?? null, type: mod?.type ?? null });
     }
     if (!targets.length) throw new Error(`No guaranteed targets parsed for ${name}; review source layout`);
@@ -260,7 +264,7 @@ function warn(message) {
 // --- Icons ----------------------------------------------------------------------------------
 // From the official trade API's static data (the icons the trade site shows).
 
-const TRADE_STATIC = "https://www.pathofexile.com/api/trade2/data/static";
+const TRADE_STATIC = "https://pathofexile2.com/api/trade/data/static";
 const BONE_NAME = /(Jawbone|Rib|Collarbone|Cranium|Vertebrae)$/;
 /** Reforging materials (Forgemarks and Bloodvials). */
 const REFORGE_NAME = /^((Crimson|Sanguine|Sovereign) Iron|Crimson (Copper|Leather|Silver)|Sanguar (Resin|Thread|Oil)|(Scarlet|Incurable|Undying) Hide|(Vermilion|Auric|Eternal) Gold|Raw Bloodstone|Bloodvial of \w+)$/;
@@ -299,7 +303,7 @@ const exchange = extractExchange(tradeStatic);
 // --- Trade site bases -------------------------------------------------------------------------
 // The equipment bases the trade site knows, RePoE's included: a new base (Prospero's Coin) can be
 // there before RePoE has it, and the price check needs its exact name.
-const TRADE_ITEMS = "https://www.pathofexile.com/api/trade2/data/items";
+const TRADE_ITEMS = "https://pathofexile2.com/api/trade/data/items";
 
 async function loadTradeBases() {
   const res = await fetch(TRADE_ITEMS, { headers: { "User-Agent": "Garimpo data build" } });
@@ -342,7 +346,7 @@ export function statKey(text) {
 // A "(Local)" stat (a weapon's or armour's own damage/defence) has its own id. Ids are stored
 // without their "explicit.stat_" / "implicit.stat_" prefix.
 
-const TRADE_STATS = "https://www.pathofexile.com/api/trade2/data/stats";
+const TRADE_STATS = "https://pathofexile2.com/api/trade/data/stats";
 
 async function loadTradeStats() {
   const res = await fetch(TRADE_STATS, { headers: { "User-Agent": "Garimpo data build" } });

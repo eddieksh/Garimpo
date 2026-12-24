@@ -187,6 +187,15 @@ describe("the login", () => {
     expect(the(root, "p", "error").text).toBe("This is not a POESESSID.");
     expect(secrets(root)[0]!.props.value).toBe("short");
   });
+  it("asks who logged in at the old address to do it again", async () => {
+    others.trade_login_status = (about) => !(about as { hunter?: boolean }).hunter;
+    const root = await open(TradeLoginSettings);
+    expect(the(root, "p", "error").text).toContain("moved to pathofexile2.com");
+    expect(root.all("button", "log-in")).toHaveLength(1);
+    events["trade-login-done"]!({ payload: { error: null } });
+    await settle();
+    expect(root.all("button", "log-in")).toHaveLength(0);
+  });
   it("hears from the site's own window, and forgets the login", async () => {
     others.trade_login_clear = () => {};
     const root = await open(TradeLoginSettings);

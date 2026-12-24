@@ -18,9 +18,9 @@ use pace::{Kind, Pace};
 /// Its two addresses, each with a login of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Site {
-    /// Answers visitors too, but has no live search since the game's 1.0.
+    /// Has no live search since the game's 1.0.
     Old,
-    /// The game's own site since then: nothing without a login.
+    /// The game's own site since then. It tells prices to visitors too.
     Poe2,
 }
 
@@ -42,15 +42,21 @@ impl Site {
         format!("{}/api/{}/{path}", self.home(), self.section())
     }
 
-    /// Where prices are asked: at the new address only for who has a login there and not at the old one.
     fn for_prices(app: &AppHandle) -> Self {
         let logged_in = |site| trade_session::get(app, site).is_some();
-        if logged_in(Self::Poe2) && !logged_in(Self::Old) { Self::Poe2 } else { Self::Old }
+        Self::with_logins(logged_in(Self::Old), logged_in(Self::Poe2))
+    }
+    /// Where prices are asked: at the old address only for who has a login there alone, as a price's
+    /// trip goes with the login of the site that told it.
+    fn with_logins(old: bool, new: bool) -> Self {
+        if old && !new { Self::Old } else { Self::Poe2 }
     }
 }
 
 /// As many listings as one request may ask for.
 pub const FETCH_MAX: usize = 10;
+/// The site no longer knows the saved login. Read by src/hunter/state.ts.
+pub const LOGIN_REFUSED: &str = "pathofexile2.com refused the login: log in again.";
 /// The site wants a second press, others being after the same item.
 pub const IN_DEMAND: &str = "This item is in demand: press again to confirm.";
 
@@ -122,6 +128,7 @@ fn read(status: StatusCode, body: &[u8]) -> Result<Value, String> {
     let answer: Option<Value> = serde_json::from_slice(body).ok();
     match answer {
         Some(answer) if status.is_success() => Ok(answer),
+        _ if status == StatusCode::UNAUTHORIZED => Err(LOGIN_REFUSED.into()),
         Some(answer) => Err(format!("the trade site answered {status}: {}", answer["error"]["message"].as_str().unwrap_or("error"))),
         None => Err(format!("the trade site answered {status}")),
     }
@@ -227,7 +234,7 @@ fn arrived(answer: &Value) -> Result<(), String> {
     if to_confirm(answer).is_some() {
         Err(IN_DEMAND.into())
     } else if answer["success"] == false {
-        Err("the trade site refused (logged out, or the item is gone?)".into())
+        Err("The site refused the trip: the item is gone, or your login expired.".into())
     } else {
         Ok(())
     }
@@ -259,6 +266,13 @@ mod tests {
     }
 
     #[test]
+    fn prices_come_from_the_site_the_user_is_logged_in_to() {
+        assert_eq!(Site::with_logins(false, false), Site::Poe2);
+        assert_eq!(Site::with_logins(true, true), Site::Poe2);
+        assert_eq!(Site::with_logins(true, false), Site::Old);
+    }
+
+    #[test]
     fn a_trip_is_confirmed_with_what_the_site_sent() {
         let answer = json!({ "success": false, "continue": "again" });
         assert_eq!((to_confirm(&answer), arrived(&answer)), (Some(json!("again")), Err(IN_DEMAND.into())));
@@ -283,6 +297,7 @@ mod tests {
         let error = |status, body: &str| read(status, body.as_bytes()).unwrap_err();
         assert_eq!(error(StatusCode::BAD_REQUEST, r#"{"error":{"message":"Invalid query"}}"#), "the trade site answered 400 Bad Request: Invalid query");
         assert_eq!(error(StatusCode::BAD_REQUEST, "{}"), "the trade site answered 400 Bad Request: error");
+        assert_eq!(error(StatusCode::UNAUTHORIZED, r#"{"error":{"message":"Unauthorized"}}"#), LOGIN_REFUSED);
         assert_eq!(error(StatusCode::BAD_GATEWAY, "<html>"), "the trade site answered 502 Bad Gateway");
         assert_eq!(error(StatusCode::OK, "<html>"), "the trade site answered 200 OK");
     }

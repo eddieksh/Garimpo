@@ -150,6 +150,7 @@ function* benches(): Iterable<[string, Place]> {
 /** Listed by the exchange, and no rule knows it. */
 function placeOf({ name, category = "" }: CatalogueEntry): Place {
   const augments: Record<string, CraftFamilyId> = { Runes: "runes", SoulCores: "soulcores", Idols: "idols" };
+  if (/ Idol$/.test(name)) return ["idols", NO_RULE];
   if (augments[category]) return [augments[category], NO_RULE];
   if (category === "LineageSupportGems") return ["gems", nothing(say("A support gem, socketed into a skill gem in the game: it doesn't change the item shown here."))];
   if (category === "UncutGems") return ["gems", nothing(say("Used on its own to create or level a gem in the game: it doesn't change the item shown here."))];
@@ -177,7 +178,7 @@ function list(data: ModData): CraftMethod[] {
     ...orbs(), ...guaranteed(data.essences), ...bones((name) => entries.has(name) || name in exchange), ...marks(), ...omens(Object.keys(data.omens)), ...specials(), ...benches(),
   ]);
   // The game's data may be newer than the catalogue.
-  const newer = [...known.keys(), ...Object.keys(exchange).filter((name) => name.startsWith("Omen of "))];
+  const newer = [...known.keys(), ...Object.keys(exchange).filter((name) => !name.startsWith("Waystone ("))]; // Made better, not used.
   for (const name of newer) if (!entries.has(name)) entries.set(name, { name });
   const effects = new Map(CATALYSTS.map(({ name, effect }) => [name, effect]));
   return [...entries.values()].map((entry) => {

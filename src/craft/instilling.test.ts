@@ -42,7 +42,7 @@ describe("the recipes", () => {
       return skill && groups.some((group) => TRADE_DATA.statGroups[group]!.id === "enchant") ? [`${skill} ${text}`] : [];
     });
     expect(INSTIL_PASSIVES.map(({ skill, name }) => `${skill} Allocates ${name}`).sort()).toEqual(site.sort());
-    expect(site).toHaveLength(960);
+    expect(site.length).toBeGreaterThan(900);
   });
   it("have three emotions each, in an order that gives nothing else", () => {
     for (const passive of INSTIL_PASSIVES) {

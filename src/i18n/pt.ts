@@ -1909,4 +1909,7 @@ export const PT: Record<string, string> = {
   "In the exchange, open {want} ← {have} and press {key}": "Na troca, abra {want} ← {have} e aperte {key}",
   "The prices didn't come. Trying again soon.": "Os preços não vieram. Tentando de novo em instantes.",
   "The window was closed before the site said you were logged in: nothing was saved.": "A janela foi fechada antes de o site confirmar o seu login: nada foi salvo.",
+  "The site refused the trip: the item is gone, or your login expired.": "O site recusou a viagem: o item já saiu, ou o seu login venceu.",
+  "The trip wasn't made: {error}": "A viagem não foi feita: {error}",
+  "Your saved login is for the old trade site, which moved to pathofexile2.com: log in again.": "O login salvo é do site de trocas antigo, que mudou para pathofexile2.com: entre de novo.",
 };

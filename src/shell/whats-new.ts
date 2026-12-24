@@ -14,12 +14,14 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
-    version: "0.9.3",
+    version: "0.9.4",
     kind: "features",
     title: { en: "Live profit over the game", pt: "Lucro ao vivo sobre o jogo" },
     sections: [
       {
         items: [
+          { en: "Game data of 1.0.1: new bases, idols, essences and modifiers.", pt: "Dados do jogo da 1.0.1: bases, ídolos, essências e modificadores novos." },
+          { en: "Prices come from pathofexile2.com, and trips use your login there.", pt: "Os preços vêm do pathofexile2.com, e as viagens usam o seu login de lá." },
           { en: "The login on the Path of Exile site is saved again.", pt: "O login no site do Path of Exile volta a ser salvo." },
           { en: "The golden icon of the floating bar opens a panel with the recipe, its prices, its profit and what to type.", pt: "O ícone dourado da barra flutuante abre um quadro com a receita, os preços, o lucro e o que digitar." },
           { en: "The averages come by themselves; with the currency exchange open, a tap on Alt puts the real price in it.", pt: "As médias chegam sozinhas; com a troca de moedas aberta, um toque no Alt põe o preço real." },

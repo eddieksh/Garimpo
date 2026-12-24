@@ -20,6 +20,8 @@ async function keepAccount(name: string) {
 }
 
 const isLoggedIn = ref(false);
+/** To pathofexile2.com. The login may be an old one, of the address the trade site had. */
+const isAtNewSite = ref(false);
 /** The site's own window is being opened. */
 const isOpening = ref(false);
 const isExplained = ref(false);
@@ -38,12 +40,12 @@ async function attempt(what: () => Promise<unknown>, done: () => string): Promis
   }
 }
 const loggedIn = () => {
-  isLoggedIn.value = true;
+  isLoggedIn.value = isAtNewSite.value = true;
   return account.value ? t("Saved.") : t("Saved. Type your account name above to hide your own items.");
 };
 const keepLogin = (id: string) => (id
   ? attempt(() => invoke("trade_login_set", { id }), loggedIn)
-  : attempt(() => invoke("trade_login_clear"), () => { isLoggedIn.value = false; return t("Login removed from this PC."); }));
+  : attempt(() => invoke("trade_login_clear"), () => { isLoggedIn.value = isAtNewSite.value = false; return t("Login removed from this PC."); }));
 async function logIn() {
   isOpening.value = true;
   await attempt(() => invoke("trade_login_open"), () => t("Log in on the window that opened. It closes by itself once you're in; if it doesn't, paste the POESESSID below."));
@@ -51,7 +53,10 @@ async function logIn() {
 }
 
 const listening = listen<{ error: string | null }>("trade-login-done", ({ payload: { error } }) => { said.value = error ? { text: t(error), isError: true } : { text: loggedIn() }; });
-onMounted(async () => { isLoggedIn.value = await invoke<boolean>("trade_login_status").catch(() => false); });
+onMounted(async () => {
+  const has = (about: { hunter?: boolean }) => invoke<boolean>("trade_login_status", about).catch(() => false);
+  [isLoggedIn.value, isAtNewSite.value] = await Promise.all([has({}), has({ hunter: true })]);
+});
 onUnmounted(() => listening.then((stop) => stop(), () => {}));
 </script>
 
@@ -69,7 +74,8 @@ onUnmounted(() => listening.then((stop) => stop(), () => {}));
       <p>{{ t("Anyone who has it is logged in as you: never share it, never post it. GGG doesn't officially allow tools to use it: use it at your own risk; Garimpo can't be held responsible.") }}</p>
       <p>{{ t("Garimpo keeps it encrypted on this PC (only your Windows account can read it), sends it only to the official Path of Exile sites, and never writes it in its logs or diagnostic info. Logging out of the website makes it stop working.") }}</p>
     </div>
-    <div v-if="!isLoggedIn">
+    <div v-if="!isAtNewSite">
+      <p v-if="isLoggedIn" class="error">{{ t("Your saved login is for the old trade site, which moved to pathofexile2.com: log in again.") }}</p>
       <button type="button" class="main log-in" :disabled="isOpening" @click="logIn">{{ t("Log in with Path of Exile") }}</button>
       <p>{{ t("Opens the official site in its own window: your password is typed there, and Garimpo doesn't see it.") }}</p>
     </div>
