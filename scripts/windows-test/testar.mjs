@@ -1,0 +1,200 @@
+// Uses Garimpo as a player would, on a Windows of its own (.github/workflows/testar.yml): installs the published version,
+// updates it, looks at each page with the league's real prices, then presses the shortcuts over a stand-in for the game.
+// It changes the machine it runs on: only for a test machine.
+// node scripts/windows-test/testar.mjs <published installer> <new installer, or "app" to update from inside> <folder for the pictures>
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const [published, next, pictures] = process.argv.slice(2);
+const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+const { APPDATA, LOCALAPPDATA, SystemRoot } = process.env;
+const DATA = join(APPDATA, "io.github.eddieksh.garimpo"), APP = join(LOCALAPPDATA, "Garimpo", "garimpo.exe"), PORT = 9222;
+mkdirSync(pictures, { recursive: true });
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const failed = [];
+function check(what, ok, more = "") {
+  console.log(`${ok ? "ok     " : "FALHOU "}${what}${more ? ` — ${more}` : ""}`);
+  if (!ok) failed.push(what);
+}
+const note = (what) => console.log(`       ${what}`);
+/** Its answer once it is one, or the last. */
+async function until(ask, seconds = 20) {
+  let answer;
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(300)) if ((answer = await Promise.resolve().then(ask).catch(() => undefined))) break;
+  return answer;
+}
+const powershell = (script) => execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8" }).trim();
+const installed = () => powershell(`(Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* | Where-Object DisplayName -eq Garimpo).DisplayVersion -join ','`);
+const isRunning = () => execFileSync("tasklist", ["/FI", "IMAGENAME eq garimpo.exe"], { encoding: "utf8" }).includes("garimpo.exe");
+async function close() {
+  try { execFileSync("taskkill", ["/F", "/T", "/IM", "garimpo.exe"], { stdio: "ignore" }); } catch { /* It wasn't open. */ }
+  await wait(1500);
+}
+const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --remote-allow-origins=*` };
+const start = () => spawn(APP, [], { detached: true, stdio: "ignore", env }).unref();
+
+// ---- Garimpo's windows, through the browser they are made with
+
+class Page {
+  waiting = new Map(); next = 0; errors = [];
+  static async all() {
+    const targets = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).filter(({ type }) => type === "page");
+    const pages = {};
+    for (const { webSocketDebuggerUrl } of targets) {
+      const page = new Page();
+      page.socket = new WebSocket(webSocketDebuggerUrl);
+      await new Promise((resolve, reject) => { page.socket.onopen = resolve; page.socket.onerror = reject; });
+      page.socket.onmessage = ({ data }) => {
+        const { id, result, method, params } = JSON.parse(data);
+        if (id) page.waiting.get(id)?.(result);
+        else if (method === "Runtime.exceptionThrown") page.errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
+      };
+      await page.send("Runtime.enable");
+      const label = await page.run("window.__TAURI_INTERNALS__?.metadata.currentWindow.label");
+      if (label) pages[label] = page;
+    }
+    return pages;
+  }
+  send(method, params = {}) {
+    const id = ++this.next;
+    this.socket.send(JSON.stringify({ id, method, params }));
+    return new Promise((resolve, reject) => { this.waiting.set(id, resolve); setTimeout(() => reject(new Error(`${method}: no answer`)), 25_000); });
+  }
+  async run(expression) {
+    const { result, exceptionDetails } = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? JSON.stringify(exceptionDetails.exception?.value ?? exceptionDetails.text));
+    return result.value;
+  }
+  /** A command of Garimpo's own, answered by the real program. */
+  ask(command, about = {}) { return this.run(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(about)})`); }
+  text(of = "body") { return this.run(`document.querySelector(${JSON.stringify(of)})?.innerText ?? ""`); }
+  isShown() { return this.ask("plugin:window|is_visible"); }
+}
+function picture(name) {
+  try {
+    powershell(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${join(pictures, `${name}.png`)}')`);
+  } catch (error) { note(`sem imagem de ${name}: ${error.message.split("\n")[0]}`); }
+}
+
+// ---- The stand-in for the game
+
+const compiler = join(SystemRoot, "Microsoft.NET", "Framework64", "v4.0.30319", "csc.exe"), here = "scripts\\windows-test";
+const game = join(pictures, "PathOfExile.exe"), keyboard = join(pictures, "teclas.exe");
+execFileSync(compiler, ["/nologo", "/target:winexe", `/out:${game}`, `${here}\\jogo.cs`]);
+execFileSync(compiler, ["/nologo", `/out:${keyboard}`, `${here}\\teclas.cs`]);
+const KEYS = { alt: 0xa4, escape: 0x1b, f: 0x46, v: 0x56, f6: 0x75 };
+const press = (names, held = 60) => execFileSync(keyboard, [held, ...names.map((name) => KEYS[name])].map(String));
+
+try {
+  console.log("== Instalar e atualizar");
+  mkdirSync(DATA, { recursive: true });
+  const mine = { language: "pt", hunter: { enabled: true, watches: [{ id: "hh", kind: "unique", name: "Headhunter", base: "Heavy Belt", enabled: true }] } };
+  writeFileSync(join(DATA, "settings.json"), JSON.stringify(mine));
+  execFileSync(published, ["/S"]);
+  const before = installed();
+  check("a versão publicada instala", !!before, before);
+  start();
+  let pages = await until(async () => { const all = await Page.all(); return all.main && all; }, 40);
+  check("a versão publicada abre", !!pages?.main);
+  if (next === "app") {
+    note("atualizando pelo botão do próprio Garimpo");
+    const button = `[...document.querySelectorAll('button')].find((b) => /Atualizar app/.test(b.innerText))?.click()`;
+    await until(() => pages.main.text(".app").then((text) => /Atualizar app/.test(text)));
+    await pages.main.run(button);
+    const offered = await until(() => pages.main.text().then((text) => text.includes("Instalar e reiniciar") && text), 30);
+    check("oferece a versão nova", !!offered?.includes(version));
+    await pages.main.run(`[...document.querySelectorAll('button')].find((b) => /Instalar e reiniciar/.test(b.innerText))?.click()`);
+    await until(() => installed() === version, 120);
+    check("abre sozinho depois de atualizar", !!(await until(isRunning, 40)));
+  } else {
+    await close();
+    execFileSync(next, ["/S"]);
+  }
+  check(`ficou só a ${version}`, installed() === version, installed());
+  await close();
+
+  console.log("== Telas, com os preços reais");
+  start();
+  pages = await until(async () => { const all = await Page.all(); return all.main && all.overlay && all; }, 40);
+  check("abre", !!pages);
+  const { main, overlay } = pages;
+  note(`janelas: ${Object.keys(pages).join(", ")}`);
+  const home = await until(() => main.text("main").then((text) => /1 Divine =/.test(text) && text), 45);
+  check("traz as opções de antes (português)", /Início/.test(await main.text("nav")));
+  check("mostra o preço do Divine", !!home, home?.match(/1 Divine =\s*\S+/)?.[0].replace(/\s+/g, " "));
+  picture("inicio");
+  for (const [name, expected] of [["Caçador", /Headhunter/], ["Mercado", /[2-9]\d\d itens|\d{4} itens/], ["Lucro de craft", /→/], ["Item", /./], ["Mapas", /Busca de waystones/], ["Riqueza", /Riqueza/], ["Bloco de notas", /Nova nota/], ["Ajuda", /Verificação de preço/], ["Opções", /Atalhos/]]) {
+    await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === ${JSON.stringify(name)})?.click()`);
+    const text = await until(() => main.text("main").then((text) => expected.test(text) && text), 15);
+    check(`tela ${name}`, !!text);
+    if (name === "Lucro de craft") note((text || "").split("\n").filter((line) => line.includes("→")).slice(0, 3).join(" | "));
+  }
+
+  console.log("== Por cima do jogo");
+  const copied = join(pictures, "item.txt");
+  writeFileSync(copied, readFileSync("src/item/fixtures/rare-gloves.txt"));
+  const playing = spawn(game, [copied], { stdio: "ignore" });
+  const front = `Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n);'; $s=New-Object Text.StringBuilder 200; [void][W.U]::GetWindowText([W.U]::GetForegroundWindow(),$s,200); $s.ToString()`;
+  const inFront = await until(() => powershell(front) === "Path of Exile 2", 15);
+  check("o dublê do jogo está na frente", !!inFront, inFront ? "" : powershell(front));
+  await wait(1500);
+
+  press(["alt", "v"]);
+  let text = await until(async () => (await overlay.isShown()) && /Vortex Grip/.test(await overlay.text()) && overlay.text(), 10);
+  check("Alt + V mostra o item", /Prefixos/.test(text || ""));
+  picture("alt-v");
+  press(["escape"]);
+  check("Escape fecha", !!(await until(async () => !(await overlay.isShown()), 5)));
+
+  press(["alt", "f"]);
+  text = await until(async () => (await overlay.isShown()) && /Item parecido/.test(await overlay.text()) && overlay.text(), 10);
+  check("Alt + F mostra a verificação de preço", !!text);
+  await wait(6000);
+  text = await overlay.text();
+  picture("alt-f");
+  note(`resposta do site de trocas: ${text.split("\n").filter((line) => /encontrados|site|login|Preço típico|≈|erro|limite/i.test(line)).slice(0, 5).join(" | ") || "nenhuma"}`);
+  press(["escape"]);
+  check("Escape fecha de novo", !!(await until(async () => !(await overlay.isShown()), 5)));
+
+  if (pages.labels) {
+    await wait(700);
+    const reading = spawn(keyboard, ["5000", String(KEYS.alt)]);
+    text = await until(() => pages.labels.text().then((text) => /\d/.test(text) && text), 6);
+    picture("alt-chao");
+    await new Promise((resolve) => (reading.exitCode === null ? reading.on("exit", resolve) : resolve()));
+    check("Alt mostra o valor dos itens no chão", !!text, (text || "").replace(/\s+/g, " ").slice(0, 160));
+  }
+
+  await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Caçador')?.click()`);
+  const offer = async () => { const all = await Page.all(); return all.offer && (await all.offer.isShown()) && /Headhunter/.test(await all.offer.text()) && all.offer; };
+  for (const [key, what] of [["escape", "Escape dispensa a oferta"], ["f6", "F6 responde à oferta (de teste, sem viagem)"]]) {
+    await until(() => main.run(`(() => { const b = [...document.querySelectorAll('main button')].find((b) => /Testar o alerta/.test(b.innerText)); if (!b || b.disabled) return false; b.click(); return true; })()`), 8);
+    const shown = await until(offer, 12);
+    check("o alerta de oferta aparece sobre o jogo", !!shown);
+    if (key === "f6") picture("oferta");
+    if (!shown) continue;
+    await wait(500);
+    press([key]);
+    check(what, !!(await until(async () => !(await shown.isShown()), 6)));
+  }
+  note(`caçador: ${(await main.text("main")).split("\n").filter((line) => /vigiando|Entre|login/i.test(line)).slice(0, 2).join(" | ")}`);
+
+  playing.kill();
+  await wait(2500);
+  check("continua aberto depois do jogo fechar", isRunning());
+  for (const [label, page] of Object.entries(pages)) check(`sem erros na janela ${label}`, !page.errors.length, page.errors.slice(0, 3).join(" | "));
+} catch (error) {
+  check("o teste chegou ao fim", false, error.stack);
+} finally {
+  await close();
+  const logs = join(LOCALAPPDATA, "io.github.eddieksh.garimpo", "logs", "garimpo.log");
+  const log = existsSync(logs) ? readFileSync(logs, "utf8") : "";
+  console.log(`== garimpo.log\n${log.split("\n").slice(-45).join("\n")}`);
+  check("sem falha no registro", !!log && !/panicked|crash/i.test(log));
+  note(`imagens: ${readdirSync(pictures).filter((file) => file.endsWith(".png")).join(", ")}`);
+}
+if (failed.length) { console.log(`::error::Falhou: ${failed.join("; ")}`); process.exit(1); }
+console.log("Tudo certo.");
+process.exit(0);

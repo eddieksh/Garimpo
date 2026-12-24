@@ -1,0 +1,44 @@
+# Usa o Garimpo em um Windows de teste: instala a versão publicada, atualiza para a que está em instalador/, abre
+# cada tela com os preços reais e aperta os atalhos sobre um dublê do jogo. Não publica nada.
+# Depois de publicar, testa a atualização pelo botão do próprio Garimpo, a partir da versão anterior.
+name: Testar no Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar a versão publicada
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [ "$latest" = "v$v" ]; then
+            from=$(gh release list --limit 20 --json tagName --jq '.[].tagName' | grep -v "^v$v$" | head -1)
+            echo "NEXT=app" >> "$GITHUB_ENV"
+          else
+            from=$latest
+            7z x -y -onova instalador/Garimpo.zip > /dev/null
+            echo "NEXT=nova/Garimpo_${v}_x64-setup.exe" >> "$GITHUB_ENV"
+          fi
+          echo "De $from para v$v"
+          gh release download "$from" --pattern '*-setup.exe' --dir antiga
+          mv antiga/*.exe antiga.exe
+      - name: Testar
+        shell: pwsh
+        run: node scripts/windows-test/testar.mjs (Resolve-Path antiga.exe).Path $(if ($env:NEXT -eq 'app') { 'app' } else { (Resolve-Path $env:NEXT).Path }) "$env:RUNNER_TEMP\imagens"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: imagens-do-teste
+          path: ${{ runner.temp }}/imagens/*.png
+          retention-days: 7
