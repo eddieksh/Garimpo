@@ -142,6 +142,16 @@ try {
     const text = await until(() => main.text("main").then((text) => expected.test(text) && text), 15);
     check(`tela ${name}`, !!text);
     if (name === "Lucro de craft") note((text || "").split("\n").filter((line) => line.includes("→")).slice(0, 3).join(" | "));
+    if (name !== "Lucro de craft") continue;
+    // The recipe opened asks the trade site, now and again a minute later.
+    await until(() => main.run(`(() => { const b = document.querySelector('.ideas button.check'); b?.click(); return !!b; })()`), 20);
+    const live = () => main.text(".live");
+    const first = await until(() => live().then((line) => /custa .*%/.test(line) && line), 20);
+    picture("lucro-ao-vivo");
+    check("Conferir traz o preço ao vivo do site de trocas", !!first, (first || (await live())).replace(/\s+/g, " "));
+    const time = first && /\d+:\d+/.exec(first)?.[0];
+    const second = first && (await until(() => live().then((line) => !line.includes(time) && /custa .*%/.test(line) && line), 80));
+    check("o preço ao vivo se renova sozinho", !!second, (second || "").replace(/\s+/g, " "));
   }
 
   console.log("== Por cima do jogo");
