@@ -157,7 +157,7 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.window { box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; }
+.window { box-sizing: border-box; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100vh; }
 .body { display: flex; min-height: 0; }
 main { flex: 1; min-width: 0; overflow-y: auto; padding: 1.4rem 1.7rem; }
 h1 { margin: 0 0 0.5rem; font-size: 1.3rem; color: #f2b84b; }

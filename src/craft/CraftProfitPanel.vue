@@ -7,6 +7,8 @@ import { currencyValue } from "../hunter/hunter";
 import { refreshMarket } from "../hunter/service";
 import { divineInExalted, priceText } from "../market/price-text";
 import { profitOf, readingOf, readProjects, withReading, type Amount, type CraftProject, type Market } from "./profit";
+import CraftIdeas from "./CraftIdeas.vue";
+import type { Idea } from "./ideas";
 import { sparkline } from "../market/rows";
 import { buildQuery } from "../trade/advanced-search";
 import { openTrade } from "../saved/saved-trade";
@@ -53,6 +55,16 @@ function addSaved(event: Event) {
   const entry = crafts.value.find((e) => e.id === select.value);
   select.value = "";
   if (entry) projects.value.unshift({ ...blank(entry.name), materials: (entry.about.materials ?? []).map((m) => ({ ...m })) });
+}
+const isFollowed = (idea: Idea) => projects.value.some((p) => p.result === idea.to && p.materials.some((m) => m.name === idea.from));
+const followIdea = (idea: Idea) => {
+  if (!isFollowed(idea)) projects.value.unshift({ ...blank(idea.to), materials: [{ name: idea.from, count: idea.count }], result: idea.to });
+};
+function setResult(p: CraftProject, event: Event) {
+  const typed = (event.target as HTMLInputElement).value.trim();
+  const known = names.value.find((n) => n.toLowerCase() === typed.toLowerCase());
+  errors.value[p.id] = typed && !known ? t("Choose an item of the list.") : "";
+  if (known || !typed) p.result = known;
 }
 function addMaterial(p: CraftProject) {
   const name = (material.value[p.id] ?? "").trim();
@@ -120,6 +132,8 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
 <template>
   <section class="tool profit">
     <h1>{{ t("Craft profit") }}</h1>
+    <CraftIdeas :is-followed="isFollowed" @follow="followIdea" />
+    <h2>{{ t("My crafts") }}</h2>
     <p class="dim">{{ t("Cost = base + materials × tries. The tries are your own estimate: a craft's result is never certain.") }}</p>
     <div class="row actions">
       <button class="primary" @click="add">{{ t("New craft") }}</button>
@@ -166,17 +180,18 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
         <button class="small">{{ t("Add") }}</button>
       </form>
       <div class="row">
-        <label>{{ t("Sale price") }} <input type="number" min="0" step="any" :value="p.sale?.amount" :placeholder="p.history.length ? t('read') : ''" @change="setSale(p, $event)" />
+        <label>{{ t("Sale price") }} <input type="number" min="0" step="any" :value="p.sale?.amount" :placeholder="p.result ? t('market') : p.history.length ? t('read') : ''" @change="setSale(p, $event)" />
           <select v-if="p.sale" :value="p.sale.unit" :aria-label="t('Currency')" @change="setUnit(p.sale, $event)"><option v-for="u in UNITS" :key="u.id" :value="u.id">{{ u.short }}</option></select></label>
-        <label>{{ t("or read it from") }}
+        <label>{{ t("or of a market item") }} <input class="result" list="craft-materials" :value="p.result ?? ''" @change="setResult(p, $event)" /></label>
+        <label v-if="!p.result">{{ t("or read it from") }}
           <select :value="trades.find((e) => e.name === p.search?.label)?.id ?? ''" @change="chooseSearch(p, $event)">
             <option value="">{{ p.search && !trades.some((e) => e.name === p.search?.label) ? p.search.label : t("a saved trade…") }}</option>
             <option v-for="e in trades" :key="e.id" :value="e.id">{{ e.name }}</option>
           </select></label>
-        <button v-if="p.search" class="small" :disabled="!!reading" @click="read(p)">{{ reading === p.id ? t("Reading…") : t("Read the price now") }}</button>
+        <button v-if="p.search && !p.result" class="small" :disabled="!!reading" @click="read(p)">{{ reading === p.id ? t("Reading…") : t("Read the price now") }}</button>
       </div>
-      <p v-if="!trades.length" class="dim">{{ t("To read the sale price from the trade site, save a search in Advanced Trading first.") }}</p>
-      <p v-if="p.history.length" class="dim">
+      <p v-if="!trades.length && !p.result" class="dim">{{ t("To read the sale price from the trade site, save a search in Advanced Trading first.") }}</p>
+      <p v-if="p.history.length && !p.result" class="dim">
         {{ t("Lowest {low}, typical {typical} (middle of the 5 cheapest), {n} found, {time}", { low: priceText(last(p).low), typical: priceText(last(p).typical), n: last(p).found, time: new Date(last(p).at).toLocaleString(language) }) }}
         <svg v-if="p.history.length > 1" class="spark" viewBox="0 0 60 20" aria-hidden="true"><path :d="sparkline(p.history.map((h) => h.typical))" /></svg>
       </p>
@@ -188,6 +203,7 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
 <style scoped>
 .spacer { flex: 1; }
 .name { width: 20rem; }
+.result { width: 14rem; }
 .totals { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; margin-bottom: .6rem; }
 .totals > div { display: flex; flex-direction: column; }
 .totals strong { font-size: 1.35rem; line-height: 1.3; }

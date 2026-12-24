@@ -17,6 +17,8 @@ export interface CraftProject {
   attempts: number;
   /** The result's price typed by the user; without it, the last reading's typical price. */
   sale?: Amount;
+  /** The result, when the market has a price for it: that price, unless one is typed. */
+  result?: string;
   /** The trade search of the result, and its name. */
   search?: { label: string; query: object };
   /** Oldest first. */
@@ -78,12 +80,14 @@ export function profitOf(p: CraftProject, market: Market, now = Date.now()): Pro
   const attempts = Math.max(p.attempts || 1, 1);
   const cost = missing.length || base === undefined ? undefined : base + once * attempts;
   const last = p.history[p.history.length - 1];
-  const sale = p.sale ? inExalted(p.sale, market.divine) : last?.typical;
-  const week = p.history.filter((r) => now - r.at <= WEEK);
+  const sale = p.sale ? inExalted(p.sale, market.divine) : p.result ? market.value(p.result) : last?.typical;
+  const listed = p.result && !p.sale ? market.trend(p.result)?.change : undefined;
+  const week = p.result ? [] : p.history.filter((r) => now - r.at <= WEEK);
   return {
     cost, sale, missing,
     ...(cost !== undefined && sale !== undefined ? { profit: sale - cost, ...(cost > 0 ? { margin: ((sale - cost) / cost) * 100 } : {}) } : {}),
     ...(trended && !missing.length && before > 0 ? { costChange: (once / before - 1) * 100 } : {}),
+    ...(listed === undefined ? {} : { saleChange: listed }),
     ...(week.length > 1 && week[0]!.typical > 0 ? { saleChange: (week[week.length - 1]!.typical / week[0]!.typical - 1) * 100 } : {}),
   };
 }
@@ -117,6 +121,7 @@ export function readProjects(text: string | null): CraftProject[] {
     materials: (Array.isArray(x.materials) ? x.materials : []).filter((m: any) => isRaw(m) && typeof m.name === "string" && number(m.count, 0) > 0).map((m: any) => ({ name: m.name, count: m.count })),
     attempts: Math.max(number(x.attempts, 1), 1),
     ...(amount(x.sale) ? { sale: amount(x.sale) } : {}),
+    ...(typeof x.result === "string" && x.result ? { result: x.result } : {}),
     ...(isRaw(x.search) && isRaw(x.search.query) ? { search: { label: String(x.search.label ?? ""), query: x.search.query } } : {}),
     history: (Array.isArray(x.history) ? x.history : []).filter((r: any) => isRaw(r) && [r.at, r.low, r.typical].every((v) => typeof v === "number" && Number.isFinite(v))).map((r: any) => ({ at: r.at, low: r.low, typical: r.typical, found: number(r.found, 0) })),
   }));

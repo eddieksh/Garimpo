@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Craft profit opens on what pays now: the recipes whose result is certain (three emotions or runes into the next one, shards, splinters), with their cost, sale price, profit, trend and how much is traded. What hardly anyone trades is left out. One click follows an idea.
+- A craft followed can sell at the market's price of its result: no search to save, nothing to type.
+- A narrow window no longer cuts wide pages at the right.
+
 ## 0.7.0
 
 - Garimpo's own code replaces most of the code it started from. See CREDITOS.md for what remains.

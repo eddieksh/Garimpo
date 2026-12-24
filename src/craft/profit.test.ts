@@ -28,6 +28,14 @@ describe("the profit of a craft", () => {
     expect(profitOf(project(), market).costChange).toBeCloseTo((200 / 175 - 1) * 100);
     expect(profitOf(project({ materials: [] }), market).costChange).toBeUndefined();
   });
+  it("sells at the market's price when the result is on it, unless one is typed", () => {
+    const history = [{ at: 0, low: 1, typical: 1, found: 1 }, { at: 1, low: 1, typical: 2, found: 1 }];
+    expect(profitOf(project({ sale: undefined, result: "Perfect Essence", history }), market, 2)).toMatchObject({ sale: 150, saleChange: 0 });
+    expect(profitOf(project({ result: "Perfect Essence" }), market)).toMatchObject({ sale: 1500 });
+    expect(profitOf(project({ result: "Perfect Essence" }), market).saleChange).toBeUndefined();
+    expect(profitOf(project({ sale: undefined, result: "Unknown" }), market).profit).toBeUndefined();
+    expect(readProjects(JSON.stringify([project({ result: "Chaos Orb" })]))).toEqual([project({ result: "Chaos Orb" })]);
+  });
   it("uses the last reading, and compares it with the week's first", () => {
     const history = [{ at: 0, low: 1, typical: 1, found: 1 }, { at: 10 * day, low: 800, typical: 1000, found: 9 }, { at: 12 * day, low: 1000, typical: 1200, found: 9 }];
     const p = profitOf(project({ sale: undefined, history }), market, 13 * day);

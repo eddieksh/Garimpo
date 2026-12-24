@@ -10,8 +10,9 @@ const WEEK = [0, 1.5, 3, 2.2, 6, 9.1, 12.4];
 /** In divines. Those of the potent emotions are missing, as some are. */
 const PRICES: Record<string, number> = {
   "divine:Divine Orb": 1, "exalted:Exalted Orb": 0.00667, "chaos:Chaos Orb": 0.0383, "greater-chaos:Greater Chaos Orb": 0.21, "annul:Orb of Annulment": 0.12, "regal:Regal Orb": 0.0021, "alch:Orb of Alchemy": 0.0018,
-  "greed:Diluted Liquid Greed": 0.002, "guilt:Diluted Liquid Guilt": 0.008, "ire:Diluted Liquid Ire": 0.018, "despair:Liquid Despair": 0.032, "disgust:Liquid Disgust": 0.05,
-  "envy:Liquid Envy": 0.072, "paranoia:Liquid Paranoia": 0.098, "fear:Concentrated Liquid Fear": 0.128, "isolation:Concentrated Liquid Isolation": 0.162, "suffering:Concentrated Liquid Suffering": 0.2,
+  "ire:Diluted Liquid Ire": 0.0015, "guilt:Diluted Liquid Guilt": 0.0034, "greed:Diluted Liquid Greed": 0.0075, "paranoia:Liquid Paranoia": 0.0221, "envy:Liquid Envy": 0.0216,
+  "disgust:Liquid Disgust": 0.0675, "despair:Liquid Despair": 0.217, "fear:Concentrated Liquid Fear": 0.702, "suffering:Concentrated Liquid Suffering": 2.1, "isolation:Concentrated Liquid Isolation": 6.79,
+  "simulacrum-splinter:Simulacrum Splinter": 0.03, "simulacrum:Simulacrum": 9.7,
 };
 export const overview = ({ category }: { category: string }): Overview => {
   if (category !== "Currency") return {};

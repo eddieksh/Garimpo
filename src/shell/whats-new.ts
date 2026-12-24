@@ -14,6 +14,20 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.8.0",
+    kind: "features",
+    title: { en: "What pays now", pt: "O que dá lucro agora" },
+    sections: [
+      {
+        items: [
+          { en: "Craft profit opens on the recipes that pay at today's prices: emotions, runes, shards and splinters whose result is certain, with cost, profit, trend and how much is traded.", pt: "Lucro de craft abre com as receitas que dão lucro nos preços de hoje: emoções, runas, shards e splinters de resultado garantido, com custo, lucro, tendência e movimento." },
+          { en: "Follow one with a click: its sale price goes with the market.", pt: "Acompanhe uma com um clique: o preço de venda segue o mercado." },
+          { en: "Wide pages fit in a narrow window.", pt: "As páginas largas cabem em uma janela estreita." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.7.0",
     kind: "features",
     title: { en: "Garimpo, on its own feet", pt: "O Garimpo com as próprias pernas" },

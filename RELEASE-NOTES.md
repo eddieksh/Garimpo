@@ -1,4 +1,10 @@
-**Garimpo 0.7.0**
+**Garimpo 0.8.0**
+
+- Lucro de craft agora abre mostrando o que dá lucro na hora: receitas de resultado garantido (três emoções ou runas viram a próxima, shards e splinters), com custo, venda, lucro, tendência e movimento. O que quase ninguém negocia fica de fora.
+- Um clique em "Acompanhar" põe a receita nos seus crafts, com o preço de venda seguindo o mercado.
+- Janela estreita não corta mais as páginas largas.
+
+**Da versão 0.7.0**
 
 - Telas novas: opções, bloco de notas, ajuda, item por cima do jogo, verificação de preço, busca completa, simulador de craft e riqueza.
 - Craft: qualidade, encaixes, augments, gemas, Anvil e moedas de corrupção explicados em frases curtas. A escolha de emoções do amuleto mostra o custo de cada uma.
