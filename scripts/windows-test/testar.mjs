@@ -149,6 +149,9 @@ try {
     const first = await until(() => live().then((line) => /custa .*%/.test(line) && line), 20);
     picture("lucro-ao-vivo");
     check("Conferir traz o preço ao vivo do site de trocas", !!first, (first || (await live())).replace(/\s+/g, " "));
+    note((await main.text(".seen")).replace(/\n/g, " | "));
+    const margin = Number(/([+-][\d.,]+)%/.exec(first || "")?.[1].replace(".", "").replace(",", "."));
+    check("a margem ao vivo é possível", Math.abs(margin) < 60, `${margin}%`);
     const time = first && /\d+:\d+/.exec(first)?.[0];
     const second = first && (await until(() => live().then((line) => !line.includes(time) && /custa .*%/.test(line) && line), 80));
     check("o preço ao vivo se renova sozinho", !!second, (second || "").replace(/\s+/g, " "));

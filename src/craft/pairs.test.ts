@@ -68,20 +68,30 @@ describe("the prices of this minute", () => {
   const offers = (item: string, ...asked: [number, string, number][]) => ({ result: Object.fromEntries(asked.map(([price, currency, stock], place) => [place, { id: `${place}`, listing: { account: { name: "a" }, offers: [{ exchange: { currency, amount: price }, item: { currency: item, amount: 1, stock } }] } }])) });
   const recipe = { parts: [{ name: "Suffering", count: 3 }], to: "Isolation" };
   const rates = { exalted: 1, chaos: 10, divine: 300 };
-  const ask = () => askLive(recipe, "League", rates, (name) => name.toLowerCase());
+  const ask = (game = [610, 1950]) => askLive(recipe, game, "League", rates, (name) => name.toLowerCase());
 
   it("are the typical ones of the cheapest sellers, whatever they are paid with", async () => {
     // One asks a tenth, one has too few, one an unknown currency.
     invoke.mockResolvedValueOnce(offers("suffering", [6, "chaos", 9], [60, "chaos", 9], [2, "divine", 5], [610, "exalted", 4], [1, "chaos", 1], [1, "mirror", 9]));
     invoke.mockResolvedValueOnce(offers("isolation", [7, "divine", 1], [200, "chaos", 1], [6.5, "divine", 1]));
     const live = await ask();
-    expect(live).toMatchObject({ buy: [600], sell: 2000 });
-    expect(live!.margin).toBeCloseTo((2000 / 1800 - 1) * 100);
+    expect(live.seen.map(({ site, price }) => [site, price])).toEqual([[600, 600], [2000, 1950]]);
+    expect(live).toMatchObject({ cost: 1800, sale: 1950 });
+    expect(live.margin).toBeCloseTo((1950 / 1800 - 1) * 100);
     expect(invoke.mock.calls.map(([command, { query }]) => [command, query.query.want])).toEqual([["trade_exchange", ["suffering"]], ["trade_exchange", ["isolation"]]]);
   });
-  it("aren't told when nobody sells, nor made up when the site refuses", async () => {
-    invoke.mockResolvedValueOnce({ result: {} });
-    expect(await ask()).toBeUndefined();
+  it("never call a profit what sellers only ask for", async () => {
+    // Origin Core on 2026-12-24: asked at 5 divines, traded at 1.37. It was shown as +251 %.
+    invoke.mockResolvedValueOnce(offers("suffering", [62, "chaos", 9]));
+    invoke.mockResolvedValueOnce(offers("isolation", [22, "divine", 1], [23, "divine", 1]));
+    const live = await ask();
+    expect(live.seen[1]).toMatchObject({ isFar: true, price: 1950 });
+    expect(live).toMatchObject({ cost: 1830, sale: 1950 });
+  });
+  it("are the game's when nobody sells, and none when the site refuses", async () => {
+    invoke.mockResolvedValue({ result: {} });
+    expect(await ask()).toMatchObject({ cost: 1830, sale: 1950, seen: [{ site: undefined }, { site: undefined }] });
+    invoke.mockReset();
     invoke.mockRejectedValueOnce("wait:30");
     await expect(ask()).rejects.toBe("wait:30");
   });

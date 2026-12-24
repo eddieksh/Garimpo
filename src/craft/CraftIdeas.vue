@@ -71,14 +71,16 @@ async function look(idea: CheckedIdea) {
   live.asking = true;
   try {
     const rates = Object.fromEntries(PRICE_UNITS.map(({ id }) => [id, worth(id)]));
-    const found = await askLive(idea, league, rates, (name) => modData.exchange?.[name]);
+    // The game's prices may have come again since it was opened.
+    const [way] = (ideasNow.value.find(({ to }) => to === idea.to) ?? idea).ways;
+    const game = [...way!.buy, way!.sell].map((price) => price * (way!.sale / way!.sell));
+    const found = await askLive(idea, game, league, rates, (name) => modData.exchange?.[name]);
     if (!isWanted()) return;
-    live.error = found ? "" : t("Nobody sells all of it on the trade site now.");
-    if (!found) return;
+    live.error = "";
     live.before = live.now?.margin;
     live.now = found;
     // What the user typed stays.
-    if (!mine.typed) Object.assign(mine, { buy: found.buy.map((price) => rounded(price / worth(mine.buyIn))), sell: rounded(found.sell / worth(mine.sellIn)) });
+    if (!mine.typed) Object.assign(mine, { buy: found.seen.slice(0, -1).map(({ price }) => rounded(price / worth(mine.buyIn))), sell: rounded(found.sale / worth(mine.sellIn)) });
   } catch (error) {
     if (isWanted()) live.error = errorText(error);
   } finally {
@@ -131,14 +133,20 @@ const sum = ({ parts }: Idea) => {
                 <span class="lamp" :class="{ on: live.now && !live.error }"></span>
                 <strong>{{ t("Live") }}</strong>{{ " " }}
                 <template v-if="live.now">
-                  {{ t("at {time}: costs {cost}, sells for {sale}", { time: clock(live.now.at), cost: priceText(live.now.sell / (1 + live.now.margin / 100)), sale: priceText(live.now.sell) }) }}
+                  {{ t("at {time}: costs {cost}, sells for {sale}", { time: clock(live.now.at), cost: priceText(live.now.cost), sale: priceText(live.now.sale) }) }}
                   <strong :class="live.now.margin >= SPREAD ? 'good' : live.now.margin > 0 ? 'warn' : 'bad'">{{ percent(live.now.margin) }}</strong>
                   <span v-if="Math.abs(moved) >= 0.1" class="moved" :class="moved > 0 ? 'good' : 'bad'">{{ moved > 0 ? "▲" : "▼" }} {{ t("was {margin}", { margin: percent(live.before!) }) }}</span>
                 </template>
                 <span v-else-if="live.asking" class="dim">{{ t("Asking the trade site…") }}</span>
                 <span v-if="live.error" class="bad" role="alert">{{ live.error }}</span>
               </p>
-              <p class="dim">{{ t("Asked again each minute while this is open. These are the sellers of the trade site: to sell quickly, ask a little less than they do. The game's own exchange may differ.") }}</p>
+              <p class="dim">{{ t("Asked again each minute while this is open. Each thing counts at the cheaper of what sellers ask on the trade site and what the game's exchange has been paying.") }}</p>
+              <ul v-if="live.now" class="plain ways seen">
+                <li v-for="one in live.now.seen" :key="one.name">
+                  {{ one.name }}: {{ one.site === undefined ? t("nobody sells it on the site") : t("{price} on the site", { price: priceText(one.site) }) }}{{ " · " }}{{ t("{price} in the game", { price: priceText(one.game) }) }}
+                  <span v-if="one.isFar" class="warn">{{ t("the site's price is far from the real one: not used") }}</span>
+                </li>
+              </ul>
               <ul class="plain ways">
                 <li v-for="way in idea.ways" :key="way.unit">{{ t("In {currency}: {buy} each, sells for {sell}", { currency: SHORT[way.unit], buy: buyText(way), sell: inUnit(way.sell, way.unit) }) }} <span :class="way.margin >= SPREAD ? 'good' : way.margin > 0 ? 'warn' : 'bad'">{{ percent(way.margin) }}</span><span v-if="way.gold" class="dim">{{ " · " }}{{ t("{gold} gold in the exchange", { gold: goldText(way.gold) }) }}</span></li>
                 <li v-if="idea.change !== undefined">{{ t("Price of the result in 7 days:") }} <span :class="tone(idea.change)">{{ percent(idea.change) }}</span></li>

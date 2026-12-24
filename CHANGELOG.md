@@ -3,7 +3,7 @@
 ## 0.9.0
 
 - Craft profit is checked in each currency. In the game a thing has one price in chaos, another in divines and another in Exalted Orbs; the single price used until now showed profits that nobody could have. A recipe pays only when it does in every currency it is traded for; the others are told as tight or as a loss, with how many of the last 7 days they paid.
-- Live prices: a recipe opened with Check asks the trade site for what its sellers ask, again each minute, and says whether the margin went up or down. The list asks poe.ninja again every ten minutes.
+- Live prices: a recipe opened with Check asks the trade site for what its sellers ask, again each minute, weighs it against what the game's exchange pays, and says whether the margin went up or down. An ask far from the game's price doesn't count. The list asks poe.ninja again every ten minutes.
 - The gold the exchange takes, for each recipe.
 - Type the prices seen in the game's exchange, for a recipe and for each material of a craft; chaos is a currency of the page too.
 - New recipes: Origin Core, and the essences.
