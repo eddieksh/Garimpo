@@ -32,7 +32,15 @@ async function close() {
   try { execFileSync("taskkill", ["/F", "/T", "/IM", "garimpo.exe"], { stdio: "ignore" }); } catch { /* It wasn't open. */ }
   await wait(1500);
 }
-const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --remote-allow-origins=*` };
+// Microsoft's own way to add to a WebView2 from outside: the variable, or the policy where the program gives its own.
+const open = `--remote-debugging-port=${PORT} --remote-allow-origins=*`;
+const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: open };
+powershell(`foreach ($k in 'HKCU:','HKLM:') { $p="$k\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments"; New-Item $p -Force | Out-Null; Set-ItemProperty $p garimpo.exe '${open}' }`);
+/** Why the windows can't be reached. */
+async function explain() {
+  note(`porta: ${await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.text(), (error) => `${error} ${error.cause ?? ""}`)}`.slice(0, 1500));
+  note(powershell(`Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -notmatch '--type=' | ForEach-Object CommandLine`));
+}
 const start = () => spawn(APP, [], { detached: true, stdio: "ignore", env }).unref();
 
 // ---- Garimpo's windows, through the browser they are made with
@@ -98,6 +106,7 @@ try {
   start();
   let pages = await until(async () => { const all = await Page.all(); return all.main && all; }, 40);
   check("a versão publicada abre", !!pages?.main);
+  if (!pages) await explain();
   if (next === "app") {
     note("atualizando pelo botão do próprio Garimpo");
     const button = `[...document.querySelectorAll('button')].find((b) => /Atualizar app/.test(b.innerText))?.click()`;
