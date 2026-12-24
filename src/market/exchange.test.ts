@@ -93,7 +93,7 @@ describe("the page of something that comes in stacks", () => {
   it("tells its price, that of the stack and how it changed, and asks for the sellers once", async () => {
     const root = open();
     await settled();
-    expect(root.all("dd").map(({ text }) => text.trim())).toEqual(["150 ex", "3000 ex", "3000 ex", "-12%"]);
+    expect(root.all("dd").map(({ text }) => text.trim())).toEqual(["150 ex", "3,000 ex", "3,000 ex", "-12%"]);
     expect(root.all("path")[0]!.props.d).toMatch(/^M0\.0 /);
     expect(invoke.mock.calls.map(([command]) => command).filter((command) => command === "trade_exchange")).toHaveLength(1);
     // The user's own offer isn't one to buy, and 7 chaos are 70 exalted.

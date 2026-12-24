@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currencyValue, judge, limitOf, watchQuery, type HunterWatch } from "./hunter";
+import { currencyValue, judge, limitOf, toHunt, watchQuery, type HunterWatch } from "./hunter";
 import { readUniques, type UniqueSnapshot } from "../market/unique-prices";
 import type { Listing } from "../trade/offers";
 
@@ -94,4 +94,13 @@ it("values a trade site currency in Exalted Orbs, or says it doesn't know", () =
   const ids = { "Divine Orb": "divine", "Orb of Annulment": "annul", "Rune": "rune" };
   expect(["exalted", "divine", "annul", "greater-chaos", "rune", "?"].map((id) => currencyValue(id, prices, ids))).toEqual([1, 100, 50, 10, undefined, undefined]);
   expect([currencyValue("exalted", null, ids), currencyValue("divine", null, ids)]).toEqual([1, undefined]);
+});
+
+it("offers to hunt what is dear and often on sale, or what is typed", () => {
+  const unique = (name: string, exalted: number, listings: number) => ({ name, base: "Belt", exalted, listings, change: 0, days: [], page: "" });
+  const items = [unique("The Last Flame", 1_200_000, 2), unique("Temporalis", 750_000, 35), unique("Mageblood", 119_000, 2956), unique("Headhunter", 84_000, 310), unique("Waistgate", 1, 900)];
+  const names = (typed: string, hunted: string[] = []) => toHunt(items, hunted.map((name) => ({ id: name, kind: "unique", name, base: "Belt", enabled: true })), typed).map(({ name }) => name);
+  expect(names("")).toEqual(["Mageblood", "Temporalis", "Headhunter", "Waistgate", "The Last Flame"]);
+  expect(names("", ["Mageblood"])[0]).toBe("Temporalis");
+  expect(names("la belt")).toEqual(["The Last Flame"]);
 });

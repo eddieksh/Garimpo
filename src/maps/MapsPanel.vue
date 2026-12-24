@@ -10,7 +10,7 @@ import { remembered } from "../shell/remembered";
 import { clock, readSession, type LogEvent } from "./session";
 import { logTime } from "../data/log-time";
 import { saveSettings, type Settings } from "../options/settings";
-import { t } from "../i18n/i18n";
+import { t, writeNumber } from "../i18n/i18n";
 import "../ui/tools.css";
 
 const props = defineProps<{ settings: Settings }>();
@@ -42,7 +42,7 @@ const numbers = computed(() => {
   if (!s) return [];
   return [
     { label: "Maps finished", value: String(s.done) },
-    { label: "Maps an hour", value: s.perHour === undefined ? "—" : s.perHour.toFixed(1) },
+    { label: "Maps an hour", value: s.perHour === undefined ? "—" : writeNumber(s.perHour, 1) },
     { label: "Average time", value: s.average === undefined ? "—" : clock(s.average) },
     { label: "Deaths", value: String(s.deaths), title: "Party members' deaths count too: the game's log says them the same way." },
     { label: "Time in maps", value: `${Math.round(s.inMaps * 100)}%`, title: "The rest is hideout, trades and stash." },

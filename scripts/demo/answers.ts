@@ -3,6 +3,7 @@
 import { applyChanges, type Changes } from "../../src/options/changes";
 import type { Settings } from "../../src/options/settings";
 import { STARTING_SETTINGS } from "../../src/testing/starting-settings";
+import { version } from "../../package.json";
 import * as market from "./market";
 
 interface Saved { id: string; kind: string; name: string; data?: unknown }
@@ -40,6 +41,6 @@ export function answersOf(chosen: Changes<Settings>): Record<string, (about: nev
     overlay_max_height: () => 4000,
     startup_get: () => ({ on: true, locked: false }),
     "plugin:window|outer_position": () => ({ x: 0, y: 0 }),
-    "plugin:app|version": () => "0.7.0",
+    "plugin:app|version": () => version,
   };
 }

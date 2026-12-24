@@ -3,7 +3,7 @@
 import { withLiveStatus } from "./query";
 import type { Listing } from "../trade/offers";
 import { isOwnAccount } from "../trade/offers";
-import { FEW_LISTINGS, uniqueOf, type UniqueSnapshot } from "../market/unique-prices";
+import { FEW_LISTINGS, uniqueOf, type Unique, type UniqueSnapshot } from "../market/unique-prices";
 
 export interface HunterWatch {
   id: string;
@@ -115,4 +115,13 @@ export function currencyValue(id: string, currency: { values: Record<string, num
   const name = LONG_NAMES[id] ?? Object.keys(ids).find((n) => ids[n] === id);
   const value = name && currency?.values[name];
   return exalted && value ? value / exalted : undefined;
+}
+
+/** The uniques to offer the user, those hunted already left out. With nothing typed: dear ones with many on sale come first,
+ * since a price typed wrong is as many times likelier as there are copies. */
+export function toHunt(items: Unique[], watches: HunterWatch[], typed: string): Unique[] {
+  const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+  const isHunted = ({ name, base }: Unique) => watches.some((watch) => watch.kind === "unique" && watch.name === name && watch.base === base);
+  const rank = ({ exalted, listings }: Unique) => (words.length ? exalted : listings < FEW_LISTINGS ? 0 : exalted * listings);
+  return items.filter((item) => words.every((word) => `${item.name} ${item.base}`.toLowerCase().includes(word)) && !isHunted(item)).sort((a, b) => rank(b) - rank(a));
 }

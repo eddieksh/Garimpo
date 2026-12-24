@@ -17,6 +17,9 @@ export function applyLanguage(setting: string | undefined) {
   document.documentElement.lang = language.value;
 }
 
+/** As the user writes numbers: "1.234,5" in Portuguese. For reading only: neither the game nor the trade site takes it. `decimals`: always so many. */
+export const writeNumber = (value: number, decimals?: number) => value.toLocaleString(language.value, { minimumFractionDigits: decimals, maximumFractionDigits: decimals ?? 8 });
+
 const fill = (text: string, values: Values) => text.replace(/\{(\w+)\}/g, (hole, name: string) => String(values[name] ?? hole));
 
 /** A key with values, ready to recognise a finished sentence: "3 on sale" is "{n} on sale". */

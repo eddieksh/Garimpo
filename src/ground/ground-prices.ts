@@ -2,6 +2,7 @@
  * Prices of the items lying on the ground, from one screen read: each label recognised gets the
  * icon of a currency and an approximate value beside it (LabelsView.vue).
  */
+import { writeNumber } from "../i18n/i18n";
 import { letters, likeness } from "./likeness";
 import { boxOf, column, inReadingOrder, samePlace, type Box, type ScreenLine } from "./lines";
 import { matchNames } from "./name-match";
@@ -25,7 +26,7 @@ export interface GroundPrice extends Box {
 }
 
 /** Two decimals, without the zeros that say nothing. */
-const exact = (v: number) => (v < 0.01 ? "<0.01" : String(Number(v.toFixed(2))));
+const exact = (v: number) => (v < 0.01 ? `<${writeNumber(0.01)}` : writeNumber(Number(v.toFixed(2))));
 
 /** The value in Exalted and in Chaos Orbs; in Divine Orbs from two of them up. Empty without a price or a rate. */
 export function exactPrices(value: number, units: Units): Price[] {

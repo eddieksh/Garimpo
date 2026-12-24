@@ -9,7 +9,7 @@ import { divineInExalted, priceText } from "../market/price-text";
 import { profitOf, readingOf, readProjects, withReading, type Amount, type CraftProject, type Market } from "./profit";
 import CraftIdeas from "./CraftIdeas.vue";
 import type { Idea } from "./ideas";
-import { sparkline } from "../market/rows";
+import { percent, sparkline } from "../market/rows";
 import { buildQuery } from "../trade/advanced-search";
 import { openTrade } from "../saved/saved-trade";
 import { readEntry, type SavedEntry } from "../saved/entry";
@@ -125,7 +125,6 @@ async function read(p: CraftProject) {
 }
 const remove = (id: string) => (projects.value = projects.value.filter((p) => p.id !== id));
 const last = (p: CraftProject) => p.history[p.history.length - 1]!;
-const percent = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
 const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v)}` : "0");
 </script>
 

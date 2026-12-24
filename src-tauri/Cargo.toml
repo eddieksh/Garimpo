@@ -1,6 +1,6 @@
 [package]
 name = "garimpo"
-version = "0.8.0"
+version = "0.8.1"
 description = "Garimpo: a Path of Exile 2 market and crafting overlay"
 authors = ["Garimpo and contributors"]
 license = "GPL-3.0-only"

@@ -1,4 +1,5 @@
 // The market view's list: uniques and currency-like items together, in Exalted Orbs.
+import { writeNumber } from "../i18n/i18n";
 import type { Trend } from "./prices";
 import type { PriceAlert } from "./alerts";
 import { FEW_LISTINGS, type UniqueSnapshot } from "./unique-prices";
@@ -86,11 +87,11 @@ export function followedRows(rows: MarketRow[], list: FollowedItem[]): { item: F
   });
 }
 
-/** Fewer copies on sale or fewer days known: the week's change is mostly noise (+16000%). */
-const STEADY = { listings: 20, days: 5 };
+/** Fewer copies on sale, less traded in an hour (in Exalted Orbs) or fewer days known: the week's change is mostly noise (+16000%). */
+const STEADY = { listings: 20, volume: 5000, days: 5 };
 /** The biggest moves of the week: prices that mean something, from `min` Exalted Orbs up. */
 export const movers = (rows: MarketRow[], trend: "up" | "down", min: number, count: number) =>
-  filterRows(rows.filter((r) => (r.listings ?? Infinity) >= STEADY.listings && r.days.filter((d) => d !== null).length >= STEADY.days), { text: "", kind: "all", trend, min, solid: true, sort: "change" }).slice(0, count);
+  filterRows(rows.filter((r) => (r.base ? (r.listings ?? 0) >= STEADY.listings : (r.volume ?? 0) >= STEADY.volume) && r.days.filter((d) => d !== null).length >= STEADY.days), { text: "", kind: "all", trend, min, solid: true, sort: "change" }).slice(0, count);
 
 export function filterRows(rows: MarketRow[], f: MarketFilter, followed: FollowedItem[] = []): MarketRow[] {
   const words = f.text.toLowerCase().split(/\s+/).filter(Boolean);
@@ -122,7 +123,7 @@ export function sparkline(days: (number | null)[]): string {
   return points.map((p, k) => `${k ? "L" : "M"}${((p.i / Math.max(days.length - 1, 1)) * 60).toFixed(1)} ${(18 - ((p.v - lo) / span) * 16).toFixed(1)}`).join(" ");
 }
 
-export const percent = (v: number) => `${v > 0 ? "+" : ""}${Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)}%`;
+export const percent = (v: number) => `${v > 0 ? "+" : ""}${writeNumber(v, Math.abs(v) >= 100 ? 0 : 1)}%`;
 export const tone = (v: number | undefined) => (v === undefined ? "" : v >= MOVE ? "good" : v <= -MOVE ? "bad" : "dim");
 
 /** "1.2 div" from one divine up, "35 ex" under it. */

@@ -28,7 +28,9 @@ export interface Idea {
 /** Less is traded in an hour, in Exalted Orbs: the price is of a few trades, and may not be there to take. */
 export const QUIET = 300;
 
-/** Best margin first. What has no price, or hardly moves, is left out. */
+/** What pays most first: a margin that much money can go through, not the best one on three trades a day. */
+const worth = ({ margin, volume }: Idea) => margin * volume;
+/** The most worth first. What has no price, or hardly moves, is left out. */
 export function craftIdeas(names: string[], market: IdeaMarket): Idea[] {
   return inOrder(names).flatMap(({ from, count, to }) => {
     const each = market.value(from), sale = market.value(to);
@@ -36,5 +38,5 @@ export function craftIdeas(names: string[], market: IdeaMarket): Idea[] {
     if (!each || !sale || volume < QUIET) return [];
     const cost = each * count, profit = sale - cost;
     return [{ from, count, to, cost, sale, profit, margin: (profit / cost) * 100, volume, change: market.trend(to)?.change }];
-  }).sort((a, b) => b.margin - a.margin);
+  }).sort((a, b) => worth(b) - worth(a));
 }

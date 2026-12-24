@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.1
+
+Found by looking at every page with the real prices of the league.
+
+- Craft profit puts first what much money can go through, not the best margin on a few trades a day. Home shows the best three.
+- Home: Rising and Falling leave out materials that are hardly traded.
+- Deal hunter: offers first the dear uniques with many on sale, where a price typed wrong is likelier.
+- Numbers are written as in the user's language: 1.234,5 in Portuguese.
+
 ## 0.8.0
 
 - Craft profit opens on what pays now: the recipes whose result is certain (three emotions or runes into the next one, shards, splinters), with their cost, sale price, profit, trend and how much is traded. What hardly anyone trades is left out. One click follows an idea.

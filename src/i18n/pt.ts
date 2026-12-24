@@ -1839,4 +1839,5 @@ export const PT: Record<string, string> = {
   "or of a market item": "ou de um item do mercado",
   "market": "mercado",
   "In my crafts": "Nos meus crafts",
+  "See the recipes": "Ver as receitas",
 };

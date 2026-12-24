@@ -47,11 +47,12 @@ it("follows an item with its price of that day, and stops", () => {
 });
 it("shows the biggest moves, without uncertain or tiny prices", () => {
   const week = [0, 1, 2, 3, 4, 5, 6];
-  const steady = rows.map((r) => ({ ...r, days: week }));
+  const steady = rows.map((r) => ({ ...r, days: week, volume: r.base ? undefined : 6000 }));
   expect(movers(steady, "up", 20, 5).map((r) => r.name)).toEqual(["Headhunter", "Divine Orb"]);
   expect(movers(steady, "down", 20, 5)).toEqual([]);
   expect(movers(steady, "down", 1, 5).map((r) => r.name)).toEqual(["Chaos Orb"]);
   // Two days known, or a handful on sale: left out.
   expect(movers(steady.map((r) => ({ ...r, days: [null, 1, 2] })), "up", 20, 5)).toEqual([]);
-  expect(movers(steady.map((r) => ({ ...r, listings: 19 })), "up", 20, 5)).toEqual([]);
+  expect(movers(steady.map((r) => ({ ...r, listings: 19 })), "up", 20, 5).map((r) => r.name)).toEqual(["Divine Orb"]);
+  expect(movers(steady.map((r) => ({ ...r, volume: 4000 })), "up", 20, 5).map((r) => r.name)).toEqual(["Headhunter"]);
 });

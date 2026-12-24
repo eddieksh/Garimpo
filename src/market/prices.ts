@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { reactive } from "vue";
 import type { Settings } from "../options/settings";
+import { writeNumber } from "../i18n/i18n";
 import { debugLog } from "../shell/debug";
 import { isPrice, isWhole, LISTS, PRICE_UNITS, snapshotOf, type Overview, type Snapshot } from "./poe-ninja";
 
@@ -119,10 +120,10 @@ export function ninjaUrl(name: string): string | undefined {
   return leagueUrl && pages?.[name] && `https://poe.ninja/poe2/economy/${leagueUrl}/${pages[name]}`;
 }
 
-/** With three digits or so: "0.17", "3.25", "21.5", "720". */
+/** With three digits or so, as the user writes them: "0.17", "3.25", "21.5", "720". */
 export function formatPrice(value: number): string {
-  if (value >= 100) return `${Math.round(value)}`;
-  return `${Number(value >= 10 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value.toPrecision(2))}`;
+  if (value >= 100) return writeNumber(Math.round(value));
+  return writeNumber(Number(value >= 10 ? value.toFixed(1) : value >= 1 ? value.toFixed(2) : value.toPrecision(2)));
 }
 /** In each of the units chosen. */
 const inUnits = (value: number, chosen: string[]) => PRICE_UNITS.flatMap(({ id, short }) => {

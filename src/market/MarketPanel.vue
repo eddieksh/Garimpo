@@ -12,7 +12,7 @@ import { refreshMarket } from "../hunter/service";
 import { priceText } from "./price-text";
 import { prices } from "./prices";
 import { saveSettings, type Settings } from "../options/settings";
-import { language, t } from "../i18n/i18n";
+import { language, t, writeNumber } from "../i18n/i18n";
 import "../ui/tools.css";
 
 const props = defineProps<{ settings: Settings }>();
@@ -96,7 +96,7 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
             <td>{{ priceText(r.exalted) }}<span v-if="r.shaky" class="warn" :title="t('Under 5 on sale, one odd price makes the market.')"> ?</span></td>
             <td :class="tone(r.change)">{{ r.change === undefined ? "—" : percent(r.change) }}</td>
             <td :class="tone(r.change)"><svg v-if="sparkline(r.days)" class="spark" viewBox="0 0 60 20" aria-hidden="true"><path :d="sparkline(r.days)" /></svg></td>
-            <td class="dim"><template v-if="r.listings !== undefined">{{ t("{n} on sale", { n: r.listings }) }}</template><template v-else-if="r.volume">{{ t("{price} an hour", { price: priceText(r.volume) }) }}</template></td>
+            <td class="dim"><template v-if="r.listings !== undefined">{{ t("{n} on sale", { n: writeNumber(r.listings) }) }}</template><template v-else-if="r.volume">{{ t("{price} an hour", { price: priceText(r.volume) }) }}</template></td>
             <td>
               <button v-if="r.base && !hunted(r)" class="small" :title="t('Add to the deal hunter')" @click="hunt(r)">{{ t("Hunt") }}</button>
               <span v-else-if="r.base" class="good">{{ t("Hunted") }}</span>

@@ -28,10 +28,13 @@ describe("the ideas", () => {
   const market = (volumes: Record<string, number> = {}): IdeaMarket => ({ value: (name) => PRICES[name], volume: (name) => volumes[name] ?? 1000, trend: () => ({ change: 4, days: [] }) });
   const names = Object.keys(PRICES);
 
-  it("say what each costs and gives, the best margin first", () => {
+  it("say what each costs and gives, what is worth most first", () => {
     const ideas = craftIdeas(names, market());
     expect(ideas.map(({ to, cost, profit }) => [to, cost, profit])).toEqual([["Liquid Despair", 60, 15], ["Simulacrum", 300, 30], ["Concentrated Liquid Fear", 225, -25]]);
     expect(ideas[0]).toMatchObject({ from: "Liquid Disgust", count: 3, margin: 25, change: 4 });
+  });
+  it("put a smaller margin first where far more is traded", () => {
+    expect(craftIdeas(names, market({ Simulacrum: 9000, "Simulacrum Splinter": 9000 }))[0]!.to).toBe("Simulacrum");
   });
   it("leave out what hardly anyone trades, on either side", () => {
     expect(craftIdeas(names, market({ "Liquid Disgust": QUIET - 1, Simulacrum: 0 })).map(({ to }) => to)).toEqual(["Concentrated Liquid Fear"]);

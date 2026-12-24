@@ -2,6 +2,7 @@
 // Home: the league's market at a glance, the items followed, the deal hunter and the keys to use in game.
 import { computed, onMounted } from "vue";
 import { followedRows, marketRows, movers, percent, sparkline, tone } from "../market/rows";
+import { payingNow } from "../craft/ideas-now";
 import { uniques } from "../market/uniques";
 import { hunter, refreshMarket } from "../hunter/service";
 import { divineInExalted, priceText } from "../market/price-text";
@@ -80,6 +81,16 @@ const keys = computed(() => {
           <p><span class="lamp" :class="{ live: settings.hunter.enabled }"></span> {{ hunting }}</p>
           <p v-if="hunter.deals.length" class="good">{{ t("{n} deals found since it started", { n: hunter.deals.length }) }}</p>
           <button class="small" @click="$emit('go', 'hunter')">{{ t("Open the hunter") }}</button>
+        </div>
+        <div v-if="payingNow.length" class="box">
+          <h2>{{ t("Paying now") }}</h2>
+          <ul class="plain">
+            <li v-for="idea in payingNow.slice(0, 3)" :key="idea.from" :title="`${idea.count} × ${idea.from} → ${idea.to}`">
+              <span class="what">{{ idea.to }}</span>
+              <span class="good">{{ percent(idea.margin) }}</span>
+            </li>
+          </ul>
+          <button class="small" @click="$emit('go', 'profit')">{{ t("See the recipes") }}</button>
         </div>
         <div class="box">
           <h2>{{ t("Followed") }}</h2>

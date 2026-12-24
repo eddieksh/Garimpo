@@ -4,7 +4,7 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { limitOf, WATCHES_MAX, type HunterSettings, type HunterWatch } from "./hunter";
+import { limitOf, toHunt, WATCHES_MAX, type HunterSettings, type HunterWatch } from "./hunter";
 import { hunterState } from "./state";
 import { priceText } from "../market/price-text";
 import { hunter, refreshMarket, travel, type WatchStatus } from "./service";
@@ -50,13 +50,7 @@ function reason({ state, message, detail }: WatchStatus) {
 /** The official site's login, in a window of its own (trade_login_window.rs). */
 const logIn = () => invoke("trade_login_open").catch((e) => (error.value = String(e)));
 
-const found = computed(() => {
-  const words = text.value.toLowerCase().split(/\s+/).filter(Boolean);
-  return (uniques.snapshot?.items ?? [])
-    .filter((u) => words.every((w) => `${u.name} ${u.base}`.toLowerCase().includes(w)) && !h.value.watches.some((x) => x.kind === "unique" && x.name === u.name && x.base === u.base))
-    .sort((a, b) => b.exalted - a.exalted)
-    .slice(0, 8);
-});
+const found = computed(() => toHunt(uniques.snapshot?.items ?? [], h.value.watches, text.value).slice(0, 8));
 
 async function save(changes: Partial<HunterSettings>) {
   error.value = "";

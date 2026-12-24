@@ -3,31 +3,23 @@
 import { computed, ref } from "vue";
 import { t } from "../i18n/i18n";
 import { priceText } from "../market/price-text";
-import { prices } from "../market/prices";
 import { percent, tone } from "../market/rows";
-import { craftIdeas, type Idea } from "./ideas";
+import type { Idea } from "./ideas";
+import { ideasNow, payingNow } from "./ideas-now";
 
 defineProps<{ isFollowed: (idea: Idea) => boolean }>();
 defineEmits<{ follow: [idea: Idea] }>();
 
 const all = ref(false);
-const ideas = computed(() => {
-  const { values = {}, units, trends } = prices.snapshot ?? {};
-  const exalted = units?.exalted;
-  if (!exalted) return [];
-  const inExalted = (amount: number | undefined) => (amount === undefined ? undefined : amount / exalted);
-  return craftIdeas(Object.keys(values), { value: (name) => inExalted(values[name]), volume: (name) => inExalted(trends?.[name]?.volume), trend: (name) => trends?.[name] });
-});
-const paying = computed(() => ideas.value.filter(({ profit }) => profit > 0));
-const shown = computed(() => (all.value ? ideas.value : paying.value));
+const shown = computed(() => (all.value ? ideasNow.value : payingNow.value));
 const signed = (value: number) => `${value < 0 ? "-" : "+"}${priceText(Math.abs(value)) || "0"}`;
 </script>
 
 <template>
-  <section v-if="ideas.length" class="ideas">
+  <section v-if="ideasNow.length" class="ideas">
     <h2>{{ t("Paying now") }}</h2>
     <p class="dim">{{ t("Recipes whose result is certain, at the average prices of poe.ninja. The gold of the exchange isn't counted: make one before you buy many.") }}</p>
-    <p v-if="!paying.length">{{ t("None pays at the moment.") }}</p>
+    <p v-if="!payingNow.length">{{ t("None pays at the moment.") }}</p>
     <div v-if="shown.length" class="scroll">
       <table>
         <thead><tr><th>{{ t("Recipe") }}</th><th>{{ t("Cost") }}</th><th>{{ t("Sells for") }}</th><th>{{ t("Profit") }}</th><th>{{ t("7 days") }}</th><th class="extra">{{ t("Activity") }}</th><th></th></tr></thead>
@@ -44,7 +36,7 @@ const signed = (value: number) => `${value < 0 ? "-" : "+"}${priceText(Math.abs(
         </tbody>
       </table>
     </div>
-    <button v-if="paying.length < ideas.length" class="small more" :aria-pressed="all" @click="all = !all">{{ all ? t("Only those that pay") : t("See the other {n}", { n: ideas.length - paying.length }) }}</button>
+    <button v-if="payingNow.length < ideasNow.length" class="small more" :aria-pressed="all" @click="all = !all">{{ all ? t("Only those that pay") : t("See the other {n}", { n: ideasNow.length - payingNow.length }) }}</button>
   </section>
 </template>
 

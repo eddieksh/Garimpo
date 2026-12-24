@@ -14,6 +14,21 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.8.1",
+    kind: "fixes",
+    title: { en: "Better choices with real prices", pt: "Escolhas melhores com os preços reais" },
+    sections: [
+      {
+        items: [
+          { en: "Craft profit puts first the recipes that are much traded, and Home shows the best three.", pt: "Lucro de craft põe no topo as receitas com bastante negociação, e o Início mostra as três melhores." },
+          { en: "Rising and Falling leave out materials that are hardly traded.", pt: "Subindo e Caindo deixam de fora materiais que quase ninguém negocia." },
+          { en: "The deal hunter offers first the dear uniques with many on sale.", pt: "O Caçador sugere primeiro os únicos caros com muitos à venda." },
+          { en: "Numbers are written as in your language.", pt: "Números no formato brasileiro: 1.234,5." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.8.0",
     kind: "features",
     title: { en: "What pays now", pt: "O que dá lucro agora" },

@@ -10,6 +10,8 @@
 //   replace   a text of the item's, and another for it: ["Corrupted", ""]
 //   settings  what the user set, over what they start with: {"prices":{"units":["divine"]}}
 //   answers   what a command answers: {"trade_login_status":true}
+//
+// A script that drives the browser may set window.DEMO to functions that answer commands, with real prices for instance.
 
 import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
@@ -24,7 +26,7 @@ const json = (name: string, otherwise: unknown) => JSON.parse(asked.get(name) ??
 const view = asked.get("view") ?? "main";
 
 mockWindows(view);
-const answers = { ...answersOf(json("settings", {})), ...Object.fromEntries(Object.entries(json("answers", {})).map(([command, answer]) => [command, () => answer])) };
+const answers = { ...answersOf(json("settings", {})), ...Object.fromEntries(Object.entries(json("answers", {})).map(([command, answer]) => [command, () => answer])), ...(window as { DEMO?: object }).DEMO };
 mockIPC((command, about) => answers[command]?.(about as never) ?? null, { shouldMockEvents: true });
 keepWealth();
 

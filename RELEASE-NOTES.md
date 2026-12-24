@@ -1,4 +1,11 @@
-**Garimpo 0.8.0**
+**Garimpo 0.8.1**
+
+- Lucro de craft põe no topo as receitas com bastante negociação, e o Início mostra as três melhores.
+- Início: "Subindo" e "Caindo" deixam de fora materiais que quase ninguém negocia.
+- Caçador: sugere primeiro os únicos caros com muitos à venda, onde um preço errado é mais provável.
+- Números no formato brasileiro: 1.234,5.
+
+**Da versão 0.8.0**
 
 - Lucro de craft agora abre mostrando o que dá lucro na hora: receitas de resultado garantido (três emoções ou runas viram a próxima, shards e splinters), com custo, venda, lucro, tendência e movimento. O que quase ninguém negocia fica de fora.
 - Um clique em "Acompanhar" põe a receita nos seus crafts, com o preço de venda seguindo o mercado.
