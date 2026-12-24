@@ -78,7 +78,6 @@ class Page {
   /** A command of Garimpo's own, answered by the real program. */
   ask(command, about = {}) { return this.run(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(command)}, ${JSON.stringify(about)})`); }
   text(of = "body") { return this.run(`document.querySelector(${JSON.stringify(of)})?.innerText ?? ""`); }
-  isShown() { return this.ask("plugin:window|is_visible"); }
 }
 function picture(name) {
   try {
@@ -92,7 +91,11 @@ const compiler = join(SystemRoot, "Microsoft.NET", "Framework64", "v4.0.30319", 
 const game = join(pictures, "PathOfExile.exe"), keyboard = join(pictures, "teclas.exe");
 execFileSync(compiler, ["/nologo", "/target:winexe", `/out:${game}`, `${here}\\jogo.cs`]);
 execFileSync(compiler, ["/nologo", `/out:${keyboard}`, `${here}\\teclas.cs`]);
-const KEYS = { alt: 0xa4, escape: 0x1b, f: 0x46, v: 0x56, f6: 0x75 };
+execFileSync(compiler, ["/nologo", `/out:${join(pictures, "janelas.exe")}`, `${here}\\janelas.cs`]);
+const windows = () => execFileSync(join(pictures, "janelas.exe"), { encoding: "utf8" }).split(/\r?\n/);
+const GAME = "Path of Exile 2", OVERLAY = "Garimpo Overlay", OFFER = "Garimpo Offer", LABELS = "Garimpo Labels";
+const isShown = (title) => windows().some((one) => one.replace("*", "") === title);
+const KEYS = { alt: 0xa4, escape: 0x1b, b: 0x42, f: 0x46, v: 0x56, f6: 0x75 };
 const press = (names, held = 60) => execFileSync(keyboard, [held, ...names.map((name) => KEYS[name])].map(String));
 
 try {
@@ -126,7 +129,7 @@ try {
 
   console.log("== Telas, com os preços reais");
   start();
-  pages = await until(async () => { const all = await Page.all(); return all.main && all.overlay && all; }, 40);
+  pages = await until(async () => { const all = await Page.all(); return all.main && all.overlay && all.labels && all.offer && all.dock && all; }, 40);
   check("abre", !!pages);
   const { main, overlay } = pages;
   note(`janelas: ${Object.keys(pages).join(", ")}`);
@@ -145,48 +148,48 @@ try {
   const copied = join(pictures, "item.txt");
   writeFileSync(copied, readFileSync("src/item/fixtures/rare-gloves.txt"));
   const playing = spawn(game, [copied], { stdio: "ignore" });
-  const front = `Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n);'; $s=New-Object Text.StringBuilder 200; [void][W.U]::GetWindowText([W.U]::GetForegroundWindow(),$s,200); $s.ToString()`;
-  const inFront = await until(() => powershell(front) === "Path of Exile 2", 15);
-  check("o dublê do jogo está na frente", !!inFront, inFront ? "" : powershell(front));
+  const inFront = await until(() => windows().includes(`*${GAME}`), 15);
+  check("o dublê do jogo está na frente", !!inFront, inFront ? "" : windows().join(", "));
   await wait(1500);
 
   press(["alt", "v"]);
-  let text = await until(async () => (await overlay.isShown()) && /Vortex Grip/.test(await overlay.text()) && overlay.text(), 10);
-  check("Alt + V mostra o item", /Prefixos/.test(text || ""));
+  let text = await until(async () => isShown(OVERLAY) && /Vortex Grip/.test(await overlay.text()) && overlay.text(), 10);
+  check("Alt + V mostra o item", /Prefixos/i.test(text || ""), (text || "nada").replace(/\s+/g, " ").slice(0, 120));
   picture("alt-v");
   press(["escape"]);
-  check("Escape fecha", !!(await until(async () => !(await overlay.isShown()), 5)));
+  check("Escape fecha", !!(await until(() => !isShown(OVERLAY), 5)));
 
   press(["alt", "f"]);
-  text = await until(async () => (await overlay.isShown()) && /Item parecido/.test(await overlay.text()) && overlay.text(), 10);
+  text = await until(async () => isShown(OVERLAY) && /Item parecido/.test(await overlay.text()) && overlay.text(), 10);
   check("Alt + F mostra a verificação de preço", !!text);
   await wait(6000);
   text = await overlay.text();
   picture("alt-f");
   note(`resposta do site de trocas: ${text.split("\n").filter((line) => /encontrados|site|login|Preço típico|≈|erro|limite/i.test(line)).slice(0, 5).join(" | ") || "nenhuma"}`);
   press(["escape"]);
-  check("Escape fecha de novo", !!(await until(async () => !(await overlay.isShown()), 5)));
+  check("Escape fecha de novo", !!(await until(() => !isShown(OVERLAY), 5)));
 
-  if (pages.labels) {
-    await wait(700);
-    const reading = spawn(keyboard, ["5000", String(KEYS.alt)]);
-    text = await until(() => pages.labels.text().then((text) => /\d/.test(text) && text), 6);
-    picture("alt-chao");
-    await new Promise((resolve) => (reading.exitCode === null ? reading.on("exit", resolve) : resolve()));
-    check("Alt mostra o valor dos itens no chão", !!text, (text || "").replace(/\s+/g, " ").slice(0, 160));
-  }
+  // Alt alone is only for a real keyboard: Garimpo doesn't take it from a program. Alt + B reads the screen in the same way.
+  await wait(700);
+  const reading = spawn(keyboard, ["5000", String(KEYS.alt), String(KEYS.b)]);
+  text = await until(async () => isShown(LABELS) && /\d/.test(await pages.labels.text()) && pages.labels.text(), 6);
+  picture("alt-chao");
+  await new Promise((resolve) => (reading.exitCode === null ? reading.on("exit", resolve) : resolve()));
+  check("Alt + B mostra o valor dos itens no chão", /ex/.test(text || ""), (text || "").replace(/\s+/g, " ").slice(0, 160));
+  press(["escape"]);
 
   await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Caçador')?.click()`);
-  const offer = async () => { const all = await Page.all(); return all.offer && (await all.offer.isShown()) && /Headhunter/.test(await all.offer.text()) && all.offer; };
+  const offer = async () => { return isShown(OFFER) && /Headhunter/.test(await pages.offer.text()) && pages.offer.text(); };
   for (const [key, what] of [["escape", "Escape dispensa a oferta"], ["f6", "F6 responde à oferta (de teste, sem viagem)"]]) {
     await until(() => main.run(`(() => { const b = [...document.querySelectorAll('main button')].find((b) => /Testar o alerta/.test(b.innerText)); if (!b || b.disabled) return false; b.click(); return true; })()`), 8);
     const shown = await until(offer, 12);
-    check("o alerta de oferta aparece sobre o jogo", !!shown);
+    check("o alerta de oferta aparece sobre o jogo", !!shown, (shown || "").replace(/\s+/g, " ").slice(0, 120));
     if (key === "f6") picture("oferta");
     if (!shown) continue;
     await wait(500);
     press([key]);
-    check(what, !!(await until(async () => !(await shown.isShown()), 6)));
+    // F6 leaves a line in its place, which says that a real one would travel.
+    check(what, !!(await until(async () => (key === "f6" ? /viaj/i.test(await pages.offer.text()) : !isShown(OFFER)), 6)), (await pages.offer.text()).replace(/\s+/g, " ").slice(0, 120));
   }
   note(`caçador: ${(await main.text("main")).split("\n").filter((line) => /vigiando|Entre|login/i.test(line)).slice(0, 2).join(" | ")}`);
 
