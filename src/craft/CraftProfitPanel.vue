@@ -17,7 +17,7 @@ import { errorText } from "../trade/listing";
 import { toListing } from "../trade/offers";
 import { modData } from "../data/mod-data";
 import { PRICE_UNITS, prices, resolveLeague } from "../market/prices";
-import type { Settings } from "../options/settings";
+import { saveSettings, type Settings } from "../options/settings";
 import { language, t } from "../i18n/i18n";
 import "../ui/tools.css";
 
@@ -129,6 +129,8 @@ async function read(p: CraftProject) {
     reading.value = "";
   }
 }
+/** In the floating bar, which has to be on. */
+const overGame = (craft: boolean) => saveSettings({ dock: craft ? { enabled: true, craft } : { craft } });
 const remove = (id: string) => (projects.value = projects.value.filter((p) => p.id !== id));
 const last = (p: CraftProject) => p.history[p.history.length - 1]!;
 const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v)}` : "0");
@@ -137,7 +139,7 @@ const signed = (v: number) => (v < 0 ? `-${priceText(-v)}` : v ? `+${priceText(v
 <template>
   <section class="tool profit">
     <h1>{{ t("Craft profit") }}</h1>
-    <CraftIdeas :is-followed="isFollowed" :read-key="settings.screenRead ? settings.shortcuts.screenRead.label : ''" @follow="followIdea" />
+    <CraftIdeas :is-followed="isFollowed" :read-key="settings.screenRead ? settings.shortcuts.screenRead.label : ''" :over-game="settings.dock.enabled && settings.dock.craft" @over-game="overGame" @follow="followIdea" />
     <h2>{{ t("My crafts") }}</h2>
     <p class="dim">{{ t("Cost = base + materials × tries. The tries are your own estimate: a craft's result is never certain.") }}</p>
     <div class="row actions">

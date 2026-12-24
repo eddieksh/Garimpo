@@ -10,8 +10,12 @@
     "core:event:allow-unlisten",
     "allow-report-crash",
     "allow-log-message",
+    "allow-debug-line",
     "allow-get-settings",
     "allow-save-settings",
+    "allow-price-leagues",
+    "allow-price-overview",
+    "allow-price-pairs",
     "allow-dock-fit",
     "allow-dock-drag",
     "allow-dock-open"

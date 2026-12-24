@@ -47,9 +47,9 @@ export const checkedAt = computed(() => {
   return times.length ? Math.min(...times) : undefined;
 });
 
-/** Keeps them fresh while a page shows them. Returns what stops it. */
-export function keepChecking(): () => void {
-  const timer = setInterval(() => void checkIdeas(), FRESH);
+/** Keeps them fresh while a page shows them, and `isWanted`. Returns what stops it. */
+export function keepChecking(isWanted = () => true): () => void {
+  const timer = setInterval(() => { if (isWanted()) void checkIdeas(); }, FRESH);
   const ticking = setInterval(() => { clock.value = Date.now(); }, 60_000);
   // What was read a moment ago isn't from the future.
   const stopWatching = watch(seen, () => { clock.value = Date.now(); });

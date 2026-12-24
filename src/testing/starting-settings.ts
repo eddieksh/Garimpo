@@ -9,7 +9,7 @@ export const STARTING_SETTINGS: Settings = {
   shortcuts: DEFAULT_SHORTCUTS, altShortcuts: NO_SHORTCUTS,
   overlay: { scale: 1, position: null, opacity: 0.95, hiddenSections: [], twoColumns: true, currencyBar: true, pinnedStays: true, strikeRemoved: true },
   hotCorner: { enabled: true, corner: "topRight", delayMs: 2000, inGame: true },
-  dock: { enabled: true, folded: false, top: 0.27 },
+  dock: { enabled: true, folded: false, craft: false, top: 0.27 },
   textColors: DEFAULT_TEXT_COLORS,
   notepad: [], noteDetails: [],
   screenRead: true, groundOnAlt: true, screenReadBest: true, screenReadBestColor: "#2fd6a6",

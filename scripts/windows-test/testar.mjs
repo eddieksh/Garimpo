@@ -93,7 +93,7 @@ execFileSync(compiler, ["/nologo", "/target:winexe", `/out:${game}`, `${here}\\j
 execFileSync(compiler, ["/nologo", `/out:${keyboard}`, `${here}\\teclas.cs`]);
 execFileSync(compiler, ["/nologo", `/out:${join(pictures, "janelas.exe")}`, `${here}\\janelas.cs`]);
 const windows = () => execFileSync(join(pictures, "janelas.exe"), { encoding: "utf8" }).split(/\r?\n/);
-const GAME = "Path of Exile 2", OVERLAY = "Garimpo Overlay", OFFER = "Garimpo Offer", LABELS = "Garimpo Labels";
+const DOCK = "Garimpo Dock", GAME = "Path of Exile 2", OVERLAY = "Garimpo Overlay", OFFER = "Garimpo Offer", LABELS = "Garimpo Labels";
 const isShown = (title) => windows().some((one) => one.replace("*", "") === title);
 const KEYS = { 0: 0x30, 1: 0x31, 2: 0x32, alt: 0xa4, escape: 0x1b, b: 0x42, f: 0x46, v: 0x56, f6: 0x75 };
 const press = (names, held = 60) => execFileSync(keyboard, [held, ...names.map((name) => KEYS[name])].map(String));
@@ -203,6 +203,22 @@ try {
     press(["escape"]);
     await wait(700);
   }
+  // The live profit in the floating bar, fed by a press of the game's own key alone.
+  await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Lucro de craft')?.click()`);
+  await until(() => main.run(`(() => { const b = document.querySelector('.ideas .over-game'); b?.click(); return !!b; })()`), 15);
+  const live = await until(async () => { const read = await pages.dock.text(".live-craft"); return /Liquid Disgust/.test(read) && read; }, 15);
+  check("o lucro ao vivo abre sobre o jogo", !!live && isShown(DOCK), (live || (await pages.dock.text())).replace(/\s+/g, " "));
+  const readings = () => main.run(`JSON.parse(localStorage.getItem('garimpo.exchangeSeen')).items['Liquid Disgust']?.sell?.at ?? 0`);
+  const earlier = await readings();
+  press(["alt"]);
+  check("Alt sozinho lê a troca de novo", !!(await until(async () => (await readings()) > earlier, 8)));
+  text = await until(async () => { const read = await pages.dock.text(".live-craft"); return /-7,7%/.test(read) && read; }, 8);
+  picture("lucro-ao-vivo-no-jogo");
+  check("o lucro ao vivo mostra o prejuízo lido no jogo", !!text, (text || (await pages.dock.text(".live-craft"))).replace(/\s+/g, " "));
+  const after = await readings();
+  await wait(4000);
+  check("e não lê de novo sem apertar", (await readings()) === after);
+
   press(["0"]);
   await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Lucro de craft')?.click()`);
   await until(() => main.run(`(() => {

@@ -11,13 +11,13 @@ import { errorText } from "../trade/listing";
 import type { Idea } from "./ideas";
 import { checkedAt, checkIdeas, exchange, ideasNow, keepChecking, payingNow } from "./ideas-now";
 import { askLive, EVERY, type Live } from "./live";
-import { asRatio, wholeOrder } from "./order";
+import { wholeOrder } from "./order";
 import { goldFor, SPREAD, type CheckedIdea, type Verdict, type Way } from "./pairs";
-import { CURRENCY } from "../market/poe-ninja";
+import { inGame, pricesOf, worth } from "./shown-prices";
 import { SHORT } from "./told";
 
-defineProps<{ isFollowed: (idea: Idea) => boolean; /** Reads the exchange off the screen. "": it is off. */ readKey: string }>();
-defineEmits<{ follow: [idea: Idea] }>();
+defineProps<{ isFollowed: (idea: Idea) => boolean; /** Reads the exchange off the screen. "": it is off. */ readKey: string; /** The live profit is over the game. */ overGame: boolean }>();
+defineEmits<{ follow: [idea: Idea]; overGame: [on: boolean] }>();
 
 const all = ref(false);
 const shown = computed(() => (all.value ? ideasNow.value : ideasNow.value.filter(({ verdict }) => verdict !== "loses")));
@@ -38,17 +38,7 @@ onUnmounted(() => { stopChecking(); close(); });
 const partsText = ({ parts }: Idea) => parts.map(({ name, count }) => (count > 1 ? `${count} × ${name}` : name)).join(" + ");
 const buyText = (way: Way) => `${way.buy.map((price) => formatPrice(price)).join(" + ")} ${SHORT[way.unit]}`;
 const goldText = (gold: number) => writeNumber(Math.round(gold));
-/** Of one of each, in the currency it is most traded for: as seen in the game, or else by the averages. */
-const pricesOf = ({ ways: [way], real }: CheckedIdea): Way => {
-  if (!real) return way!;
-  const [sell, ...buy] = [...real.all].reverse().map(({ price }) => price / worth(way!.unit));
-  return { ...way!, buy: buy.reverse(), sell: sell! };
-};
 const clock = (at: number) => new Date(at).toLocaleTimeString(language.value, { hour: "2-digit", minute: "2-digit" });
-const worth = (unit: PriceUnit) => {
-  const { units } = prices.snapshot ?? {};
-  return (units?.[unit] ?? 0) / (units?.exalted ?? 1);
-};
 
 // ---- The one open: its prices of this minute, and the user's own
 
@@ -122,18 +112,6 @@ const sum = ({ parts }: Idea) => {
 };
 /** Whole numbers to type in the game, when all is in one currency. */
 const orderOf = ({ parts }: Idea) => (mine.buyIn === mine.sellIn && parts.every((_, place) => mine.buy[place]! > 0) && mine.sell > 0 ? wholeOrder(parts, mine.buy, mine.sell, mine.buyIn) : undefined);
-/** What the game shows for each: what is wanted, then what is given. */
-const inGame = (idea: CheckedIdea) => {
-  const { unit, buy, sell } = pricesOf(idea);
-  return [...idea.parts.map(({ name }) => name), idea.to].map((name, place, all) => {
-    const buying = place < all.length - 1;
-    return {
-      name, buying, at: idea.real?.all[place]?.at,
-      want: buying ? name : CURRENCY[unit], have: buying ? CURRENCY[unit] : name,
-      ratio: buying ? asRatio(1, buy[place]!) : asRatio(sell, 1),
-    };
-  });
-};
 </script>
 
 <template>
@@ -145,6 +123,7 @@ const inGame = (idea: CheckedIdea) => {
         <span v-if="checkedAt" class="dim">{{ t("Prices asked at {time}", { time: clock(checkedAt) }) }}</span>
         <button class="small again" @click="checkIdeas(true)">{{ t("Check again") }}</button>
       </template>
+      <button class="small over-game" :aria-pressed="overGame" @click="$emit('overGame', !overGame)">{{ overGame ? t("Hide it from the game") : t("Show it live over the game") }}</button>
     </div>
     <p class="dim">{{ t("Recipes whose result is certain. Prices are poe.ninja's averages of the last trades: who sells at once in the game may get much less. The profit is only sure after reading the prices in the game.") }}</p>
     <p v-if="exchange.failed" class="bad">{{ t("Some prices didn't come: their recipes aren't shown.") }}</p>

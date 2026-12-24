@@ -4,6 +4,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import LiveCraft from "../craft/LiveCraft.vue";
 import AppIcon from "../ui/AppIcon.vue";
 import logo from "../assets/garimpo.svg";
 import { applyLanguage, t } from "../i18n/i18n";
@@ -18,6 +19,10 @@ const DRAG_FROM = 4;
 
 const settings = ref<Settings | null>(null);
 const folded = computed(() => !!settings.value?.dock?.folded);
+/** The live craft profit is shown: the bar is a panel, that the mouse doesn't change. */
+const live = computed(() => !!settings.value?.dock?.craft);
+/** The bar is on the screen (dock.rs). */
+const visible = ref(true);
 /** The mouse rests on it: every view, with its name. */
 const open = ref(false);
 /** The deal hunter is watching the trade site (MainView.vue says so). */
@@ -30,12 +35,16 @@ async function fit() {
   if (el) await invoke("dock_fit", { width: el.offsetWidth, height: el.offsetHeight }).catch(() => {});
 }
 watch([open, settings], fit);
+// The live profit grows and shrinks with what it says.
+const sizes = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => void fit());
+watch(bar, (now) => { sizes?.disconnect(); if (now) sizes?.observe(now); });
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pressedAt: number | null = null;
 let dragged = false;
 function enter() {
   clearTimeout(timer);
+  if (live.value) return;
   timer = setTimeout(() => (open.value = true), OPEN_AFTER);
 }
 function leave() {
@@ -73,6 +82,11 @@ async function toggleFold() {
   open.value = false;
 }
 
+async function toggleLive() {
+  settings.value = await saveSettings({ dock: { craft: !live.value } });
+  open.value = false;
+}
+
 const unlisten: UnlistenFn[] = [];
 onMounted(async () => {
   document.documentElement.classList.add("labels");
@@ -82,29 +96,40 @@ onMounted(async () => {
   };
   unlisten.push(await listen<Settings>("settings-changed", ({ payload }) => show(payload)));
   unlisten.push(await listen<boolean>("hunting", ({ payload }) => (hunting.value = payload)));
+  unlisten.push(await listen<boolean>("dock-shown", ({ payload }) => (visible.value = payload)));
   show(await getSettings().catch(() => null));
   await fit();
 });
 onUnmounted(() => {
   clearTimeout(timer);
+  sizes?.disconnect();
   unlisten.forEach((off) => off());
 });
 </script>
 
 <template>
-  <nav ref="bar" class="dock" :class="{ open }" aria-label="Garimpo" @pointerenter="enter" @pointerleave="leave">
+  <nav ref="bar" class="dock" :class="{ open, live }" aria-label="Garimpo" @pointerenter="enter" @pointerleave="leave">
+    <div class="top">
     <button class="brand" :aria-label="t('Open or put away Garimpo')" @pointerdown="press" @pointermove="move" @pointerup="release" @pointercancel="release" @click="go(null)">
       <img :src="logo" alt="" draggable="false" />
-      <span v-if="open" class="name">Garimpo</span>
+      <span v-if="live" class="name">{{ t("Live profit") }}</span>
+      <span v-else-if="open" class="name">Garimpo</span>
       <span v-else-if="folded && hunting" class="dot"></span>
     </button>
-    <template v-if="open || !folded">
+    <button v-if="live" class="stop" :aria-label="t('Close the live profit')" @click="toggleLive"><AppIcon name="x" /></button>
+    </div>
+    <LiveCraft v-if="live && settings" :settings="settings" :visible="visible" />
+    <div v-if="open || !folded" class="places">
       <button v-for="p in LINKS" :key="p.id" class="place" :aria-label="t(p.name)" @click="go(p.id)">
         <AppIcon :name="p.icon" />
         <span v-if="open" class="name">{{ t(p.name) }}</span>
         <span v-if="p.id === 'hunter' && hunting" class="dot"></span>
       </button>
-    </template>
+    </div>
+    <button v-if="!live && (open || !folded)" class="start" :aria-label="t('Live profit')" @click="toggleLive">
+      <AppIcon name="coins" />
+      <span v-if="open" class="name">{{ t("Live profit") }}</span>
+    </button>
     <button v-if="open" class="fold" @click="toggleFold">
       <AppIcon :name="folded ? 'chevron-down' : 'chevron-up'" />
       <span class="name">{{ t(folded ? "Keep the icons shown" : "Show only the logo") }}</span>
@@ -121,7 +146,14 @@ html.labels, html.labels body { background: transparent !important; overflow: hi
   display: flex; flex-direction: column; background: rgba(12, 24, 27, .82); border: 1px solid #2b3d42; border-right: none;
   border-radius: 10px 0 0 10px; user-select: none;
 }
-.dock.open { background: rgba(12, 24, 27, .97); }
+.top { display: flex; }
+.top .brand { flex: 1; }
+.places { display: flex; flex-direction: column; }
+.live .places { flex-direction: row; justify-content: space-between; border-top: 1px solid #2b3d42; }
+.live .places button { min-width: 0; padding: 0 5px; }
+.live .places .dot { left: 16px; }
+.start { color: #f2b84b; border-top: 1px solid #2b3d42; }
+.dock.open, .dock.live { background: rgba(12, 24, 27, .97); }
 button {
   position: relative; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-width: 36px; height: 34px;
   padding: 0 9px; font: inherit; font-size: 14px; color: #b4c4c3; background: none; border: none; cursor: pointer; text-align: left;

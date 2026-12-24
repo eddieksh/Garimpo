@@ -6,9 +6,10 @@ import { click, createViewApp, ViewNode } from "../testing/view-nodes";
 const calls = vi.hoisted(() => {
   vi.stubGlobal("window", { addEventListener() {} });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
-  return { invoke: vi.fn(), settings: { language: "en", hunter: { enabled: false }, dock: { enabled: true, folded: false, top: 0.27 } } };
+  return { invoke: vi.fn(), settings: { language: "en", hunter: { enabled: false }, dock: { enabled: true, folded: false, craft: false, top: 0.27 } } };
 });
 vi.mock("@tauri-apps/api/core", () => ({ invoke: calls.invoke }));
+vi.mock("../craft/LiveCraft.vue", () => ({ default: { render: () => "the live profit" } }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 const { default: DockView } = await import("./DockView.vue");
@@ -27,7 +28,7 @@ async function open() {
   return { root, bar, on, brand: root.all("button", "brand")[0], places: () => root.all("button", "place") };
 }
 beforeEach(() => {
-  calls.settings.dock.folded = false;
+  Object.assign(calls.settings.dock, { folded: false, craft: false });
   calls.invoke.mockReset();
   calls.invoke.mockImplementation(async (command: string, args?: { changes?: { dock?: object } }) => {
     if (command === "save_settings") Object.assign(calls.settings.dock, args?.changes?.dock);
@@ -83,4 +84,20 @@ it("a drag moves the bar and doesn't open the window; a shaky click still does",
   on(brand, "onPointerup");
   await click(brand);
   expect(sent("dock_open")).toEqual([{ view: null }]);
+});
+
+it("becomes a panel with the live profit, which the mouse doesn't change", async () => {
+  const { root, bar, on, places } = await open();
+  expect(bar.text).not.toContain("the live profit");
+  await click(root.all("button", "start")[0]);
+  await flush();
+  expect(calls.settings.dock.craft).toBe(true);
+  expect(bar.text).toContain("the live profit");
+  on(bar, "onPointerenter");
+  await wait(300);
+  expect(bar.text).not.toContain("Hunter");
+  expect(places()).toHaveLength(9);
+  await click(root.all("button", "stop")[0]);
+  await flush();
+  expect(bar.text).toBe("");
 });

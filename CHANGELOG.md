@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Live profit over the game: the floating bar holds one recipe with its Market Ratios, its profit and the whole numbers to type. The averages come again by themselves while the bar is seen; with the exchange open, the game's own Alt puts the real price in it, once for each press, and the panel goes to the recipe of what was read. It says how old each price is, and what to read next.
+
 ## 0.9.1
 
 - The game's own price: with the currency exchange open, the key that reads the screen (Alt + B) reads the Market Ratio, says the profit over the game, and the craft page counts with it for half an hour. One press, one read.

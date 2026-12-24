@@ -14,6 +14,19 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.9.2",
+    kind: "features",
+    title: { en: "Live profit over the game", pt: "Lucro ao vivo sobre o jogo" },
+    sections: [
+      {
+        items: [
+          { en: "The golden icon of the floating bar opens a panel with the recipe, its prices, its profit and what to type.", pt: "O ícone dourado da barra flutuante abre um quadro com a receita, os preços, o lucro e o que digitar." },
+          { en: "The averages come by themselves; with the currency exchange open, a tap on Alt puts the real price in it.", pt: "As médias chegam sozinhas; com a troca de moedas aberta, um toque no Alt põe o preço real." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.1",
     kind: "features",
     title: { en: "The price straight from the game", pt: "O preço direto do jogo" },

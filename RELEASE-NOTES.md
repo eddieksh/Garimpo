@@ -1,4 +1,10 @@
-**Garimpo 0.9.1**
+**Garimpo 0.9.2**
+
+- **Lucro ao vivo sobre o jogo:** um quadro na barra flutuante mostra a receita, a compra, a venda, o lucro e as quantidades para digitar. Abra pelo ícone dourado da barra, ou por "Mostrar ao vivo sobre o jogo" em Lucro de craft.
+- As médias se atualizam sozinhas. Com a troca de moedas aberta, um toque no **Alt** põe o preço real no quadro, que muda sozinho para a receita do item lido.
+- Mostra há quantos minutos cada preço foi lido e qual ler em seguida.
+
+**Da versão 0.9.1**
 
 - **Lê o preço direto do jogo:** com a troca de moedas aberta e os dois itens escolhidos, aperte Alt + B. O Garimpo lê o Market Ratio, mostra na hora se dá lucro ou prejuízo e usa esse preço no Lucro de craft por meia hora.
 - "Dá lucro" agora só aparece com preços lidos no jogo. Pelas médias do poe.ninja, o máximo é "Confira no jogo", com folga maior para o que é pouco negociado.

@@ -40,7 +40,7 @@ export interface Settings {
   /** The mouse left in a corner of the screen opens Garimpo. */
   hotCorner: { enabled: boolean; corner: "topLeft" | "topRight"; delayMs: number; /** Also from the game. */ inGame: boolean };
   /** The bar at the right of the game. `folded`: its logo alone, until the mouse is on it. `top`: of the game's height. */
-  dock: { enabled: boolean; folded: boolean; top: number };
+  dock: { enabled: boolean; folded: boolean; /** The live craft profit is in it. */ craft: boolean; top: number };
   textColors: TextColors;
 
   // The user's own words

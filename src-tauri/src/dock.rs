@@ -60,6 +60,7 @@ pub fn tick(app: &AppHandle) {
                 // SAFETY: a live window handle of this app.
                 let _ = unsafe { ShowWindow(hwnd, SW_HIDE) };
             }
+            let _ = app.emit_to(WINDOW, "dock-shown", false);
         }
         return;
     }
@@ -101,6 +102,10 @@ fn place(app: &AppHandle) -> Result<(), String> {
         SetWindowPos(hwnd, Some(HWND_TOPMOST), to.0, to.1, to.2, to.3, SWP_NOACTIVATE | SWP_SHOWWINDOW).map_err(|e| e.to_string())?;
     }
     lock().placed = Some(to);
+    if placed.is_none() {
+        // What it keeps up to date is only asked for while it is seen.
+        let _ = app.emit_to(WINDOW, "dock-shown", true);
+    }
     Ok(())
 }
 

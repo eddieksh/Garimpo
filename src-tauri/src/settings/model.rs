@@ -127,6 +127,8 @@ saved! {
         enabled: bool = true;
         /// Its logo alone, until the mouse is on it.
         folded: bool = false;
+        /// The live craft profit is in it.
+        craft: bool = false;
         /// Where it starts, of the game's height: under the quests, above the inventory's grid.
         top: f64 = 0.27;
     }
