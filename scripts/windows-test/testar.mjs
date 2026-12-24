@@ -172,10 +172,11 @@ try {
   // Alt alone is only for a real keyboard: Garimpo doesn't take it from a program. Alt + B reads the screen in the same way.
   await wait(700);
   const reading = spawn(keyboard, ["5000", String(KEYS.alt), String(KEYS.b)]);
+  // An icon says which currency: Divine and Chaos in two each, and Simulacrum in Divine.
   text = await until(async () => isShown(LABELS) && /\d/.test(await pages.labels.text()) && pages.labels.text(), 6);
   picture("alt-chao");
   await new Promise((resolve) => (reading.exitCode === null ? reading.on("exit", resolve) : resolve()));
-  check("Alt + B mostra o valor dos itens no chão", /ex/.test(text || ""), (text || "").replace(/\s+/g, " ").slice(0, 160));
+  check("Alt + B mostra o valor dos itens no chão", (text || "").match(/\d+(,\d+)?/g)?.length >= 5, (text || "").replace(/\s+/g, " ").slice(0, 160));
   press(["escape"]);
 
   await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Caçador')?.click()`);
