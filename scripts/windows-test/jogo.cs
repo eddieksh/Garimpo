@@ -1,6 +1,7 @@
 // Stands in for the game in testar.mjs: a window with its title, from a program with its name. It copies an item at
 // Ctrl + C, and shows names on the ground while Alt is held. Nothing of the real game is in it.
-// PathOfExile.exe <file of the item's text>
+// The keys 1, 2… show a picture instead, 0 none: the currency exchange, as a player pictured it.
+// PathOfExile.exe <file of the item's text> [<picture> ...]
 using System;
 using System.Drawing;
 using System.IO;
@@ -8,10 +9,13 @@ using System.Windows.Forms;
 
 class Game : Form {
     readonly string item;
+    readonly Image[] pictures;
+    Image picture;
     bool names;
     static readonly string[] Ground = { "Divine Orb", "Chaos Orb", "Simulacrum" };
-    Game(string item) {
+    Game(string item, Image[] pictures) {
         this.item = item;
+        this.pictures = pictures;
         Text = "Path of Exile 2";
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -24,9 +28,14 @@ class Game : Form {
         if (key == (Keys.Control | Keys.C)) { Clipboard.SetDataObject(item, true, 10, 20); return true; }
         return base.ProcessCmdKey(ref m, key);
     }
-    protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Menu) { names = true; Refresh(); e.Handled = true; } }
+    protected override void OnKeyDown(KeyEventArgs e) {
+        int which = e.KeyCode - Keys.D0;
+        if (which >= 0 && which <= pictures.Length) { picture = which == 0 ? null : pictures[which - 1]; Refresh(); }
+        if (e.KeyCode == Keys.Menu) { names = true; Refresh(); e.Handled = true; }
+    }
     protected override void OnKeyUp(KeyEventArgs e) { if (e.KeyCode == Keys.Menu) { names = false; Refresh(); e.Handled = true; } }
     protected override void OnPaint(PaintEventArgs e) {
+        if (picture != null) { e.Graphics.DrawImage(picture, new Rectangle(10, 160, picture.Width, picture.Height)); return; }
         if (!names) return;
         using (var font = new Font("Georgia", 15)) {
             for (int i = 0; i < Ground.Length; i++) {
@@ -37,5 +46,9 @@ class Game : Form {
         }
     }
     [STAThread]
-    static void Main(string[] about) { Application.Run(new Game(File.ReadAllText(about[0]).Replace("\r\n", "\n").Replace("\n", "\r\n"))); }
+    static void Main(string[] about) {
+        var pictures = new Image[about.Length - 1];
+        for (int i = 0; i < pictures.Length; i++) pictures[i] = Image.FromFile(about[i + 1]);
+        Application.Run(new Game(File.ReadAllText(about[0]).Replace("\r\n", "\n").Replace("\n", "\r\n"), pictures));
+    }
 }

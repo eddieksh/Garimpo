@@ -2,6 +2,7 @@
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
 import { mounted, only, settled } from "../testing/mounted";
 import { click } from "../testing/view-nodes";
+import { STARTING_SETTINGS } from "../testing/starting-settings";
 
 const { stored, asked, answers } = vi.hoisted(() => {
   const stored = new Map<string, string>();
@@ -14,6 +15,7 @@ vi.mock("../hunter/service", () => ({ refreshMarket: async () => {} }));
 import { modData } from "../data/mod-data";
 import { prices } from "../market/prices";
 import { exchange } from "./ideas-now";
+import { keepSeen } from "./seen-prices";
 import CraftProfitPanel from "./CraftProfitPanel.vue";
 
 afterAll(() => { vi.unstubAllGlobals(); });
@@ -33,17 +35,20 @@ function market(values: Record<string, number>, chaos = values) {
   answers.trade_exchange = () => { throw "site away"; };
 }
 const open = async () => {
-  const page = await mounted(CraftProfitPanel, { settings: {} });
+  const page = await mounted(CraftProfitPanel, { settings: STARTING_SETTINGS });
   await settled();
   return page;
 };
+// Vue looks for them to write in a field again.
+vi.stubGlobal("document", { hidden: false, activeElement: null });
+for (const root of ["Document", "ShadowRoot"]) vi.stubGlobal(root, class {});
 beforeEach(() => { stored.clear(); asked.length = 0; });
 
 it("shows what pays in every currency, and what loses when asked", async () => {
   market({ "Liquid Disgust": 20, "Liquid Despair": 75, "Concentrated Liquid Fear": 200 });
   const { root, close } = await open();
   const lines = () => root.all("tbody").map(({ text }) => text);
-  expect(lines()).toEqual([expect.stringMatching(/3 × Liquid Disgust → Liquid Despair.*20 ex.*75 ex.*Pays.*\+15 ex.*\+25\.0%/)]);
+  expect(lines()).toEqual([expect.stringMatching(/3 × Liquid Disgust → Liquid Despair.*20 ex.*75 ex.*Check in the game.*\+15 ex.*\+25\.0%/)]);
   await click(root.all("button", "more")[0]!);
   expect(lines()).toHaveLength(2);
   expect(lines()[1]).toMatch(/Loses.*-25 ex/);
@@ -65,9 +70,34 @@ it("asks for the prices of this minute only for the recipe opened, and says when
   await click(only(root.all("button", "check")));
   await settled();
   expect(asked.filter((command) => command === "trade_exchange")).toHaveLength(1);
-  expect(only(root.all("p", "live")).text).toMatch(/Live.*site away/);
+  expect(only(root.all("p", "live")).text).toMatch(/On the trade site.*site away/);
   // The hourly prices stand until then: 60 ex, sold for 75.
   expect(only(root.all("p", "result")).text).toMatch(/Cost 60 ex, sale 75 ex:.*\+15 ex.*gold/);
+  close();
+});
+
+it("counts with what was read in the game, and says what is still to be read", async () => {
+  market({ "Liquid Disgust": 20, "Liquid Despair": 75 });
+  const { root, close } = await open();
+  await click(only(root.all("button", "check")));
+  await settled();
+  expect(only(root.all("p", "tip")).text).toContain("Alt + B");
+  const { league } = prices.snapshot!;
+  const read = (name: string, side: "buy" | "sell", price: number) => keepSeen(league, { name, side, price: { unit: "chaos", price, at: Date.now() } });
+  // Sold for 65 ex, and not 75.
+  read("Liquid Despair", "sell", 6.5);
+  await settled();
+  expect(only(root.all("ul", "game")).text).toMatch(/Buy: I Want Liquid Disgust.*not read yet.*Sell.*I Have Liquid Despair.*read in the game at/);
+  expect(only(root.all("tbody")).text).toMatch(/Check in the game.*\+5 ex/);
+  read("Liquid Disgust", "buy", 2);
+  await settled();
+  expect(only(root.all("tbody")).text).toMatch(/Pays.*\+5 ex/);
+  expect([...root.all("p", "tip"), ...root.all("p", "live")]).toEqual([]);
+  expect(only(root.all("p", "order")).text).toMatch(/3 Liquid Disgust|6 Liquid Disgust for/);
+  read("Liquid Despair", "sell", 5);
+  await settled();
+  await click(only(root.all("button", "more")));
+  expect(only(root.all("tbody")).text).toMatch(/Loses.*-10 ex/);
   close();
 });
 
@@ -80,8 +110,6 @@ it("asks again each minute while it is open, says where the margin went", async 
     return { total: 1, result: { a: { id: "a", listing: { account: { name: "a" }, offers: [{ exchange: { currency: "exalted", amount: price }, item: { currency: id, amount: 1, stock: 20 } }] } } } };
   };
   vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
-  vi.stubGlobal("document", { hidden: false, activeElement: null });
-  for (const root of ["Document", "ShadowRoot"]) vi.stubGlobal(root, class {}); // Vue looks for them to write in a field again.
   try {
     const { root, close } = await open();
     const asks = () => asked.filter((command) => command === "trade_exchange").length;

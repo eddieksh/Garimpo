@@ -84,11 +84,11 @@ const keys = computed(() => {
           <button class="small" @click="$emit('go', 'hunter')">{{ t("Open the hunter") }}</button>
         </div>
         <div v-if="payingNow.length" class="box">
-          <h2>{{ t("Paying now") }}</h2>
+          <h2>{{ t("Worth checking now") }}</h2>
           <ul class="plain">
             <li v-for="idea in payingNow.slice(0, 3)" :key="idea.to" :title="`${idea.parts.map(({ name, count }) => `${count} × ${name}`).join(' + ')} → ${idea.to}`">
               <span class="what">{{ idea.to }}</span>
-              <span class="good">{{ percent(idea.margin) }}</span>
+              <span :class="{ good: idea.verdict === 'pays' }">{{ idea.verdict === "pays" ? percent(idea.margin) : t("Check in the game") }}</span>
             </li>
           </ul>
           <button class="small" @click="$emit('go', 'profit')">{{ t("See the recipes") }}</button>

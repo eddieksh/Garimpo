@@ -1273,7 +1273,7 @@ dependencies = [
 
 [[package]]
 name = "garimpo"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "arboard",
  "clipboard-win",

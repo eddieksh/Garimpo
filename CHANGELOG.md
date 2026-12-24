@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1
+
+- The game's own price: with the currency exchange open, the key that reads the screen (Alt + B) reads the Market Ratio, says the profit over the game, and the craft page counts with it for half an hour. One press, one read.
+- "Pays" is only said of prices read in the game. By the averages a recipe is at most "Check in the game", and one that isn't traded much needs 20 % of room: the averages told 2.03 chaos for what the game gave 1.60.
+- Whole numbers to type in the exchange, to buy and to sell, that keep the profit after rounding. Prices are written as the game does (1.73 : 1).
+
 ## 0.9.0
 
 - Craft profit is checked in each currency. In the game a thing has one price in chaos, another in divines and another in Exalted Orbs; the single price used until now showed profits that nobody could have. A recipe pays only when it does in every currency it is traded for; the others are told as tight or as a loss, with how many of the last 7 days they paid.

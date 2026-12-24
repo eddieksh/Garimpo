@@ -44,6 +44,7 @@ export const PRICE_UNITS = [
   { id: "divine", name: "Divine Orb", short: "div" },
 ] as const;
 export type PriceUnit = (typeof PRICE_UNITS)[number]["id"];
+export const CURRENCY: Record<PriceUnit, string> = { exalted: "Exalted Orb", chaos: "Chaos Orb", divine: "Divine Orb" };
 
 /** Of the last seven days, in %. */
 export interface Trend {

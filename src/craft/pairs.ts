@@ -1,6 +1,6 @@
 // What a thing is traded for in each currency. The game's exchange has a price for each, often far apart: a
 // profit there is on paper only when it is less than that. So a recipe is judged currency by currency.
-import type { PriceUnit } from "../market/poe-ninja";
+import { CURRENCY, type PriceUnit } from "../market/poe-ninja";
 import exchangeGold from "../data/exchange-gold.json";
 import { QUIET, type Idea } from "./ideas";
 import type { Part } from "./recipes";
@@ -55,16 +55,37 @@ export interface Way {
   /** What the exchange takes to buy the things and sell the result. */
   gold?: number;
 }
-/** "thin": it pays on paper, but by less than what buying and selling take, or not in every currency. */
-export type Verdict = "pays" | "thin" | "loses";
+/**
+ * "pays": at the prices the user saw in the game. "check": by the averages, with room to spare; the game's own prices
+ * tell. "thin": by less than what buying and selling take, or not in every currency.
+ */
+export type Verdict = "pays" | "check" | "thin" | "loses";
+/** With what the user saw in the game, and the averages for the rest. In Exalted Orbs of one. */
+export interface Real {
+  /** Of each thing used, then the result. `at`: when it was read; undefined, it is an average. */
+  all: { name: string; side: "buy" | "sell"; price: number; at?: number }[];
+  /** Every one was read. */
+  isWhole: boolean;
+  margin: number;
+}
 export interface CheckedIdea extends Idea {
   /** The most traded first. The idea's own amounts are those of the first. */
   ways: Way[];
   verdict: Verdict;
+  /** Undefined: none of its prices was read in the game. */
+  real?: Real;
 }
 
 /** In %. The prices are averages of what was traded: to buy at once costs more, to sell at once gives less. */
 export const SPREAD = 5;
+/**
+ * The same, for what isn't traded much. On 2026-12-24 Liquid Disgust, 60 divines an hour, was at 2.03 chaos by the
+ * averages while the game gave 1.60 to who sold it.
+ */
+export const QUIET_SPREAD = 20;
+/** In Exalted Orbs an hour: some 500 divines. */
+const BUSY = 150_000;
+export const roomFor = (volume: number) => (volume >= BUSY ? SPREAD : QUIET_SPREAD);
 /** A currency in which less than this part of the thing is traded has a price of a few trades. */
 const PART = 0.05;
 const WEEK = 7;
@@ -76,7 +97,6 @@ const busy = (pairs: Pair[]) => {
 const marginOf = (cost: number, sale: number) => (sale / cost - 1) * 100;
 
 const PRICED = new Map(Object.entries(exchangeGold.gold as Record<string, number>));
-const CURRENCY: Record<PriceUnit, string> = { exalted: "Exalted Orb", chaos: "Chaos Orb", divine: "Divine Orb" };
 /** The exchange takes gold for what is received: the things when buying, the currency when selling. */
 export function goldFor(parts: Part[], sell: number, unit: PriceUnit): number | undefined {
   const all = [...parts, { name: CURRENCY[unit], count: sell }].map(({ name, count }) => (PRICED.get(name) ?? NaN) * count);
@@ -103,12 +123,29 @@ export function check(idea: Idea, pairsOf: (name: string) => Pair[]): CheckedIde
   }).sort((a, b) => b.volume - a.volume);
   const [best] = ways;
   if (!best) return undefined;
-  const verdict = best.margin <= 0 ? "loses" : ways.every(({ margin }) => margin >= SPREAD) ? "pays" : "thin";
+  const verdict = best.margin <= 0 ? "loses" : ways.every(({ margin }) => margin >= roomFor(best.volume)) ? "check" : "thin";
   const { cost, sale, margin, volume } = best;
   return { ...idea, cost, sale, profit: sale - cost, margin, volume, ways, verdict };
 }
 
-const ORDER: Verdict[] = ["pays", "thin", "loses"];
+/** `seenOf`: what the user saw in the game, in Exalted Orbs. "Pays" is only said of what was seen whole. */
+export function atGamePrices(idea: CheckedIdea, seenOf: (name: string, side: "buy" | "sell") => { price: number; at: number } | undefined): CheckedIdea {
+  const { buy, sell, sale: average } = idea.ways[0]!, worth = average / sell;
+  const all: Real["all"] = [
+    ...idea.parts.map(({ name }, place) => ({ name, side: "buy" as const, price: buy[place]! * worth, ...seenOf(name, "buy") })),
+    { name: idea.to, side: "sell" as const, price: average, ...seenOf(idea.to, "sell") },
+  ];
+  if (all.every(({ at }) => !at)) return idea;
+  const isWhole = all.every(({ at }) => at), sale = all[all.length - 1]!;
+  const cost = idea.parts.reduce((sum, { count }, place) => sum + all[place]!.price * count, 0);
+  const margin = marginOf(cost, sale.price);
+  // To sell is what the averages are wrong about: once it was seen, the rest is likely enough to go and look.
+  const paying = isWhole ? "pays" : sale.at ? "check" : idea.verdict === "loses" ? "thin" : idea.verdict;
+  const verdict = margin <= 0 ? "loses" : margin < SPREAD ? "thin" : paying;
+  return { ...idea, cost, sale: sale.price, profit: sale.price - cost, margin, verdict, real: { all, isWhole, margin } };
+}
+
+const ORDER: Verdict[] = ["pays", "check", "thin", "loses"];
 /** Those that pay first; then by how much money can go through. */
 export const inOrderOfWorth = (ideas: CheckedIdea[]) =>
   [...ideas].sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || b.margin * b.volume - a.margin * a.volume);

@@ -14,6 +14,20 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.9.1",
+    kind: "features",
+    title: { en: "The price straight from the game", pt: "O preço direto do jogo" },
+    sections: [
+      {
+        items: [
+          { en: "With the currency exchange open, press Alt + B: Garimpo reads the Market Ratio and says whether the craft pays.", pt: "Com a troca de moedas aberta, aperte Alt + B: o Garimpo lê o Market Ratio e diz se o craft dá lucro." },
+          { en: "“Pays” is only said of prices read in the game; averages say “Check in the game”.", pt: "“Dá lucro” só aparece com preços lidos no jogo; as médias dizem “Confira no jogo”." },
+          { en: "The whole numbers to type, to buy and to sell.", pt: "As quantidades inteiras para digitar, na compra e na venda." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.0",
     kind: "features",
     title: { en: "Craft profit as it is in the game", pt: "Lucro de craft como é no jogo" },

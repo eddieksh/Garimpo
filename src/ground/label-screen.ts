@@ -7,6 +7,9 @@ import type { Label } from "./labels";
 import type { ScreenLine } from "./lines";
 import { findRewards, rewardLabels, tierLabels } from "./list-labels";
 
+/** What to write over the game when its currency exchange is open, and where. Undefined: it isn't. */
+export type ExchangeReader = (lines: ScreenLine[]) => Label[] | undefined;
+
 export interface ScreenContext {
   /** Read with the game's own key for the names of what lies on the ground: nothing else is of interest. */
   auto: boolean;
@@ -15,11 +18,14 @@ export interface ScreenContext {
   item: CopiedItem | null;
   data: ModData;
   standOut: boolean;
+  exchange?: ExchangeReader;
 }
 
 /** False: there was nothing to label. `show` fails once what was read is no longer on the screen, which is no reason to say it elsewhere. */
-export async function labelScreen(lines: ScreenLine[], { auto, market, item, data, standOut }: ScreenContext, show: (labels: Label[], keep: boolean) => Promise<unknown>): Promise<boolean> {
+export async function labelScreen(lines: ScreenLine[], { auto, market, item, data, standOut, exchange }: ScreenContext, show: (labels: Label[], keep: boolean) => Promise<unknown>): Promise<boolean> {
   const once = (labels: Label[]) => show(labels, false).then(() => true, () => true);
+  const ofExchange = exchange?.(lines);
+  if (ofExchange) return once(ofExchange);
   if (market) {
     const rewards = findRewards(lines, Object.keys(market.values));
     if (!auto && isRewardList([...rewards.priced, ...rewards.others], rewards.others.length)) return once(rewardLabels(rewards, market, standOut));

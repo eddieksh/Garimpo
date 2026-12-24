@@ -1,12 +1,13 @@
 // The craft ideas at the prices of now: first by the average prices Garimpo has, then each one checked in the
 // currencies it is traded for, which are asked for only while a page shows them.
 import { invoke } from "@tauri-apps/api/core";
-import { computed, reactive } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { placeOf } from "../market/poe-ninja";
 import { prices } from "../market/prices";
 import { craftIdeas } from "./ideas";
 import type { Recipe } from "./recipes";
-import { check, inOrderOfWorth, readPairs, type Pair, type PairsAnswer } from "./pairs";
+import { lastSeen, seen } from "./seen-prices";
+import { atGamePrices, check, inOrderOfWorth, readPairs, type Pair, type PairsAnswer } from "./pairs";
 
 /** poe.ninja reads the game's exchange about once an hour. */
 const FRESH = 10 * 60_000;
@@ -25,8 +26,21 @@ const byAverage = computed(() => {
 const namesOf = ({ parts, to }: Recipe) => [...parts.map(({ name }) => name), to];
 const listOf = (name: string) => (exchange.league === prices.snapshot?.league ? exchange.pairs[name]?.list ?? [] : []);
 
-export const ideasNow = computed(() => inOrderOfWorth(byAverage.value.flatMap((idea) => check(idea, listOf) ?? [])));
-export const payingNow = computed(() => ideasNow.value.filter(({ verdict }) => verdict === "pays"));
+/** Moves on, for what was seen in the game to grow old. */
+const clock = ref(Date.now());
+/** What was seen in the game, in Exalted Orbs. */
+function seenOf(name: string, side: "buy" | "sell") {
+  const { league, units } = prices.snapshot ?? {};
+  const found = lastSeen(league, name, side, clock.value);
+  const [unit, exalted] = [found && units?.[found.unit], units?.exalted];
+  return found && unit && exalted ? { price: (found.price * unit) / exalted, at: found.at } : undefined;
+}
+export const ideasNow = computed(() => inOrderOfWorth(byAverage.value.flatMap((idea) => {
+  const checked = check(idea, listOf);
+  return checked ? atGamePrices(checked, seenOf) : [];
+})));
+/** What pays, or is worth looking at in the game. */
+export const payingNow = computed(() => ideasNow.value.filter(({ verdict }) => verdict === "pays" || verdict === "check"));
 /** When the oldest price shown was asked for. */
 export const checkedAt = computed(() => {
   const times = ideasNow.value.flatMap(namesOf).map((name) => exchange.pairs[name]?.at).filter((at): at is number => !!at);
@@ -36,7 +50,11 @@ export const checkedAt = computed(() => {
 /** Keeps them fresh while a page shows them. Returns what stops it. */
 export function keepChecking(): () => void {
   const timer = setInterval(() => void checkIdeas(), FRESH);
-  return () => clearInterval(timer);
+  const ticking = setInterval(() => { clock.value = Date.now(); }, 60_000);
+  // What was read a moment ago isn't from the future.
+  const stopWatching = watch(seen, () => { clock.value = Date.now(); });
+  clock.value = Date.now();
+  return () => { [timer, ticking].forEach(clearInterval); stopWatching(); };
 }
 
 let running: Promise<void> | undefined;

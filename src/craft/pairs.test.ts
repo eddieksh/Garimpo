@@ -25,9 +25,9 @@ describe("a recipe in each currency", () => {
     expect(checked.verdict).toBe("thin");
     expect(checked.profit).toBeCloseTo((188.4 - 3 * 59.38) * (292.3 / 23.47));
   });
-  it("pays only when it does in all of them", () => {
+  it("is worth a look only when it pays in all of them", () => {
     const well = answer([200, 4000], [8.9, 4000], [1, 0]);
-    expect(check(idea(), from({ Suffering: SUFFERING, Isolation: well }))!.verdict).toBe("pays");
+    expect(check(idea(), from({ Suffering: SUFFERING, Isolation: well }))!.verdict).toBe("check");
     expect(check(idea(), from({ Suffering: SUFFERING, Isolation: answer([100, 4000], [9, 400], [1, 0]) }))!.verdict).toBe("loses");
   });
   it("isn't known without a currency on both sides", () => {
@@ -42,9 +42,9 @@ describe("a recipe in each currency", () => {
     expect(way!.margin).toBeCloseTo((33 / 26 - 1) * 100);
   });
   it("puts what pays before what may not, whatever its margin", () => {
-    const pays = check(idea(), from({ Suffering: SUFFERING, Isolation: answer([200, 40], [8.9, 40], [1, 0]) }))!;
+    const well = check(idea(), from({ Suffering: SUFFERING, Isolation: answer([230, 40], [10.5, 40], [1, 0]) }))!;
     const thin = check(idea(), from({ Suffering: SUFFERING, Isolation: ISOLATION }))!;
-    expect(inOrderOfWorth([thin, pays]).map(({ verdict }) => verdict)).toEqual(["pays", "thin"]);
+    expect(inOrderOfWorth([thin, well]).map(({ verdict }) => verdict)).toEqual(["check", "thin"]);
   });
   it("reads nothing from an answer that isn't one", () => {
     expect(readPairs({})).toEqual([]);

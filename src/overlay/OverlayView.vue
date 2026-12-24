@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import CraftingView from "../craft/CraftingView.vue";
+import { exchangeLabels } from "../craft/exchange-labels";
 import { modData } from "../data/mod-data";
 import { labelScreen } from "../ground/label-screen";
 import type { Label } from "../ground/labels";
@@ -242,6 +243,7 @@ async function onRead({ session, lines, error, auto }: ScreenRead) {
     item: lastWithModifiers.value,
     data: modData,
     standOut: !!now?.screenReadBest,
+    exchange: market ? (read) => exchangeLabels(read, market) : undefined,
   }, (labels: Label[], keep: boolean) => invoke("show_labels", { labels, session, keep }));
   if (!labelled && !auto && before === cancelled) bring({ ...shown.value, side: "item", over: { what: "read", session, lines, error }, problem: "" });
 }

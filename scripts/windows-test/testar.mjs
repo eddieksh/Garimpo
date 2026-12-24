@@ -4,7 +4,7 @@
 // node scripts/windows-test/testar.mjs <published installer> <new installer, or "app" to update from inside> <folder for the pictures>
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const [published, next, pictures] = process.argv.slice(2);
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
@@ -95,7 +95,7 @@ execFileSync(compiler, ["/nologo", `/out:${join(pictures, "janelas.exe")}`, `${h
 const windows = () => execFileSync(join(pictures, "janelas.exe"), { encoding: "utf8" }).split(/\r?\n/);
 const GAME = "Path of Exile 2", OVERLAY = "Garimpo Overlay", OFFER = "Garimpo Offer", LABELS = "Garimpo Labels";
 const isShown = (title) => windows().some((one) => one.replace("*", "") === title);
-const KEYS = { alt: 0xa4, escape: 0x1b, b: 0x42, f: 0x46, v: 0x56, f6: 0x75 };
+const KEYS = { 0: 0x30, 1: 0x31, 2: 0x32, alt: 0xa4, escape: 0x1b, b: 0x42, f: 0x46, v: 0x56, f6: 0x75 };
 const press = (names, held = 60) => execFileSync(keyboard, [held, ...names.map((name) => KEYS[name])].map(String));
 
 try {
@@ -160,7 +160,7 @@ try {
   console.log("== Por cima do jogo");
   const copied = join(pictures, "item.txt");
   writeFileSync(copied, readFileSync("src/item/fixtures/rare-gloves.txt"));
-  const playing = spawn(game, [copied], { stdio: "ignore" });
+  const playing = spawn(game, [copied, ...["exchange-buy", "exchange-sell"].map((name) => resolve(`src-tauri/fixtures/${name}.png`))], { stdio: "ignore" });
   const inFront = await until(() => windows().includes(`*${GAME}`), 15);
   check("o dublê do jogo está na frente", !!inFront, inFront ? "" : windows().join(", "));
   await wait(1500);
@@ -191,6 +191,27 @@ try {
   await new Promise((resolve) => (reading.exitCode === null ? reading.on("exit", resolve) : resolve()));
   check("Alt + B mostra o valor dos itens no chão", (text || "").match(/\d+(,\d+)?/g)?.length >= 5, (text || "").replace(/\s+/g, " ").slice(0, 160));
   press(["escape"]);
+
+  // The game's currency exchange, as a player pictured it: Liquid Envy at 1.73 for a chaos, Liquid Disgust for 1.60 chaos.
+  for (const [key, what, expected] of [["1", "a compra", /Liquid Envy custa 0,58 chaos/], ["2", "a venda", /Liquid Disgust vende por 1,6 chaos/]]) {
+    press([key]);
+    await wait(900);
+    press(["alt", "b"]);
+    text = await until(async () => isShown(LABELS) && expected.test(await pages.labels.text()) && pages.labels.text(), 8);
+    picture(`troca-${key}`);
+    check(`Alt + B lê ${what} na troca de moedas`, !!text, (text || (await pages.labels.text())).replace(/\s+/g, " "));
+    press(["escape"]);
+    await wait(700);
+  }
+  press(["0"]);
+  await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Lucro de craft')?.click()`);
+  await until(() => main.run(`(() => {
+    const more = document.querySelector('.ideas button.more[aria-pressed=false]'); more?.click();
+    const row = [...document.querySelectorAll('.ideas tbody')].find((b) => /Liquid Envy → Liquid Disgust/.test(b.innerText)); row?.querySelector('button.check').click(); return !!row;
+  })()`), 15);
+  text = await until(() => main.text(".ideas .game").then((read) => (read.match(/lido no jogo/g) || []).length === 2 && read), 8);
+  const row = await main.run(`[...document.querySelectorAll('.ideas tbody')].find((b) => /Liquid Envy → Liquid Disgust/.test(b.innerText))?.innerText ?? ""`);
+  check("o lucro usa os preços lidos no jogo", !!text && /Dá prejuízo.*-7,7%/s.test(row), row.replace(/\s+/g, " ").slice(0, 420));
 
   await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Caçador')?.click()`);
   const offer = async () => { return isShown(OFFER) && /Headhunter/.test(await pages.offer.text()) && pages.offer.text(); };

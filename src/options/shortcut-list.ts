@@ -36,7 +36,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
   {
     title: say("On screen"),
     shortcuts: [
-      { id: "screenRead", optional: true, name: say("Read the screen (experimental)"), help: say("For what can't be copied: the tiers of the Well of Souls' options, the prices of the Runeshape tome's runes. Nothing is sent to the game. Turn it on or off in Options → Experimental.") },
+      { id: "screenRead", optional: true, name: say("Read the screen (experimental)"), help: say("For what can't be copied: the tiers of the Well of Souls' options, the prices of the Runeshape tome's runes. With the game's currency exchange open: its Market Ratio, for Craft profit. Nothing is sent to the game. Turn it on or off in Options → Experimental.") },
       { id: "keepOpen", hold: true, name: say("Keep overlay open (hold)"), help: say("Hold it, or the mod check key, while moving the mouse away.") },
       { id: "closeOverlay", name: say("Close overlay"), help: say("Only active while the overlay is shown.") },
     ],
