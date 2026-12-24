@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.3
+
+- The login on pathofexile2.com is saved again. Garimpo asked the site about it where the site now wants a token of its own page's too, so every login was refused, a pasted POESESSID as well. It asks for the trade settings instead, which take the cookie alone.
+- The login window is looked at for as long as it is open, every session in it is tried, and closing it with nothing saved says so.
+- The live profit opens on the recipe of the last price read.
+
 ## 0.9.2
 
 - Live profit over the game: the floating bar holds one recipe with its Market Ratios, its profit and the whole numbers to type. The averages come again by themselves while the bar is seen; with the exchange open, the game's own Alt puts the real price in it, once for each press, and the panel goes to the recipe of what was read. It says how old each price is, and what to read next.

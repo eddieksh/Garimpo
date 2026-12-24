@@ -1,4 +1,9 @@
-**Garimpo 0.9.2**
+**Garimpo 0.9.3**
+
+- **O login do Path of Exile volta a ser salvo.** O site novo mudou a resposta que o Garimpo usava para conferir o login, e todos eram recusados, até o POESESSID colado à mão.
+- Se a janela de login for fechada antes da confirmação, o Garimpo avisa que nada foi salvo.
+
+**Também novo, da 0.9.2**
 
 - **Lucro ao vivo sobre o jogo:** um quadro na barra flutuante mostra a receita, a compra, a venda, o lucro e as quantidades para digitar. Abra pelo ícone dourado da barra, ou por "Mostrar ao vivo sobre o jogo" em Lucro de craft.
 - As médias se atualizam sozinhas. Com a troca de moedas aberta, um toque no **Alt** põe o preço real no quadro, que muda sozinho para a receita do item lido.

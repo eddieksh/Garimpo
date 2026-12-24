@@ -154,8 +154,22 @@ try {
     check("a margem ao vivo é possível", Math.abs(margin) < 60, `${margin}%`);
     const time = first && /\d+:\d+/.exec(first)?.[0];
     const second = first && (await until(() => live().then((line) => !line.includes(time) && /custa .*%/.test(line) && line), 80));
-    check("o preço ao vivo se renova sozinho", !!second, (second || "").replace(/\s+/g, " "));
+    check("o preço ao vivo se renova sozinho", !!second, (second || (await live())).replace(/\s+/g, " "));
   }
+
+  console.log("== Login");
+  // No login can be made here; that the site answers, and what the user is told, can be seen.
+  const refused = await main.run(`window.__TAURI_INTERNALS__.invoke("trade_login_set", { id: "0123456789abcdef".repeat(2) }).then(() => "aceitou", String)`);
+  check("o site responde sobre um login, e um falso é recusado", /doesn't take this POESESSID/.test(refused), refused);
+  await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Caçador')?.click()`);
+  await until(() => main.run(`(() => { const b = [...document.querySelectorAll('main button')].find((b) => /Entrar com Path of Exile/.test(b.innerText)); b?.click(); return !!b; })()`), 8);
+  const site = await until(() => windows().find((title) => /pathofexile2\.com$/.test(title)), 15);
+  await wait(6000);
+  picture("login");
+  check("a janela do site oficial abre", !!site, site || windows().join(", "));
+  powershell(`Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'; [void][U.W]::PostMessage([U.W]::FindWindow([IntPtr]::Zero, 'pathofexile2.com'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)`);
+  const told = await until(() => main.text("main").then((text) => /antes de o site confirmar o seu login/.exec(text)), 12);
+  check("fechada sem login, diz que nada foi salvo", !!told);
 
   console.log("== Por cima do jogo");
   const copied = join(pictures, "item.txt");
@@ -203,15 +217,15 @@ try {
     press(["escape"]);
     await wait(700);
   }
-  // The live profit in the floating bar, fed by a press of the game's own key alone.
+  // The live profit in the floating bar. The game's own Alt can't be tried here: Garimpo heeds no key a program makes.
   await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Lucro de craft')?.click()`);
   await until(() => main.run(`(() => { const b = document.querySelector('.ideas .over-game'); b?.click(); return !!b; })()`), 15);
   const live = await until(async () => { const read = await pages.dock.text(".live-craft"); return /Liquid Disgust/.test(read) && read; }, 15);
   check("o lucro ao vivo abre sobre o jogo", !!live && isShown(DOCK), (live || (await pages.dock.text())).replace(/\s+/g, " "));
   const readings = () => main.run(`JSON.parse(localStorage.getItem('garimpo.exchangeSeen')).items['Liquid Disgust']?.sell?.at ?? 0`);
   const earlier = await readings();
-  press(["alt"]);
-  check("Alt sozinho lê a troca de novo", !!(await until(async () => (await readings()) > earlier, 8)));
+  press(["alt", "b"]);
+  check("Alt + B lê a troca de novo", !!(await until(async () => (await readings()) > earlier, 8)));
   text = await until(async () => { const read = await pages.dock.text(".live-craft"); return /-7,7%/.test(read) && read; }, 8);
   picture("lucro-ao-vivo-no-jogo");
   check("o lucro ao vivo mostra o prejuízo lido no jogo", !!text, (text || (await pages.dock.text(".live-craft"))).replace(/\s+/g, " "));

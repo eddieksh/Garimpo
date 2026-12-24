@@ -235,8 +235,9 @@ fn arrived(answer: &Value) -> Result<(), String> {
 
 /// Whether the new address knows this login. None: it didn't say.
 pub async fn check_login(session: &str) -> Option<bool> {
-    // Visitors get nothing there, not even this.
-    let request = client().ok()?.get(Site::Poe2.api("data/leagues")).header("Cookie", format!("POESESSID={session}"));
+    // The user's own settings of the trade page, which the page too asks for with the cookie alone. Not
+    // "data/leagues": that one also wants a token of the page's, and refuses every cookie without it.
+    let request = client().ok()?.get(Site::Poe2.api("settings")).header("X-Requested-With", "XMLHttpRequest").header("Cookie", format!("POESESSID={session}"));
     let status = request.send().await.ok()?.status();
     debug::line(format!("[trade] login checked: the site answered {}", status.as_u16()));
     match status {

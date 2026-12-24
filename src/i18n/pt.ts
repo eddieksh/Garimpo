@@ -1908,4 +1908,5 @@ export const PT: Record<string, string> = {
   "Sell {count} for {pay}": "Venda {count} por {pay}",
   "In the exchange, open {want} ← {have} and press {key}": "Na troca, abra {want} ← {have} e aperte {key}",
   "The prices didn't come. Trying again soon.": "Os preços não vieram. Tentando de novo em instantes.",
+  "The window was closed before the site said you were logged in: nothing was saved.": "A janela foi fechada antes de o site confirmar o seu login: nada foi salvo.",
 };

@@ -96,15 +96,16 @@ async function test() {
   }).catch((e) => (error.value = String(e)));
 }
 
-let unlisten: UnlistenFn | undefined;
+let unlisten: UnlistenFn | undefined, unlistenDone: UnlistenFn | undefined;
 const readLogin = async () => (login.value = await invoke<boolean>("trade_login_status", { hunter: true }).catch(() => false));
 onMounted(async () => {
   refreshMarket(props.settings);
   readLogin();
   invoke<{ entries: unknown[] }>("saved_list", { kind: "trade" }).then((l) => (trades.value = l.entries.map(readEntry).filter((e): e is SavedEntry => !!e)), () => {});
   unlisten = await listen("trade-login-changed", readLogin);
+  unlistenDone = await listen<{ error: string | null }>("trade-login-done", ({ payload }) => { error.value = payload.error ? t(payload.error) : ""; });
 });
-onUnmounted(() => unlisten?.());
+onUnmounted(() => { unlisten?.(); unlistenDone?.(); });
 </script>
 
 <template>

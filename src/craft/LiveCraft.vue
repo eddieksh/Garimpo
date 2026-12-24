@@ -10,7 +10,7 @@ import { percent } from "../market/rows";
 import { checkIdeas, exchange, ideasNow, keepChecking } from "./ideas-now";
 import { wholeOrder } from "./order";
 import type { CheckedIdea, Verdict } from "./pairs";
-import { seen } from "./seen-prices";
+import { LASTS, seen } from "./seen-prices";
 import { inGame, pricesOf } from "./shown-prices";
 import { SHORT } from "./told";
 
@@ -25,27 +25,29 @@ const VERDICTS: Record<Verdict, { text: string; tone: string }> = {
 /** Read longer ago, a price is worth reading again. */
 const AGEING = 5 * 60_000;
 
-/** The result of the recipe shown. "": the best there is at the moment. */
+const now = ref(Date.now());
+/** The result of the recipe the user went to. "": that of the last price read, or else the best there is. */
 const chosen = ref("");
-const list = computed(() => ideasNow.value.filter(({ verdict, to }) => verdict !== "loses" || to === chosen.value));
-const idea = computed(() => list.value.find(({ to }) => to === chosen.value) ?? list.value[0]);
 const uses = ({ parts, to }: CheckedIdea, name: string, side: "buy" | "sell") => (side === "sell" ? to === name : parts.some((part) => part.name === name));
+/** The last one read, not long ago: its recipe is what the user is looking at. */
+const last = computed(() => Object.entries(seen.league === prices.snapshot?.league ? seen.items : {})
+  .flatMap(([name, { buy, sell }]) => [...(buy ? [{ name, side: "buy" as const, at: buy.at }] : []), ...(sell ? [{ name, side: "sell" as const, at: sell.at }] : [])])
+  .filter(({ at }) => now.value - at < LASTS).sort((a, b) => b.at - a.at)[0]);
+const ofLast = computed(() => (last.value ? ideasNow.value.find((one) => uses(one, last.value!.name, last.value!.side))?.to : undefined));
+const wanted = computed(() => chosen.value || ofLast.value);
+const list = computed(() => ideasNow.value.filter(({ verdict, to }) => verdict !== "loses" || to === wanted.value));
+const idea = computed(() => list.value.find(({ to }) => to === wanted.value) ?? list.value[0]);
 function step(by: number) {
   const all = list.value, at = all.findIndex(({ to }) => to === idea.value?.to);
   chosen.value = all[(at + by + all.length) % all.length]?.to ?? "";
 }
-/** The last one read: its recipe is what the user is looking at. */
-const last = computed(() => Object.entries(seen.items)
-  .flatMap(([name, { buy, sell }]) => [...(buy ? [{ name, side: "buy" as const, at: buy.at }] : []), ...(sell ? [{ name, side: "sell" as const, at: sell.at }] : [])])
-  .sort((a, b) => b.at - a.at)[0]);
-watch(() => last.value?.at, () => {
+watch(() => last.value?.at, (at, before) => {
   const read = last.value;
-  if (!read) return;
-  if (idea.value && uses(idea.value, read.name, read.side)) chosen.value = idea.value.to;
-  else chosen.value = ideasNow.value.find((one) => uses(one, read.name, read.side))?.to ?? chosen.value;
+  if (!read || (before && at! < before)) return;
+  // A thing may be bought for one recipe and for another: the one on the screen stays.
+  if (!idea.value || !uses(idea.value, read.name, read.side)) chosen.value = ofLast.value ?? chosen.value;
 });
 
-const now = ref(Date.now());
 const refresh = () => {
   now.value = Date.now();
   if (!props.visible) return;

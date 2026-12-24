@@ -19,9 +19,13 @@ const LABEL: &str = "poe-login";
 const HOST: &str = "pathofexile2.com";
 /// How often the window's cookies are looked at (on this PC: the site isn't asked).
 const LOOK_EVERY: Duration = Duration::from_secs(2);
-/// Times the site is asked whether the session is logged in, after each page: it logs in a moment
-/// after the page has loaded, without loading another.
+/// Times in a row the site is asked whether the session is logged in, after each page: it logs in a
+/// moment after the page has loaded.
 const CHECKS: u32 = 3;
+/// And then once in so many looks: the site may log in without loading another page.
+const SLOWLY: u32 = 4;
+/// What the user is told when the window was closed with nothing saved.
+const NO_LOGIN: &str = "The window was closed before the site said you were logged in: nothing was saved.";
 static CHECKS_LEFT: AtomicU32 = AtomicU32::new(0);
 
 /// Opens the login window, or brings the one already open to the front.
@@ -64,41 +68,59 @@ fn is_site(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str().is_some_and(|h| h == HOST || h.ends_with(".pathofexile2.com"))
 }
 
-/// The session of the window, and whether the site has left its own mark of a logged-in user.
-fn session_of(window: &WebviewWindow) -> Option<(String, bool)> {
+/// The sessions of the window, and whether the site has left its own mark of a logged-in user.
+fn sessions_of(window: &WebviewWindow) -> Option<(Vec<String>, bool)> {
     let cookies = window.cookies_for_url(format!("https://{HOST}/").parse().ok()?).ok()?;
-    let id = cookies.iter().find(|c| c.name() == "POESESSID").and_then(|c| trade_session::clean_id(c.value()))?;
-    Some((id, cookies.iter().any(|c| c.name() == "POETOKEN" && !c.value().is_empty())))
+    Some(sessions_in(cookies.iter().map(|c| (c.name(), c.value()))))
+}
+
+/// There may be one for the site and another for its parts, a visitor's among them.
+fn sessions_in<'a>(cookies: impl Iterator<Item = (&'a str, &'a str)>) -> (Vec<String>, bool) {
+    let (mut ids, mut marked) = (Vec::new(), false);
+    for (name, value) in cookies {
+        marked |= name == "POETOKEN" && !value.is_empty();
+        if let Some(id) = (name == "POESESSID").then(|| trade_session::clean_id(value)).flatten().filter(|id| !ids.contains(id)) {
+            ids.push(id);
+        }
+    }
+    (ids, marked)
+}
+
+/// The one the site knows. Its own mark is enough when, asked several times, it knows none.
+async fn logged_in(ids: Vec<String>, marked: bool, last: bool) -> Option<String> {
+    for id in &ids {
+        if trade::check_login(id).await == Some(true) {
+            return Some(id.clone());
+        }
+    }
+    ids.into_iter().next().filter(|_| marked && last)
 }
 
 /// Until the window is closed: saves its session once it is a logged-in one, then closes it.
 async fn watch(window: WebviewWindow) {
     let app = window.app_handle().clone();
+    let tell = |error: Option<String>| app.emit_to(crate::tray::MAIN_LABEL, "trade-login-done", LoginDone { error });
+    let mut looks: u32 = 0;
     loop {
         tokio::time::sleep(LOOK_EVERY).await;
         if app.get_webview_window(LABEL).is_none() {
+            let _ = tell(Some(NO_LOGIN.into()));
             return;
         }
-        if CHECKS_LEFT.load(Ordering::SeqCst) == 0 {
+        looks = looks.wrapping_add(1);
+        if CHECKS_LEFT.load(Ordering::SeqCst) == 0 && !looks.is_multiple_of(SLOWLY) {
             continue;
         }
         let reader = window.clone();
         // Not in an event handler nor on the main thread: reading cookies there hangs on Windows.
-        let Some((id, marked)) = tauri::async_runtime::spawn_blocking(move || session_of(&reader)).await.ok().flatten() else { continue };
+        let Some((ids, marked)) = tauri::async_runtime::spawn_blocking(move || sessions_of(&reader)).await.ok().flatten() else { continue };
         let left = CHECKS_LEFT.load(Ordering::SeqCst).saturating_sub(1);
         CHECKS_LEFT.store(left, Ordering::SeqCst);
-        // The site may not answer the check: its own mark is then enough.
-        let logged_in = trade::check_login(&id).await.unwrap_or(marked && left == 0);
-        if !logged_in {
-            continue;
-        }
-        // Closed meanwhile: the user changed their mind.
-        if app.get_webview_window(LABEL).is_none() {
-            return;
-        }
+        // Closed meanwhile, by a user who had logged in: it is saved all the same.
+        let Some(id) = logged_in(ids, marked, left == 0).await else { continue };
         let saved = trade_session::store(&app, Site::Poe2, Some(id));
         debug::line(if saved.is_ok() { "[trade] login saved from the site's window (value not logged)" } else { "[trade] login not saved" });
-        let _ = app.emit_to(crate::tray::MAIN_LABEL, "trade-login-done", LoginDone { error: saved.err() });
+        let _ = tell(saved.err());
         let _ = app.emit("trade-login-changed", ());
         let _ = window.destroy();
         return;
@@ -112,7 +134,16 @@ struct LoginDone {
 
 #[cfg(test)]
 mod tests {
-    use super::is_site;
+    use super::{is_site, sessions_in};
+
+    #[test]
+    fn finds_every_session_once_and_the_sites_mark() {
+        let (one, other) = ("0123456789abcdef0123456789abcdef", "fedcba9876543210fedcba9876543210");
+        let of = |cookies: &[(&'static str, &'static str)]| sessions_in(cookies.iter().copied());
+        assert_eq!(of(&[("cf_clearance", other), ("POESESSID", one), ("POESESSID", other), ("POESESSID", one)]), (vec![one.into(), other.into()], false));
+        assert_eq!(of(&[("POESESSID", "deleted"), ("POETOKEN", "a.b.c")]), (vec![], true));
+        assert_eq!(of(&[("POETOKEN", ""), ("POESESSID", one)]), (vec![one.into()], false));
+    }
 
     #[test]
     fn only_the_sites_own_pages() {

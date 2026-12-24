@@ -73,6 +73,16 @@ it("follows what is read in the game, down to the loss", async () => {
   close();
 });
 
+it("opens on what was read last, even if it loses, and lets the user go on", async () => {
+  await read("Liquid Envy", "buy", 1 / 1.73);
+  await read("Liquid Disgust", "sell", 1.6);
+  const { root, close } = await open();
+  expect(root.text).toMatch(/3 × Liquid Envy → Liquid Disgust.*-7.7%/);
+  await click(root.all("button")[1]!);
+  expect(root.text).toContain("→ Liquid Despair");
+  close();
+});
+
 it("asks for another read once a price is five minutes old", async () => {
   const { root, close } = await open();
   await read("Liquid Envy", "buy", 0.5);
