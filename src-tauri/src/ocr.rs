@@ -219,6 +219,27 @@ mod tests {
         }
     }
 
+    /// From the game: the currency exchange, with what is wanted, what is given, and the ratio.
+    #[test]
+    fn reads_the_currency_exchange() {
+        let pictures: [(&[u8], [&str; 3]); 2] = [
+            (include_bytes!("../fixtures/exchange-buy.png"), ["1.73", "liquid envy", "chaos orb"]),
+            (include_bytes!("../fixtures/exchange-sell.png"), ["1.60", "chaos orb", "liquid disgust"]),
+        ];
+        for (file, expected) in pictures {
+            let image = open(file).unwrap();
+            let lines = match read_both(&image, 2, (0, 0)) {
+                Ok(lines) => lines,
+                Err(why) => return println!("skipped, for this Windows can't read: {why}"),
+            };
+            println!("EXCHANGE {}", serde_json::to_string(&lines).unwrap());
+            let all = lines.iter().map(|line| line.text.to_lowercase()).collect::<Vec<_>>().join("\n");
+            for text in expected {
+                assert!(all.contains(text), "{text}: {all}");
+            }
+        }
+    }
+
     /// OCR_IMAGE=<file> cargo test ocr -- --ignored --nocapture
     #[test]
     #[ignore = "reads a picture of one's own"]

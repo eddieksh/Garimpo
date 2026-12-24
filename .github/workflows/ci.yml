@@ -25,5 +25,5 @@ jobs:
           rustc --version
           cargo --version
           rustup component add clippy
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked -- --show-output
       - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets
