@@ -1,7 +1,7 @@
 // The views of the main window: its menu (SideNav.vue) and the floating bar (DockView.vue).
 import type { IconName } from "../ui/icons";
 
-export type Place = "home" | "hunter" | "market" | "profit" | "item" | "maps" | "wealth" | "notepad" | "help" | "options";
+export type Place = "home" | "hunter" | "market" | "profit" | "demand" | "item" | "maps" | "wealth" | "notepad" | "help" | "options";
 export interface PlaceLink { id: Place; icon: IconName; name: string }
 
 export const TOP_PLACES: readonly PlaceLink[] = [
@@ -9,6 +9,7 @@ export const TOP_PLACES: readonly PlaceLink[] = [
   { id: "hunter", icon: "crosshair", name: "Hunter" },
   { id: "market", icon: "trending-up", name: "Market" },
   { id: "profit", icon: "coins", name: "Craft profit" },
+  { id: "demand", icon: "hammer", name: "In demand" },
   { id: "item", icon: "search", name: "Item" },
   { id: "maps", icon: "map", name: "Maps" },
   { id: "wealth", icon: "vault", name: "Wealth" },

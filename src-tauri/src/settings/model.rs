@@ -74,6 +74,8 @@ saved! {
         // One key that writes a whole line in the chat isn't what GGG's rules allow: the user's choice, each on its own.
         /// Tells over the game when a recipe begins to look good.
         craft_alert: bool = false;
+        /// Follows offers of the trade site to tell what sells fast.
+        demand_tracker: bool = false;
         chat_commands: bool = false;
         played_command: bool = false;
 

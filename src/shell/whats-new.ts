@@ -14,6 +14,18 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.9.6",
+    kind: "features",
+    title: { en: "What to craft to sell", pt: "O que craftar para vender" },
+    sections: [
+      {
+        items: [
+          { en: "In demand, a new page: which rare items leave the market fastest, and with which modifiers. Turn it on there and leave Garimpo open.", pt: "Procurados, uma página nova: que itens raros saem mais rápido da venda, e com quais modificadores. Ligue lá e deixe o Garimpo aberto." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.5",
     kind: "features",
     title: { en: "It tells you when a recipe is worth it", pt: "Ele avisa quando uma receita vale a pena" },

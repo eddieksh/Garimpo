@@ -31,7 +31,7 @@ export const STARTING_SETTINGS: Settings = {
   },
   hunter: { enabled: false, discount: 50, sound: true, showSeconds: 20, watches: [] },
   followed: [],
-  craftAlert: false,
+  craftAlert: false, demandTracker: false,
   chatCommands: false, playedCommand: false,
   checkUpdates: true, lastUpdateCheck: 0, lastSeenVersion: "", quitWithGame: false,
 };

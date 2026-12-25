@@ -8,6 +8,8 @@ import CraftProfitPanel from "../craft/CraftProfitPanel.vue";
 import { refreshModData } from "../data/mod-data";
 import HunterPanel from "../hunter/HunterPanel.vue";
 import { startCraftAlerts } from "../craft/craft-alert";
+import DemandPanel from "../demand/DemandPanel.vue";
+import { startDemand } from "../demand/service";
 import { hunter, startHunter } from "../hunter/service";
 import { applyLanguage, t } from "../i18n/i18n";
 import ItemPanel from "../item/ItemPanel.vue";
@@ -108,7 +110,7 @@ onMounted(async () => {
     return; // A browser, without Garimpo around it.
   }
   if (gone) return;
-  running.push(watchUpdates(), startHunter(() => settings.value), startCraftAlerts(() => settings.value));
+  running.push(watchUpdates(), startHunter(() => settings.value), startCraftAlerts(() => settings.value), startDemand(() => settings.value));
   refreshModData();
 });
 onUnmounted(() => {
@@ -140,6 +142,7 @@ onUnmounted(() => {
           <HunterPanel v-else-if="place === 'hunter'" :settings="settings" @saved="saved" @login-options="goToOption('POESESSID')" />
           <MarketPanel v-else-if="place === 'market'" :settings="settings" @saved="saved" />
           <CraftProfitPanel v-else-if="place === 'profit'" :settings="settings" />
+          <DemandPanel v-else-if="place === 'demand'" :settings="settings" @saved="saved" />
           <ItemPanel v-else-if="place === 'item'" :settings="settings" :text="copied" :problem="copyProblem" @saved="saved" @options="go('options')" @help="go('help')" />
           <MapsPanel v-else-if="place === 'maps'" :settings="settings" @saved="saved" @marks="goToOption(t('Map check'))" />
           <WealthPanel v-else-if="place === 'wealth'" :settings="settings" :pinned="pinned" @played-sending="played.begin()" @played-finished="played.finish()" @chat-options="goToOption(t('Send /played'))" />

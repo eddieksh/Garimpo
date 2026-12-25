@@ -1,4 +1,9 @@
-**Garimpo 0.9.5**
+**Garimpo 0.9.6**
+
+- **Procurados, uma página nova:** mostra que tipos de itens raros saem mais rápido do site de trocas, por que preço e com quais modificadores, para você saber o que craftar. Ligue "Acompanhar a procura enquanto o Garimpo estiver aberto". Os primeiros números saem em cerca de uma hora e ficam confiáveis depois de umas seis.
+- O site não informa o que foi vendido: o dono também pode ter retirado o item. Compare os tipos entre si e confira o preço antes de craftar.
+
+**Também novo, da 0.9.5**
 
 - **Aviso de receita sobre o jogo:** marque "Avisar sobre o jogo quando uma receita passar a valer a pena conferir", em Lucro de craft. O Garimpo acompanha as médias enquanto você joga e avisa uma vez, com o preço de compra e de venda. Confira na troca de moedas antes de comprar.
 - Em "Conferir", quando ninguém vende perto do preço real no site de trocas, o Garimpo diz isso em vez de mostrar a média como se fosse preço do site.

@@ -58,6 +58,8 @@ export interface Settings {
   // Items and crafting
   /** Tells over the game when a recipe begins to look good. */
   craftAlert: boolean;
+  /** Follows offers of the trade site to tell what sells fast. */
+  demandTracker: boolean;
   /** How likely each modifier is. */
   showChances: boolean;
   /** Ticked on every item they work on. */

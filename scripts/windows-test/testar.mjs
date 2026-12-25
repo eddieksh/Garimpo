@@ -137,7 +137,7 @@ try {
   check("traz as opções de antes (português)", /Início/.test(await main.text("nav")));
   check("mostra o preço do Divine", !!home, home?.match(/1 Divine =\s*\S+/)?.[0].replace(/\s+/g, " "));
   picture("inicio");
-  for (const [name, expected] of [["Caçador", /Headhunter/], ["Mercado", /[2-9]\d\d itens|\d{4} itens/], ["Lucro de craft", /→/], ["Item", /./], ["Mapas", /Busca de waystones/], ["Riqueza", /Riqueza/], ["Bloco de notas", /Nova nota/], ["Ajuda", /Verificação de preço/], ["Opções", /Atalhos/]]) {
+  for (const [name, expected] of [["Caçador", /Headhunter/], ["Mercado", /[2-9]\d\d itens|\d{4} itens/], ["Lucro de craft", /→/], ["Procurados", /Acompanhar a procura/], ["Item", /./], ["Mapas", /Busca de waystones/], ["Riqueza", /Riqueza/], ["Bloco de notas", /Nova nota/], ["Ajuda", /Verificação de preço/], ["Opções", /Atalhos/]]) {
     await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === ${JSON.stringify(name)})?.click()`);
     const text = await until(() => main.text("main").then((text) => expected.test(text) && text), 15);
     check(`tela ${name}`, !!text);

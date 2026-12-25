@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.6
+
+- In demand, a new page: which kinds of rare items leave the trade site fastest, at what price, and with which modifiers more than the others. It follows real offers over hours, a few requests at a time. Off until turned on.
+
 ## 0.9.5
 
 - Craft profit can tell over the game, once, that a recipe became worth checking, with what to buy and sell it for. Off until ticked; it asks for prices only while the game is open.

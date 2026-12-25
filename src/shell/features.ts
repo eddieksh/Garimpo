@@ -47,6 +47,14 @@ export const FEATURES: { title: string; features: Feature[] }[] = [
         ],
       },
       {
+        id: "demand", icon: "hammer", name: say("In demand"),
+        gist: say("Which kinds of rare items leave the trade site fastest, and with which modifiers: what to craft to sell."),
+        more: [
+          say("Turn it on and leave Garimpo open. It follows offers just listed and looks at them again hours later, a few at a time, so your own searches always have room."),
+          say("The site doesn't tell what was sold: an owner may also have taken an item back. Compare the kinds with one another, and check the price before crafting."),
+        ],
+      },
+      {
         id: "price", icon: "coins", name: say("Price check"), key: "tradeSearch",
         gist: say("What the item under the mouse is asked for on the trade site."),
         more: [
