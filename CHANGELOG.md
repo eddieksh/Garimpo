@@ -1,5 +1,9 @@
 # Changelog
 
+## Next
+
+- In demand names modifiers only once eight or more of a kind are gone: of fewer, what they share is chance.
+
 ## 0.9.6
 
 - In demand, a new page: which kinds of rare items leave the trade site fastest, at what price, and with which modifiers more than the others. It follows real offers over hours, a few requests at a time. Off until turned on.

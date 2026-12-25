@@ -70,9 +70,10 @@ it("puts first what surely leaves fastest, not a lucky one", () => {
   expect(atLeast(10)).toBeCloseTo(6.2, 1);
 });
 it("names the modifiers those gone have more often, not what all have, nor what chance gives", () => {
-  const [row] = demandOf({ ...noDemand(), outcomes: outcomes("weapon.bow", 5, 5) });
+  const [row] = demandOf({ ...noDemand(), outcomes: outcomes("weapon.bow", 9, 9) });
   expect(row!.wanted).toEqual([{ stat: "1", gone: 1, left: 0 }]);
-  expect(row!.price).toBe(102);
+  expect(row!.price).toBe(104);
+  expect(demandOf({ ...noDemand(), outcomes: outcomes("weapon.bow", 5, 40) })[0]!.wanted).toEqual([]);
   const near = [...Array.from({ length: 10 }, (_, i) => seen("jewel", true, i < 5 ? ["9"] : [])), ...Array.from({ length: 10 }, (_, i) => seen("jewel", false, i < 4 ? ["9"] : []))];
   expect(demandOf({ ...noDemand(), outcomes: near })[0]!.wanted).toEqual([]);
 });

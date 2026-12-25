@@ -123,6 +123,8 @@ export const atLeast = (count: number) => (count ? count * Math.max(0, 1 - 1 / (
 /** `count` gone while offers were on sale for `hours` in all. */
 const leaving = (count: number, hours: number) => 1 - Math.exp((-count / Math.max(hours, 0.1)) * SPAN);
 function wantedStats(gone: { stats: string[] }[], left: { stats: string[] }[]): WantedStat[] {
+  // Of five that went, some modifier is always in four.
+  if (gone.length < ENOUGH) return [];
   const share = (of: { stats: string[] }[], stat: string) => (of.length ? of.filter(({ stats }) => stats.includes(stat)).length / of.length : 0);
   return [...new Set(gone.flatMap(({ stats }) => stats))]
     .filter((stat) => gone.filter(({ stats }) => stats.includes(stat)).length >= 3)
@@ -130,7 +132,7 @@ function wantedStats(gone: { stats: string[] }[], left: { stats: string[] }[]): 
     .filter((one) => {
       // Among so many modifiers, some differ by chance alone.
       const all = (one.gone * gone.length + one.left * left.length) / (gone.length + left.length);
-      return one.gone - one.left > 1.5 * Math.sqrt(all * (1 - all) * (1 / gone.length + 1 / Math.max(1, left.length)));
+      return one.gone - one.left > 2 * Math.sqrt(all * (1 - all) * (1 / gone.length + 1 / Math.max(1, left.length)));
     })
     .sort((a, b) => b.gone - b.left - (a.gone - a.left) || b.gone - a.gone)
     .slice(0, 4);
