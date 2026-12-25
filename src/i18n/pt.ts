@@ -1926,7 +1926,7 @@ export const PT: Record<string, string> = {
   "See on the site": "Ver no site",
   "The site doesn't tell what was sold: an owner may also have taken an item back. Compare the kinds with one another, and check the price before crafting.": "O site não diz o que foi vendido: o dono também pode ter retirado o item. Compare os tipos entre si e confira o preço antes de craftar.",
   "What to craft to sell fast. Garimpo follows rare items just listed for 1 to 50 Divine Orbs and measures how fast they leave the market.": "O que craftar para vender rápido. O Garimpo acompanha itens raros recém-anunciados, de 1 a 50 Divines, e mede a velocidade com que saem da venda.",
-  "The first results come about an hour after it is turned on, and are reliable after some six. Garimpo can be closed meanwhile: it goes on from there.": "Os primeiros resultados saem cerca de uma hora depois de ligar, e ficam confiáveis depois de umas seis. Pode fechar o Garimpo nesse meio-tempo: ele continua de onde parou.",
+  "The first results come about an hour after it is turned on, and take about a day to be reliable. Garimpo can be closed meanwhile: it goes on from there.": "Os primeiros resultados saem cerca de uma hora depois de ligar, e levam cerca de um dia para ficar confiáveis. Pode fechar o Garimpo nesse meio-tempo: ele continua de onde parou.",
   "Leave in {hours} hours": "Saem em {hours} horas",
   "{gone} of {of} so far": "{gone} de {of} até agora",
   "still few to be sure": "ainda poucos para ter certeza",

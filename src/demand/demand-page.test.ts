@@ -24,6 +24,14 @@ it("says when to come back, then what is wanted, and opens it on the site", asyn
   demand.data = { league: "Standard", samples: [], outcomes: Array.from({ length: 20 }, (_, i) => ({ kind: "weapon.bow", at: Date.now(), price: 600, stats: i < 8 ? ["1202301673"] : [], hours: 6, gone: i < 10 })) };
   await settled();
   expect(root.all("tbody")[0]!.text).toMatch(/Bow.*39%.*10 of 20.*Level of all Projectile Skills.*80% against 0%/);
+  // Of too few gone, how many they are and no percentage.
+  const whole = demand.data;
+  demand.data = { ...whole, outcomes: whole.outcomes.slice(4) };
+  await settled();
+  expect(root.all("tbody")[0]!.text).toMatch(/6 of 16 so far.*still few/);
+  expect(root.all("span", "share")).toHaveLength(0);
+  demand.data = whole;
+  await settled();
   await click(only(root.all("button", "small")));
   const { query } = JSON.parse(new URL(opened[0]!).searchParams.get("q")!);
   expect(query.stats[0].filters[0].id).toBe("explicit.stat_1202301673");

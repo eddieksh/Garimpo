@@ -39,7 +39,7 @@ function open({ kind, wanted }: Demand) {
     <p v-if="demand.problem" class="bad">{{ demand.problem }}</p>
     <template v-if="props.settings.demandTracker">
       <p v-if="sampled < KINDS.length" class="dim" role="status">{{ t("Listing offers to follow: {n} of {all} kinds of items.", { n: sampled, all: KINDS.length }) }}</p>
-      <p v-if="!rows.length" class="warn">{{ t("The first results come about an hour after it is turned on, and are reliable after some six. Garimpo can be closed meanwhile: it goes on from there.") }}</p>
+      <p v-if="!rows.length" class="warn">{{ t("The first results come about an hour after it is turned on, and take about a day to be reliable. Garimpo can be closed meanwhile: it goes on from there.") }}</p>
     </template>
     <div v-if="rows.length" class="scroll">
       <table>
@@ -48,7 +48,7 @@ function open({ kind, wanted }: Demand) {
           <tr v-for="row in rows" :key="row.kind">
             <td><strong>{{ kindName(row.kind) }}</strong></td>
             <td>
-              <span class="share" :class="{ good: row.gone >= ENOUGH }">{{ percent(row.share) }}</span>
+              <span v-if="row.gone >= ENOUGH" class="share good">{{ percent(row.share) }}</span>
               <span class="dim note">{{ t("{gone} of {of} so far", { gone: row.gone, of: row.of }) }}</span>
               <span v-if="row.gone < ENOUGH" class="warn note">{{ t("still few to be sure") }}</span>
             </td>
@@ -81,6 +81,6 @@ ul { margin: 0; padding: 0; list-style: none; }
   .demand thead { display: none; }
   .demand tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; padding: .4rem 0; border-bottom: 1px solid #22343a; }
   .demand td { border: 0; padding: .1rem 0; text-align: left; }
-  .demand .why { flex: 1 0 100%; order: 1; }
+  .demand .why { flex: 1 0 100%; order: 1; box-sizing: border-box; width: auto; }
 }
 </style>
