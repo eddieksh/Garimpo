@@ -16,8 +16,8 @@ import { goldFor, SPREAD, type CheckedIdea, type Verdict, type Way } from "./pai
 import { inGame, pricesOf, worth } from "./shown-prices";
 import { SHORT } from "./told";
 
-defineProps<{ isFollowed: (idea: Idea) => boolean; /** Reads the exchange off the screen. "": it is off. */ readKey: string; /** The live profit is over the game. */ overGame: boolean }>();
-defineEmits<{ follow: [idea: Idea]; overGame: [on: boolean] }>();
+defineProps<{ isFollowed: (idea: Idea) => boolean; /** Reads the exchange off the screen. "": it is off. */ readKey: string; /** The live profit is over the game. */ overGame: boolean; /** Told over the game when one begins to look good. */ alerts: boolean }>();
+defineEmits<{ follow: [idea: Idea]; overGame: [on: boolean]; alerts: [on: boolean] }>();
 
 const all = ref(false);
 const shown = computed(() => (all.value ? ideasNow.value : ideasNow.value.filter(({ verdict }) => verdict !== "loses")));
@@ -98,6 +98,8 @@ async function look(idea: CheckedIdea) {
     if (isWanted() || !open.value) live.asking = false;
   }
 }
+/** Some seller's price counted. Without any, what is there are the averages, which are shown as such. */
+const siteCounts = computed(() => !!live.now?.seen.some(({ site, isFar }) => site !== undefined && !isFar));
 const moved = computed(() => (live.now && live.before !== undefined ? live.now.margin - live.before : 0));
 
 const sum = ({ parts }: Idea) => {
@@ -126,6 +128,7 @@ const orderOf = ({ parts }: Idea) => (mine.buyIn === mine.sellIn && parts.every(
       <button class="small over-game" :aria-pressed="overGame" @click="$emit('overGame', !overGame)">{{ overGame ? t("Hide it from the game") : t("Show it live over the game") }}</button>
     </div>
     <p class="dim">{{ t("Recipes whose result is certain. Prices are poe.ninja's averages of the last trades: who sells at once in the game may get much less. The profit is only sure after reading the prices in the game.") }}</p>
+    <p><label class="alert-me"><input type="checkbox" :checked="alerts" @change="$emit('alerts', ($event.target as HTMLInputElement).checked)" /> {{ t("Alert me over the game when a recipe becomes worth checking") }}</label></p>
     <p v-if="exchange.failed" class="bad">{{ t("Some prices didn't come: their recipes aren't shown.") }}</p>
     <p v-if="ideasNow.length && !payingNow.length" class="warn">{{ t("None pays for sure at the moment: the differences are smaller than what buying and selling take.") }}</p>
     <div v-if="shown.length" class="scroll">
@@ -163,7 +166,8 @@ const orderOf = ({ parts }: Idea) => (mine.buyIn === mine.sellIn && parts.every(
               <p class="live">
                 <span class="lamp" :class="{ on: live.now && !live.error }"></span>
                 <strong>{{ t("On the trade site") }}</strong>{{ " " }}
-                <template v-if="live.now">
+                <span v-if="live.now && !siteCounts" class="warn">{{ t("at {time}: nobody sells near the real price. Only the game's exchange tells.", { time: clock(live.now.at) }) }}</span>
+                <template v-else-if="live.now">
                   {{ t("at {time}: costs {cost}, sells for {sale}", { time: clock(live.now.at), cost: priceText(live.now.cost), sale: priceText(live.now.sale) }) }}
                   <strong :class="live.now.margin >= SPREAD ? 'good' : live.now.margin > 0 ? 'warn' : 'bad'">{{ percent(live.now.margin) }}</strong>
                   <span v-if="Math.abs(moved) >= 0.1" class="moved" :class="moved > 0 ? 'good' : 'bad'">{{ moved > 0 ? "▲" : "▼" }} {{ t("was {margin}", { margin: percent(live.before!) }) }}</span>
@@ -216,8 +220,8 @@ const orderOf = ({ parts }: Idea) => (mine.buyIn === mine.sellIn && parts.every(
 .verdict { font-weight: 600; margin-right: .4rem; }
 .ideas { container-type: inline-size; }
 .ideas td:first-child { min-width: 10rem; white-space: normal; }
-@container (max-width: 54rem) { .extra { display: none; } }
-@container (max-width: 42rem) {
+@container (max-width: 62rem) { .extra { display: none; } }
+@container (max-width: 47rem) {
   .ideas thead { display: none; }
   .ideas tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .8rem; padding: .35rem 0; border-bottom: 1px solid #22343a; }
   .ideas td { border: 0; padding: .1rem 0; text-align: left; }

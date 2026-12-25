@@ -56,6 +56,8 @@ export interface Settings {
   screenReadBestColor: string;
 
   // Items and crafting
+  /** Tells over the game when a recipe begins to look good. */
+  craftAlert: boolean;
   /** How likely each modifier is. */
   showChances: boolean;
   /** Ticked on every item they work on. */

@@ -65,6 +65,7 @@
     "allow-unique-overview",
     "allow-hunter-sync",
     "allow-hunter-alert",
+    "allow-game-open",
     "allow-trade-search",
     "allow-trade-fetch",
     "allow-saved-list",

@@ -1,4 +1,10 @@
-**Garimpo 0.9.4**
+**Garimpo 0.9.5**
+
+- **Aviso de receita sobre o jogo:** marque "Avisar sobre o jogo quando uma receita passar a valer a pena conferir", em Lucro de craft. O Garimpo acompanha as médias enquanto você joga e avisa uma vez, com o preço de compra e de venda. Confira na troca de moedas antes de comprar.
+- Em "Conferir", quando ninguém vende perto do preço real no site de trocas, o Garimpo diz isso em vez de mostrar a média como se fosse preço do site.
+- A tabela de receitas cabe em qualquer largura de janela.
+
+**Também novo, da 0.9.4**
 
 - **Dados do jogo atualizados para a 1.0.1**: bases, ídolos, essências, passivas de amuleto e modificadores novos.
 - **Preços vêm do site novo do Path of Exile 2**, e a viagem ao hideout usa o login de lá, mesmo se ainda houver um login antigo salvo.

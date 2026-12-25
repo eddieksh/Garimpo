@@ -14,6 +14,19 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.9.5",
+    kind: "features",
+    title: { en: "It tells you when a recipe is worth it", pt: "Ele avisa quando uma receita vale a pena" },
+    sections: [
+      {
+        items: [
+          { en: "Craft profit: tick the alert, and Garimpo tells over the game when a recipe becomes worth checking.", pt: "Lucro de craft: marque o aviso, e o Garimpo avisa sobre o jogo quando uma receita passar a valer a pena conferir." },
+          { en: "“Check” says when the trade site has no price near the real one.", pt: "“Conferir” diz quando o site de trocas não tem preço perto do real." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.4",
     kind: "features",
     title: { en: "Live profit over the game", pt: "Lucro ao vivo sobre o jogo" },

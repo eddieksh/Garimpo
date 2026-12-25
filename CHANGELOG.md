@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.5
+
+- Craft profit can tell over the game, once, that a recipe became worth checking, with what to buy and sell it for. Off until ticked; it asks for prices only while the game is open.
+- When no seller of the trade site asks near the real price, "Check" says so, instead of giving the averages as if they were the site's.
+- The table of recipes fits in a window of any width.
+
 ## 0.9.4
 
 - The game's data is that of 1.0.1: 26 new bases, new idols and essences, the renamed passives of amulets, the trade site's new modifiers. A material added by a patch no longer waits for a new version.

@@ -145,15 +145,17 @@ try {
     if (name !== "Lucro de craft") continue;
     // The recipe opened asks the trade site, now and again a minute later.
     await until(() => main.run(`(() => { const b = document.querySelector('.ideas button.check'); b?.click(); return !!b; })()`), 20);
+    // Its sellers may all ask far from the real price.
+    const ANSWER = /custa .*%|ninguém vende perto/;
     const live = () => main.text(".live");
-    const first = await until(() => live().then((line) => /custa .*%/.test(line) && line), 20);
+    const first = await until(() => live().then((line) => ANSWER.test(line) && line), 20);
     picture("lucro-ao-vivo");
     check("Conferir traz o preço ao vivo do site de trocas", !!first, (first || (await live())).replace(/\s+/g, " "));
     note((await main.text(".seen")).replace(/\n/g, " | "));
     const margin = Number(/([+-][\d.,]+)%/.exec(first || "")?.[1].replace(".", "").replace(",", "."));
-    check("a margem ao vivo é possível", Math.abs(margin) < 60, `${margin}%`);
+    if (/custa/.test(first || "")) check("a margem ao vivo é possível", Math.abs(margin) < 60, `${margin}%`);
     const time = first && /\d+:\d+/.exec(first)?.[0];
-    const second = first && (await until(() => live().then((line) => !line.includes(time) && /custa .*%/.test(line) && line), 80));
+    const second = first && (await until(() => live().then((line) => !line.includes(time) && ANSWER.test(line) && line), 80));
     check("o preço ao vivo se renova sozinho", !!second, (second || (await live())).replace(/\s+/g, " "));
   }
 
@@ -257,6 +259,15 @@ try {
     check(what, !!(await until(async () => (key === "f6" ? /viaj/i.test(await pages.offer.text()) : !isShown(OFFER)), 6)), (await pages.offer.text()).replace(/\s+/g, " ").slice(0, 120));
   }
   note(`caçador: ${(await main.text("main")).split("\n").filter((line) => /vigiando|Entre|login/i.test(line)).slice(0, 2).join(" | ")}`);
+
+  // The recipes' alert: whether one is due depends on the market of the day.
+  await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === 'Lucro de craft')?.click()`);
+  await until(() => main.run(`(() => { const box = document.querySelector('.ideas .alert-me input'); box?.click(); return !!box; })()`), 15);
+  const due = /Confira no jogo/.test(await main.text(".ideas table"));
+  const news = await until(async () => { const read = await pages.offer.text(); return isShown(OFFER) && /médias das/.test(read) && read; }, due ? 25 : 8);
+  if (news) picture("aviso-de-receita");
+  check(due ? "avisa sobre o jogo a receita que vale conferir" : "nenhuma receita vale conferir agora, e nada avisa", !!news === due, (news || "").replace(/\s+/g, " ").slice(0, 200));
+  check("sabe que o jogo está aberto", await main.run(`window.__TAURI_INTERNALS__.invoke("game_open")`));
 
   playing.kill();
   await wait(2500);

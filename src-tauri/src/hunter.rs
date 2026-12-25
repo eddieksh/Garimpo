@@ -331,6 +331,12 @@ fn view(app: &AppHandle) -> OfferView {
     }
 }
 
+/// The craft alerts ask for prices only then.
+#[tauri::command]
+pub fn game_open() -> bool {
+    win::find_game_window().is_some()
+}
+
 /// What the alert window shows now, when its page loads.
 #[tauri::command]
 pub fn hunter_current(app: AppHandle) -> OfferView {

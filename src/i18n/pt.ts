@@ -1912,4 +1912,8 @@ export const PT: Record<string, string> = {
   "The site refused the trip: the item is gone, or your login expired.": "O site recusou a viagem: o item já saiu, ou o seu login venceu.",
   "The trip wasn't made: {error}": "A viagem não foi feita: {error}",
   "Your saved login is for the old trade site, which moved to pathofexile2.com: log in again.": "O login salvo é do site de trocas antigo, que mudou para pathofexile2.com: entre de novo.",
+  "at {time}: nobody sells near the real price. Only the game's exchange tells.": "às {time}: ninguém vende perto do preço real. Só a troca de moedas do jogo diz.",
+  "Alert me over the game when a recipe becomes worth checking": "Avisar sobre o jogo quando uma receita passar a valer a pena conferir",
+  "averages of {time}: check in the exchange": "médias das {time}: confira na troca",
+  "Buy at {buy}, sell at {sell}": "Compre a {buy}, venda a {sell}",
 };

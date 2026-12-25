@@ -101,6 +101,17 @@ it("counts with what was read in the game, and says what is still to be read", a
   close();
 });
 
+it("doesn't call the averages a price of the trade site", async () => {
+  market({ "Liquid Disgust": 20, "Liquid Despair": 75 });
+  answers.trade_exchange = ({ query }) => ({ total: 1, result: { a: { id: "a", listing: { account: { name: "a" }, offers: [{ exchange: { currency: "divine", amount: 5 }, item: { currency: query.query.want[0], amount: 1, stock: 20 } }] } } } });
+  const { root, close } = await open();
+  await click(only(root.all("button", "check")));
+  await settled();
+  expect(only(root.all("p", "live")).text).toContain("nobody sells near the real price");
+  expect(only(root.all("p", "live")).text).not.toContain("costs");
+  close();
+});
+
 it("asks again each minute while it is open, says where the margin went", async () => {
   market({ "Liquid Disgust": 20, "Liquid Despair": 75 });
   const selling: Record<string, number> = { "Liquid Disgust": 20, "Liquid Despair": 75 };

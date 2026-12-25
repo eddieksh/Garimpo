@@ -7,6 +7,7 @@ import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import CraftProfitPanel from "../craft/CraftProfitPanel.vue";
 import { refreshModData } from "../data/mod-data";
 import HunterPanel from "../hunter/HunterPanel.vue";
+import { startCraftAlerts } from "../craft/craft-alert";
 import { hunter, startHunter } from "../hunter/service";
 import { applyLanguage, t } from "../i18n/i18n";
 import ItemPanel from "../item/ItemPanel.vue";
@@ -107,7 +108,7 @@ onMounted(async () => {
     return; // A browser, without Garimpo around it.
   }
   if (gone) return;
-  running.push(watchUpdates(), startHunter(() => settings.value));
+  running.push(watchUpdates(), startHunter(() => settings.value), startCraftAlerts(() => settings.value));
   refreshModData();
 });
 onUnmounted(() => {

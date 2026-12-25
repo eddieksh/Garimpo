@@ -35,6 +35,7 @@ const COMMANDS: &[&str] = &[
     "hunter_sync",
     "hunter_alert",
     "hunter_current",
+    "game_open",
     "dock_fit",
     "dock_drag",
     "dock_open",

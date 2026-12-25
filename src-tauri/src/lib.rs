@@ -92,6 +92,7 @@ pub fn run() {
             hunter::hunter_sync,
             hunter::hunter_alert,
             hunter::hunter_current,
+            hunter::game_open,
             dock::dock_fit,
             dock::dock_drag,
             dock::dock_open,
