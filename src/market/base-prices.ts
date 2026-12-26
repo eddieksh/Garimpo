@@ -47,6 +47,15 @@ export const uniqueQuery = (name: string, base: string): object => ({
   sort: { price: "asc" },
 });
 
+/** Any unique of the base that nobody has identified: what one is worth as it lies there, whatever it may turn out to be. */
+export const unidentifiedQuery = (base: string): object => ({
+  query: {
+    type: base, status: { option: "securable" }, stats: [{ type: "and", filters: [] }],
+    filters: { type_filters: { filters: { rarity: { option: "unique" } } }, misc_filters: { filters: { identified: { option: "false" } } } },
+  },
+  sort: { price: "asc" },
+});
+
 /** The lowest price asked. Instant Buyout only (see the queries): a real offer, not a bait that is never answered. */
 export function lowestPrice(listings: any[], units: Units): number | undefined {
   const values = listings

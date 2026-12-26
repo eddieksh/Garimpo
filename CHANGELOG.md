@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.8
+
+- An unidentified unique is no longer given the price of what it may be, on the ground or in the price check: it says "unidentified", and its price is the lowest asked for one of its base that is unidentified too. In the price check, what it may be is one click away.
+
 ## 0.9.7
 
 - In demand shows what went: the last six items of each kind, with their base, modifiers and tiers, price, and how long they were on sale. It also says when it looks next, sorts by price, and has its place in Home.

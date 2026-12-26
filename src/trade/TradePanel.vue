@@ -65,17 +65,15 @@ onUnmounted(() => emit("frame", null));
 // ---- What is asked, and the answer
 
 const question = usePriceQuestion(props);
-const { found, asked, anyBase, twoWays, candidates, undecided, named, count, lines } = question;
+const { found, asked, anyBase, twoWays, candidates, named, count, lines } = question;
 const priceAnswer = usePriceAnswer(props, question);
 const { answer, offers, loading, error, search } = priceAnswer;
 
 /** Once for each item, and each league. */
 watch([found, () => props.league], () => {
   priceAnswer.forget();
-  if (!undecided.value) search();
+  search();
 }, { immediate: true });
-/** The uniques' prices may come after the item: then it is known which it can be. */
-watch(candidates, ([only, ...others]) => { if (only && !others.length && !asked.unique) choose(only.name); });
 
 function choose(unique: string) {
   asked.unique = unique;
@@ -158,12 +156,13 @@ watch(
 <template>
   <section class="price-check">
     <header class="item-head">
-      <h2>{{ named.name ?? item.baseType }}</h2>
+      <h2>{{ named.name ?? item.baseType }} <small v-if="item.unidentified">{{ t("unidentified") }}</small></h2>
       <UniqueMarketPrice v-if="market" :unique="market" />
     </header>
 
     <section v-if="candidates.length" class="possible">
-      <p>{{ t("Unidentified: which unique is it?") }}</p>
+      <p>{{ t("Priced as it is, unidentified. Once identified, it could be:") }}</p>
+      <button type="button" class="plain" :class="{ on: !asked.unique }" @click="choose('')">{{ t("Unidentified") }}</button>
       <button v-for="{ name, exalted } in candidates" :key="name" type="button" class="plain" :class="{ on: asked.unique === name }" @click="choose(name)">{{ name }} <b>{{ priceText(exalted) }}</b></button>
     </section>
 

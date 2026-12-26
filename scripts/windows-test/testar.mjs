@@ -210,9 +210,11 @@ try {
   const reading = spawn(keyboard, ["5000", String(KEYS.alt), String(KEYS.b)]);
   // An icon says which currency: Divine and Chaos in two each, and Simulacrum in Divine.
   text = await until(async () => isShown(LABELS) && /\d/.test(await pages.labels.text()) && pages.labels.text(), 6);
+  const unidentified = await until(async () => /não identificado\s+(mín|sem preço|espere|a busca)/i.test(await pages.labels.text()) && pages.labels.text(), 6);
   picture("alt-chao");
   await new Promise((resolve) => (reading.exitCode === null ? reading.on("exit", resolve) : resolve()));
   check("Alt + B mostra o valor dos itens no chão", (text || "").match(/\d+(,\d+)?/g)?.length >= 5, (text || "").replace(/\s+/g, " ").slice(0, 160));
+  check("um único não identificado não recebe o preço de um identificado", !!unidentified, (unidentified || "").replace(/\s+/g, " ").slice(-80));
   press(["escape"]);
 
   // The game's currency exchange, as a player pictured it: Liquid Envy at 1.73 for a chaos, Liquid Disgust for 1.60 chaos.

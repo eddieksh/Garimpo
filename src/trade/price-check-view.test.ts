@@ -67,25 +67,24 @@ it("nothing is searched before the league is known, and the panel says why", asy
   close();
 });
 
-it("an unidentified unique waits for the choice, then searches that unique", async () => {
-  uniques.snapshot = { league: "Standard", fetchedAt: Date.now(), items: [unique("Ryslatha's Coil", 5), unique("Headhunter", 900)] };
-  const { root, problems, close } = await open(belt);
-  expect(searches().length).toBe(0);
-  const choices = root.all("section", "possible")[0].all("button");
-  expect(choices.length).toBe(2);
-  await click(choices[0]);
-  await flush();
-  expect(searches().map((q) => [q.name, q.type])).toEqual([["Headhunter", "Heavy Belt"]]);
-  expect(root.all("p", "market").length).toBe(1);
-  expect(problems).toEqual([]);
-  close();
-});
-
-it("the only unique of a base is chosen by itself", async () => {
-  uniques.snapshot = { league: "Standard", fetchedAt: Date.now(), items: [unique("Headhunter", 900)] };
-  const { close } = await open(belt);
-  expect(searches().map((q) => q.name)).toEqual(["Headhunter"]);
-  close();
+it("an unidentified unique is priced as such; what it may be is one click away", async () => {
+  for (const known of [[unique("Ryslatha's Coil", 5), unique("Headhunter", 900)], [unique("Headhunter", 900)]]) {
+    calls.invoke.mockClear();
+    uniques.snapshot = { league: "Standard", fetchedAt: Date.now(), items: known };
+    const { root, problems, close } = await open(belt);
+    expect(searches().map((q) => [q.name, q.type, q.filters.misc_filters.filters.identified])).toEqual([[undefined, "Heavy Belt", { option: "false" }]]);
+    expect(root.all("h2")[0].text).toContain("unidentified");
+    expect(root.all("p", "market")).toHaveLength(0);
+    const choices = root.all("section", "possible")[0].all("button");
+    expect(choices.length).toBe(known.length + 1);
+    await click(choices[1]);
+    await flush();
+    const [, chosen] = searches();
+    expect([chosen.name, chosen.type, chosen.filters.misc_filters.filters.identified]).toEqual(["Headhunter", "Heavy Belt", undefined]);
+    expect(root.all("p", "market").length).toBe(1);
+    expect(problems).toEqual([]);
+    close();
+  }
 });
 
 const button = (root: ViewNode, text: string) => root.all("button").find((b) => b.text.includes(text))!;

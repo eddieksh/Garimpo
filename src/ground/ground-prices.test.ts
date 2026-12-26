@@ -17,7 +17,7 @@ const uniques: UniqueSnapshot = { league: "L", fetchedAt: 0, items: [
   u("Mageblood", "Utility Belt", 126000), u("Runeseeker's Call", "Runic Fork", 500, 5), u("Runeseeker's Call", "Runemastered Runic Fork", 900, 60),
 ] };
 const units = { exalted: 1, divine: 300 };
-const read = (...lines: ScreenLine[]) => groundPrices(lines, values, uniques, units).map(({ name, value, upTo, count }) => ({ name, value, upTo, count }));
+const read = (...lines: ScreenLine[]) => groundPrices(lines, values, uniques, units).map(({ name, value, unidentified, count }) => ({ name, value, unidentified, count }));
 
 describe("exactPrices", () => {
   const rates = { exalted: 1, divine: 300, chaos: 11 };
@@ -52,23 +52,23 @@ describe("splitLabels", () => {
 describe("groundPrices", () => {
   it("prices what is on the ground, stacks included", () => {
     expect(read(line("Divine Orb", 0, 0), line("3x Greater Exalted Orb", 400, 90), line("Uncut Skill Gem (Level 19)", 50, 200))).toEqual([
-      { name: "Divine Orb", value: 300, upTo: false, count: 1 },
-      { name: "Greater Exalted Orb", value: 24, upTo: false, count: 3 },
-      { name: "Uncut Skill Gem (Level 19)", value: 40, upTo: false, count: 1 },
+      { name: "Divine Orb", value: 300, unidentified: false, count: 1 },
+      { name: "Greater Exalted Orb", value: 24, unidentified: false, count: 3 },
+      { name: "Uncut Skill Gem (Level 19)", value: 40, unidentified: false, count: 1 },
     ]);
   });
   it("leaves out a name inside a sentence (chat, a tooltip)", () => {
     expect(read(line("WTS Divine Orb cheap whisper me", 0, 0), line("Drops a Chaos Orb on death", 0, 60))).toEqual([]);
   });
-  it("prices an unidentified unique by its base, up to the dearest one known", () => {
-    expect(read(line("Heavy Belt", 0, 0, true))).toEqual([{ name: "Headhunter", value: 104400, upTo: true, count: 1 }]);
-    expect(read(line("Utility Belt", 0, 0, true))).toEqual([{ name: "Mageblood", value: 126000, upTo: false, count: 1 }]);
+  it("calls an unidentified unique by its base, even when only one is known", () => {
+    expect(read(line("Heavy Belt", 0, 0, true))).toEqual([{ name: "Heavy Belt", value: 104400, unidentified: true, count: 1 }]);
+    expect(read(line("Utility Belt", 0, 0, true))).toEqual([{ name: "Utility Belt", value: 126000, unidentified: true, count: 1 }]);
   });
   it("never takes an ordinary base for a unique", () => {
     expect(read(line("Heavy Belt", 0, 0))).toEqual([]);
   });
   it("prices an identified unique once, though its base is written under it", () => {
-    expect(read(line("Headhunter", 0, 0, true), line("Heavy Belt", 0, 22, true))).toEqual([{ name: "Headhunter", value: 104400, upTo: false, count: 1 }]);
+    expect(read(line("Headhunter", 0, 0, true), line("Heavy Belt", 0, 22, true))).toEqual([{ name: "Headhunter", value: 104400, unidentified: false, count: 1 }]);
   });
   it("takes the base written under a name shared by several uniques", () => {
     expect(read(line("Runeseeker's Call", 0, 0, true), line("Runic Fork", 0, 22, true))[0].value).toBe(500);

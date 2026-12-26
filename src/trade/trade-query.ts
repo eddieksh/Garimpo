@@ -83,7 +83,11 @@ export function tradeQuery(found: TradeRows, picks: Picks, options: TradeOptions
     },
     // One that is Corrupted is worth no more than one that isn't: it is compared with both. The others only with
     // what can still be crafted.
-    misc_filters: item.corrupted ? {} : { corrupted: { option: "false" } },
+    misc_filters: {
+      ...(!item.corrupted && { corrupted: { option: "false" } }),
+      // It may turn out to be a cheap one: it is worth what others ask for theirs, unidentified too.
+      ...(found.unique && item.unidentified && !item.name && { identified: { option: "false" } }),
+    },
     req_filters: maxRequiredLevel ? { lvl: { max: maxRequiredLevel } } : {},
     equipment_filters: Object.fromEntries(equipment),
   };

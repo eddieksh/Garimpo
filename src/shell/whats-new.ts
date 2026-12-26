@@ -14,6 +14,18 @@ export const RELEASES_URL = "https://github.com/eddieksh/Garimpo/releases";
 
 export const RELEASE_NOTES: ReleaseNotes[] = [
   {
+    version: "0.9.8",
+    kind: "fixes",
+    title: { en: "Unidentified uniques, priced as such", pt: "Únicos não identificados com o preço certo" },
+    sections: [
+      {
+        items: [
+          { en: "An unidentified unique no longer shows the price of what it may be: it says so, with the lowest price asked for one that is unidentified too.", pt: "Um único não identificado não mostra mais o preço do que ele pode ser: aparece como não identificado, com o menor preço pedido por outro também sem identificar." },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.9.7",
     kind: "features",
     title: { en: "See what went, and craft it", pt: "Veja o que saiu, e crafte igual" },

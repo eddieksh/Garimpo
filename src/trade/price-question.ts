@@ -45,7 +45,7 @@ export function usePriceQuestion(props: Readonly<{ item: CopiedItem; options?: P
     /** What the seller wants. "": anything. */
     currency: "",
     filters: noFilters() as PriceFilters,
-    /** Which unique an unidentified one is taken for. */
+    /** Which unique an unidentified one is taken for. "": none, it is priced unidentified. */
     unique: "",
   });
 
@@ -57,7 +57,6 @@ export function usePriceQuestion(props: Readonly<{ item: CopiedItem; options?: P
   /** It is worth something as itself, and as a base: two searches. */
   const twoWays = computed(() => anyBase.value && !isPlain.value && !props.item.unidentified);
   const candidates = computed(() => possibleUniques(props.item, found.value.base, uniques.snapshot, props.league));
-  const undecided = computed(() => asked.unique === "" && candidates.value.length > 1);
   /** The item, named once it is known which unique it is. */
   const named = computed<CopiedItem>(() => (asked.unique ? { ...props.item, name: asked.unique } : props.item));
 
@@ -81,9 +80,8 @@ export function usePriceQuestion(props: Readonly<{ item: CopiedItem; options?: P
     asked.filters.minSockets = exceptional ? sockets : undefined;
   }
   watch(found, () => {
-    const only = candidates.value.length === 1 ? candidates.value[0]!.name : "";
     Object.assign(asked, {
-      usableAt: { on: false, value: props.item.requiredLevel ?? 1 }, saleType: options.value.saleType, filters: noFilters(), unique: only,
+      usableAt: { on: false, value: props.item.requiredLevel ?? 1 }, saleType: options.value.saleType, filters: noFilters(), unique: "",
     });
     start(isPlain.value && anyBase.value ? "base" : "similar");
   }, { immediate: true });
@@ -135,7 +133,7 @@ export function usePriceQuestion(props: Readonly<{ item: CopiedItem; options?: P
   }
 
   return {
-    options, found, asked, anyBase, twoWays, candidates, undecided, named, count, canAskLess,
+    options, found, asked, anyBase, twoWays, candidates, named, count, canAskLess,
     lines: computed(() => statLines(found.value, options.value)),
     start, tick, bound, askLess, limits, query,
   };

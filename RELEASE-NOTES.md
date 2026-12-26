@@ -1,4 +1,8 @@
-**Garimpo 0.9.7**
+**Garimpo 0.9.8**
+
+- **Item único não identificado com o preço certo:** antes ele aparecia com o valor de um item já identificado, como um Heavy Belt com o preço do Headhunter. Agora mostra "não identificado" e o menor preço pedido por outro da mesma base, também sem identificar. Vale para os itens no chão e para o Alt + F, onde você ainda pode clicar em cada único que ele pode ser.
+
+**Também novo, da 0.9.7**
 
 - **Procurados mostra o que saiu:** clique em "O que saiu" para ver os últimos itens reais de cada tipo que deixaram a venda, com base, modificadores, tiers, preço e quanto tempo ficaram anunciados. Já serve de modelo para craftar desde a primeira hora.
 - A página diz quando será a próxima leitura, ordena por velocidade ou por preço, e o Início mostra os três tipos que mais saem.

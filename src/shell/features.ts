@@ -103,7 +103,7 @@ export const FEATURES: { title: string; features: Feature[] }[] = [
         id: "ground", icon: "eye", name: say("Screen read"), key: "screenRead", needs: "screenRead",
         gist: say("The value of what is on the ground, beside its name."),
         more: [
-          say("Press Alt, the game's own key that shows the names, or {key}. “min.” is the lowest price asked, “≈” an estimate, and “up to” the dearest an unidentified unique can be."),
+          say("Press Alt, the game's own key that shows the names, or {key}. “min.” is the lowest price asked, “≈” an estimate. An unidentified unique is priced as others sell theirs, unidentified."),
           say("The same key reads the Runeshape tome's rewards, and the options of the Well of Souls once its item was checked."),
           say("One press reads the screen once, with Windows' own reader: the game must be in English, and a line can be missed."),
         ],

@@ -29,6 +29,7 @@ const WRITTEN: Record<string, string> = {
 { Suffix Modifier "of the Furnace" (Tier: 6) — Elemental, Fire, Resistance }
 +17(16-20)% to Fire Resistance`),
   "made-amulet-instilled": item("Amulets", "Dusk Charm\nGold Amulet", "Item Level: 80", "Allocates Succour (enchant)", AMULET),
+  "made-belt-unidentified": ["Item Class: Belts\nRarity: Unique\nHeavy Belt", "Item Level: 80", "Unidentified"].join(PART),
   "made-gem": ["Item Class: Skill Gems\nRarity: Gem\nRepulsion", "Level: 13\nQuality: +5%", "Sockets: G G G"].join(PART),
 };
 

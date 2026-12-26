@@ -40,6 +40,20 @@ describe("showGroundLabels", () => {
     for (const answer of [async () => undefined, async () => { throw "wait:7"; }])
       expect((await run([line("Headhunter", 0, 0)], { uniques, lowest: answer })).shown.map((l) => say(l[0])).slice(-1)).toEqual(["≈ 3 div"]);
   });
+  it("never gives an unidentified unique the price of what it may be", async () => {
+    const of = (name: string, exalted: number) => ({ key: name, name, base: "Heavy Belt", exalted, listings: 50 });
+    const label = { ...line("Heavy Belt", 0, 0), unique: true };
+    // Whether several are known of its base, or one alone.
+    for (const items of [[of("Headhunter", 90_000), of("Ryslatha's Coil", 5)], [of("Headhunter", 90_000)]]) {
+      const lowest = vi.fn(async (_queries: object[]): Promise<number | undefined> => 7);
+      const { shown } = await run([label], { uniques: { league: "L", fetchedAt: 0, items } as never, lowest });
+      expect(shown.map((l) => say(l[0]))).toEqual(["unidentified …", "unidentified min. 7 ex 0.7 chaos"]);
+      expect(shown.flat().map(({ name }) => name)).toEqual(["Heavy Belt", "Heavy Belt"]);
+      expect(lowest.mock.calls[0][0]).toMatchObject([{ query: { type: "Heavy Belt", filters: { misc_filters: { filters: { identified: { option: "false" } } } } } }]);
+      const none = await run([label], { uniques: { league: "L", fetchedAt: 0, items } as never, lowest: async () => undefined });
+      expect(none.shown.slice(-1)[0]).toMatchObject([{ text: "unidentified no price", prices: [], muted: true, best: false }]);
+    }
+  });
   it("asks once for two of the same base", async () => {
     const lowest = vi.fn(async () => 450);
     await run([line("Exceptional Adorned Coat", 0, 0), line("Exceptional Adorned Coat", 300, 90)], { lowest });

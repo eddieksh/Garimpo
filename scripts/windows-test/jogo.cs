@@ -12,7 +12,9 @@ class Game : Form {
     readonly Image[] pictures;
     Image picture;
     bool names;
-    static readonly string[] Ground = { "Divine Orb", "Chaos Orb", "Simulacrum" };
+    static readonly string[] Ground = { "Divine Orb", "Chaos Orb", "Simulacrum", "Heavy Belt" };
+    /** The last is in the uniques' colour and has its base for a name: nobody identified it. */
+    static Color ColorOf(int i) { return i == Ground.Length - 1 ? Color.FromArgb(175, 96, 37) : Color.FromArgb(230, 220, 190); }
     Game(string item, Image[] pictures) {
         this.item = item;
         this.pictures = pictures;
@@ -41,7 +43,7 @@ class Game : Form {
             for (int i = 0; i < Ground.Length; i++) {
                 var at = new Rectangle(260 + 60 * i, 220 + 90 * i, 210, 34);
                 e.Graphics.FillRectangle(Brushes.Black, at);
-                TextRenderer.DrawText(e.Graphics, Ground[i], font, at, Color.FromArgb(230, 220, 190), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(e.Graphics, Ground[i], font, at, ColorOf(i), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
         }
     }

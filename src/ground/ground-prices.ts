@@ -19,9 +19,9 @@ export interface GroundPrice extends Box {
   /** For the whole stack, in the league's primary currency. */
   value: number;
   count: number;
-  /** Unidentified: the dearest unique this base can be. */
-  upTo: boolean;
-  /** The base of a unique known for sure: it can be searched on the trade site. */
+  /** Which unique it is can't be told: `name` is its base, and `value` what the dearest it can be is worth, which isn't its price. */
+  unidentified: boolean;
+  /** A unique's: it can be searched on the trade site. */
   base?: string;
 }
 
@@ -71,7 +71,7 @@ export function groundPrices(lines: ScreenLine[], values: Record<string, number>
   const whole = (names: string[], among = labels) => matchNames(among, names).filter((m) => isWhole(m.text, m.name));
   const price = (u: Unique) => u.exalted * units.exalted!;
 
-  const found: GroundPrice[] = whole(Object.keys(values)).map((m) => ({ ...boxOf(m), name: m.name, value: values[m.name] * m.count, count: m.count, upTo: false }));
+  const found: GroundPrice[] = whole(Object.keys(values)).map((m) => ({ ...boxOf(m), name: m.name, value: values[m.name] * m.count, count: m.count, unidentified: false }));
 
   // Uniques: by name once identified, else by base, for the labels in the uniques' colour only.
   const free = labels.filter((l) => !found.some((f) => samePlace(f, l)));
@@ -83,7 +83,7 @@ export function groundPrices(lines: ScreenLine[], values: Record<string, number>
     if (under) used.add(under);
     const same = items.filter((u) => u.name === m.name).sort((a, b) => b.listings - a.listings);
     const unique = same.find((u) => u.base === under?.name) ?? same[0];
-    found.push({ ...boxOf(m), name: m.name, value: price(unique), count: 1, upTo: false, base: unique.base });
+    found.push({ ...boxOf(m), name: m.name, value: price(unique), count: 1, unidentified: false, base: unique.base });
   }
   for (const m of bases) {
     if (used.has(m)) continue;
@@ -91,7 +91,7 @@ export function groundPrices(lines: ScreenLine[], values: Record<string, number>
     // An odd price asked for one of two copies on sale isn't a value.
     const solid = all.filter((u) => u.listings >= FEW_LISTINGS);
     const [best] = (solid.length ? solid : all).sort((a, b) => b.exalted - a.exalted);
-    found.push({ ...boxOf(m), name: best.name, value: price(best), count: 1, upTo: all.length > 1, ...(all.length === 1 && { base: best.base }) });
+    found.push({ ...boxOf(m), name: m.name, value: price(best), count: 1, unidentified: true, base: m.name });
   }
   return inReadingOrder(found);
 }
