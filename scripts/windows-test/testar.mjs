@@ -141,6 +141,13 @@ try {
     await main.run(`[...document.querySelectorAll('nav button')].find((b) => b.innerText.trim() === ${JSON.stringify(name)})?.click()`);
     const text = await until(() => main.text("main").then((text) => expected.test(text) && text), 15);
     check(`tela ${name}`, !!text);
+    if (name === "Procurados") {
+      await main.run(`document.querySelector('.demand .track input').click()`);
+      const count = () => main.text(".demand [role=status]").then((line) => Number(/(\d+) de 21/.exec(line)?.[1] ?? 0));
+      check("o tracker escolhe anúncios no site de trocas", !!(await until(async () => (await count()) >= 1, 40)), `${await count()} de 21 tipos; ${await main.text(".demand .bad")}`);
+      picture("procurados");
+      await main.run(`document.querySelector('.demand .track input').click()`);
+    }
     if (name === "Lucro de craft") note((text || "").split("\n").filter((line) => line.includes("→")).slice(0, 3).join(" | "));
     if (name !== "Lucro de craft") continue;
     // The recipe opened asks the trade site, now and again a minute later.

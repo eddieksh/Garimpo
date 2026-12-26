@@ -21,7 +21,7 @@ it("says when to come back, then what is wanted, and opens it on the site", asyn
   const settings = { ...STARTING_SETTINGS, demandTracker: true };
   const { root, close } = await mounted(DemandPanel, { settings });
   expect(root.text).toContain("about an hour");
-  demand.data = { league: "Standard", samples: [], outcomes: Array.from({ length: 20 }, (_, i) => ({ kind: "weapon.bow", at: Date.now(), price: 600, stats: i < 8 ? ["1202301673"] : [], hours: 6, gone: i < 10 })) };
+  demand.data = { league: "Standard", samples: [], outcomes: Array.from({ length: 20 }, (_, i) => ({ kind: "weapon.bow", at: Date.now(), price: 600, stats: i < 8 ? ["1202301673"] : [], hours: 6, gone: i < 10, ...(i === 9 && { item: { base: "Warmonger Bow", ilvl: 82, lines: [{ text: "+2 to Level of all Projectile Skills", tier: "S3" }] } }) })) };
   await settled();
   expect(root.all("tbody")[0]!.text).toMatch(/Bow.*39%.*10 of 20.*Level of all Projectile Skills.*80% against 0%/);
   // Of too few gone, how many they are and no percentage.
@@ -32,7 +32,11 @@ it("says when to come back, then what is wanted, and opens it on the site", asyn
   expect(root.all("span", "share")).toHaveLength(0);
   demand.data = whole;
   await settled();
-  await click(only(root.all("button", "small")));
+  const [went, site] = root.all("button", "small");
+  expect(root.text).not.toContain("Warmonger Bow");
+  await click(went!);
+  expect(only(root.all("ul", "examples")).text).toMatch(/Warmonger Bow.*ilvl 82.*gone in 6 h.*S3.*Projectile/);
+  await click(site!);
   const { query } = JSON.parse(new URL(opened[0]!).searchParams.get("q")!);
   expect(query.stats[0].filters[0].id).toBe("explicit.stat_1202301673");
   expect(query.filters.trade_filters.filters.indexed).toBeUndefined();

@@ -5,6 +5,9 @@ import { followedRows, marketRows, movers, percent, sparkline, tone } from "../m
 import { checkIdeas, payingNow } from "../craft/ideas-now";
 import { uniques } from "../market/uniques";
 import { hunter, refreshMarket } from "../hunter/service";
+import { ENOUGH, demandOf } from "../demand/demand";
+import { demand } from "../demand/service";
+import { optionText } from "../trade/site-lists";
 import { divineInExalted, priceText } from "../market/price-text";
 import { formatPrice, prices } from "../market/prices";
 import { NAMES_KEY } from "../options/keys";
@@ -24,6 +27,8 @@ const moves = computed(() => [
   { title: "Falling", list: movers(rows.value, "down", WORTH, 6) },
 ]);
 const followed = computed(() => followedRows(rows.value, props.settings.followed));
+/** Only what is no longer chance. */
+const wanted = computed(() => (props.settings.demandTracker ? demandOf(demand.data).filter(({ gone }) => gone >= ENOUGH).slice(0, 3) : []));
 const divine = computed(() => divineInExalted());
 const divineRow = computed(() => rows.value.find((r) => r.name === "Divine Orb"));
 onMounted(() => void refreshMarket(props.settings).catch(() => {}));
@@ -92,6 +97,13 @@ const keys = computed(() => {
             </li>
           </ul>
           <button class="small" @click="$emit('go', 'profit')">{{ t("See the recipes") }}</button>
+        </div>
+        <div v-if="wanted.length" class="box">
+          <h2>{{ t("In demand") }}</h2>
+          <ul class="plain">
+            <li v-for="row in wanted" :key="row.kind"><span class="what">{{ t(optionText("type_filters", "category", row.kind)) }}</span><span class="price">{{ priceText(row.price!) }}</span></li>
+          </ul>
+          <button class="small" @click="$emit('go', 'demand')">{{ t("See what leaves fast") }}</button>
         </div>
         <div class="box">
           <h2>{{ t("Followed") }}</h2>

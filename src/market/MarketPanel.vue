@@ -114,6 +114,9 @@ const page = (r: MarketRow) => (prices.snapshot?.leagueUrl && r.page ? `https://
 <style scoped>
 td:last-child > * + * { margin-left: .4rem; }
 .more { margin-top: .6rem; }
+/* The change says it already. */
+@media (max-width: 760px) { :is(th, td):nth-child(4) { display: none; } }
+@media (max-width: 640px) { :is(th, td):nth-child(5) { display: none; } }
 .tool .star { padding: .1rem; margin-right: .3rem; background: none; border-color: transparent; color: #6d8e97; vertical-align: -.2rem; }
 .tool .star svg { width: 1.05rem; height: 1.05rem; display: block; }
 .tool .star.on { color: #f2b84b; }

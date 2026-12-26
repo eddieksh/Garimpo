@@ -1932,4 +1932,9 @@ export const PT: Record<string, string> = {
   "still few to be sure": "ainda poucos para ter certeza",
   "Which kinds of rare items leave the trade site fastest, and with which modifiers: what to craft to sell.": "Que tipos de itens raros saem mais rápido do site de trocas, e com quais modificadores: o que craftar para vender.",
   "Turn it on and leave Garimpo open. It follows offers just listed and looks at them again hours later, a few at a time, so your own searches always have room.": "Ligue e deixe o Garimpo aberto. Ele acompanha anúncios novos e olha de novo horas depois, poucos por vez, para sempre sobrar espaço para as suas buscas.",
+  "Following {n} offers. Next look at {time}.": "Acompanhando {n} anúncios. Próxima leitura às {time}.",
+  "Leave fastest": "Saem mais rápido",
+  "What went": "O que saiu",
+  "gone in {time}": "saiu em {time}",
+  "See what leaves fast": "Ver o que sai rápido",
 };

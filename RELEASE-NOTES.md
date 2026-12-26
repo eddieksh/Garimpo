@@ -1,4 +1,11 @@
-**Garimpo 0.9.6**
+**Garimpo 0.9.7**
+
+- **Procurados mostra o que saiu:** clique em "O que saiu" para ver os últimos itens reais de cada tipo que deixaram a venda, com base, modificadores, tiers, preço e quanto tempo ficaram anunciados. Já serve de modelo para craftar desde a primeira hora.
+- A página diz quando será a próxima leitura, ordena por velocidade ou por preço, e o Início mostra os três tipos que mais saem.
+- Os modificadores mais procurados só aparecem quando há dados suficientes; antes, podiam ser acaso.
+- A tabela do Mercado cabe em janelas estreitas.
+
+**Também novo, da 0.9.6**
 
 - **Procurados, uma página nova:** mostra que tipos de itens raros saem mais rápido do site de trocas, por que preço e com quais modificadores, para você saber o que craftar. Ligue "Acompanhar a procura enquanto o Garimpo estiver aberto". Os primeiros números saem em cerca de uma hora e levam cerca de um dia para ficar confiáveis; até lá, a página marca os que ainda têm poucos dados.
 - O site não informa o que foi vendido: o dono também pode ter retirado o item. Compare os tipos entre si e confira o preço antes de craftar.

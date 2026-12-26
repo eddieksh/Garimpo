@@ -3,6 +3,8 @@
 // again hours later, and count how fast they leave. Left isn't always sold (its owner may have taken it back): it
 // compares kinds of items, it doesn't count sales.
 
+import { listingItem, type ListingLine } from "../trade/offers";
+
 type Json = Record<string, any>;
 
 /** What players craft, as the trade site calls it. */
@@ -25,6 +27,8 @@ export const AT_ONCE = 10;
 /** What is wanted changes with the days. */
 const KEPT_FOR = 48 * HOUR;
 const KEPT = 200;
+/** Whole items kept of each kind, the last gone. */
+export const EXAMPLES = 6;
 /** Under this many gone, how fast they go is chance. */
 export const ENOUGH = 8;
 
@@ -42,7 +46,9 @@ export const demandSearch = (kind: string): Json => ({
 });
 
 /** An offer looked at. `stats`: its modifiers, by the site's number. `hours`: how long it was, or has been, on sale since it was sampled. */
-export interface Outcome { kind: string; at: number; price: number; stats: string[]; hours: number; gone: boolean }
+export interface Outcome { kind: string; at: number; price: number; stats: string[]; hours: number; gone: boolean; /** Of one that is gone. */ item?: Example }
+/** What one could craft: it went. */
+export interface Example { base: string; ilvl?: number; lines: ListingLine[] }
 export interface Sample {
   kind: string;
   search: string;
@@ -67,8 +73,15 @@ export function outcome(kind: string, at: number, answer: Json | null, worth: (c
   const until = gone ? Date.parse(indexed) || now : now;
   const mods = PARTS.flatMap((part) => (Array.isArray(answer!.item?.[`${part}Mods`]) ? answer!.item[`${part}Mods`] : []));
   const stats = mods.map((mod: Json) => /stat_(\d+)$/.exec(String(mod?.hash))?.[1]).filter((stat): stat is string => !!stat);
-  return { kind, at, price, stats: [...new Set(stats)], hours: Math.min(Math.max(until, at), now) / HOUR - at / HOUR, gone };
+  return { kind, at, price, stats: [...new Set(stats)], hours: Math.min(Math.max(until, at), now) / HOUR - at / HOUR, gone, ...(gone && { item: exampleOf(answer!.item) }) };
 }
+function exampleOf(item: Json | undefined): Example | undefined {
+  const read = listingItem(item);
+  return read && { base: plainBase(item!, read.base), ilvl: read.ilvl, lines: read.sections.filter(({ kind }) => PARTS.includes(kind)).flatMap(({ lines }) => lines) };
+}
+const plainBase = (item: Json, fallback: string) => (typeof item.baseType === "string" && item.baseType) || fallback;
+const leftAt = ({ at, hours }: Outcome) => at + hours * HOUR;
+const lastGone = (seen: Outcome[]) => seen.filter(({ gone, item }) => gone && item?.lines.length).sort((a, b) => leftAt(b) - leftAt(a)).slice(0, EXAMPLES);
 
 // ---- What to do next
 
@@ -93,12 +106,21 @@ export function looked(data: DemandData, sample: Sample, ids: string[], found: R
   return { ...data, samples: others, outcomes: recent([...data.outcomes, ...Object.values(after.seen)], now) };
 }
 function recent(outcomes: Outcome[], now: number): Outcome[] {
-  return KINDS.flatMap((kind) => outcomes.filter((one) => one.kind === kind && now - one.at < KEPT_FOR).slice(-KEPT));
+  return KINDS.flatMap((kind) => {
+    const kept = outcomes.filter((one) => one.kind === kind && now - one.at < KEPT_FOR).slice(-KEPT);
+    const shown = new Set(lastGone(kept));
+    return kept.map((one) => (one.item && !shown.has(one) ? { ...one, item: undefined } : one));
+  });
 }
 /** Without what is too old to tell of today. */
 export const stillGood = (data: DemandData, now: number): DemandData => ({
   ...data, samples: data.samples.filter(({ at }) => now - at < KEPT_FOR), outcomes: recent(data.outcomes, now),
 });
+
+/** When offers are looked at again: undefined with none followed. */
+export function nextLook({ samples }: DemandData): number | undefined {
+  return samples.length ? Math.min(...samples.map(({ at, looks }) => at + LOOKS[looks]!)) : undefined;
+}
 
 // ---- What it says
 
@@ -115,6 +137,8 @@ export interface Demand {
   /** In Exalted Orbs, the middle one of those gone. */
   price?: number;
   wanted: WantedStat[];
+  /** The last gone, the latest first. */
+  examples: Outcome[];
 }
 export const SPAN = 6;
 const middle = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1];
@@ -147,7 +171,7 @@ export function demandOf({ samples, outcomes }: DemandData): Demand[] {
     const hours = seen.reduce((sum, one) => sum + one.hours, 0);
     return [{
       kind, of: seen.length, gone: gone.length, share: leaving(gone.length, hours), sure: leaving(atLeast(gone.length), hours),
-      price: middle(gone.map(({ price }) => price)), wanted: wantedStats(gone, left),
+      price: middle(gone.map(({ price }) => price)), wanted: wantedStats(gone, left), examples: lastGone(gone),
     }];
   }).sort((a, b) => b.sure - a.sure || b.of - a.of);
 }

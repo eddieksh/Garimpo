@@ -1,7 +1,9 @@
 # Changelog
 
-## Next
+## 0.9.7
 
+- In demand shows what went: the last six items of each kind, with their base, modifiers and tiers, price, and how long they were on sale. It also says when it looks next, sorts by price, and has its place in Home.
+- The market's table fits in a narrow window.
 - In demand names modifiers only once eight or more of a kind are gone: of fewer, what they share is chance.
 
 ## 0.9.6

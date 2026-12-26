@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { KINDS, LOOKS, atLeast, demandOf, demandSearch, looked, newSample, nextStep, noDemand, outcome, stillGood, type Outcome } from "./demand";
+import { EXAMPLES, KINDS, LOOKS, atLeast, demandOf, demandSearch, looked, newSample, nextLook, nextStep, noDemand, outcome, stillGood, type Outcome } from "./demand";
 
 const HOUR = 3_600_000, NOW = 1_800_000_000_000;
 const seen = (kind: string, gone: boolean, stats: string[] = [], hours = gone ? 1 : 6, price = 100): Outcome => ({ kind, at: NOW - 7 * HOUR, price, stats, hours, gone });
@@ -76,4 +76,21 @@ it("names the modifiers those gone have more often, not what all have, nor what 
   expect(demandOf({ ...noDemand(), outcomes: outcomes("weapon.bow", 5, 40) })[0]!.wanted).toEqual([]);
   const near = [...Array.from({ length: 10 }, (_, i) => seen("jewel", true, i < 5 ? ["9"] : [])), ...Array.from({ length: 10 }, (_, i) => seen("jewel", false, i < 4 ? ["9"] : []))];
   expect(demandOf({ ...noDemand(), outcomes: near })[0]!.wanted).toEqual([]);
+});
+it("keeps whole the last few that went, as something to craft", () => {
+  const item = { baseType: "Solar Amulet", typeLine: "Solar Amulet", ilvl: 82, implicitMods: [{ description: "+12 to [Spirit]" }], explicitMods: [{ description: "+3 to Level of all [Projectile] Skills", hash: "stat.explicit.stat_1", mods: [{ tier: "S1" }] }] };
+  const answer = (gone: boolean, hours: number) => ({ id: "x", gone, listing: { price: { amount: 1, currency: "divine" }, indexed: new Date(NOW + hours * HOUR).toISOString() }, item });
+  const read = (gone: boolean, hours: number) => outcome("jewel", NOW, answer(gone, hours), () => 300, NOW + 6 * HOUR)!;
+  expect(read(true, 1).item).toEqual({ base: "Solar Amulet", ilvl: 82, lines: [{ text: "+3 to Level of all Projectile Skills", tier: "S1" }] });
+  expect(read(false, 1).item).toBeUndefined();
+  const all = [1, 5, 2, 4, 3, 0, 1.5, 2.5].map((hours) => read(true, hours));
+  const { outcomes } = stillGood({ ...noDemand(), outcomes: all }, NOW + 6 * HOUR);
+  expect(outcomes).toHaveLength(8);
+  expect(outcomes.filter((one) => one.item)).toHaveLength(EXAMPLES);
+  expect(demandOf({ ...noDemand(), outcomes })[0]!.examples.map(({ hours }) => hours)).toEqual([5, 4, 3, 2.5, 2, 1.5]);
+});
+it("says when it looks next", () => {
+  expect(nextLook(noDemand())).toBeUndefined();
+  const samples = [{ ...newSample("jewel", "s", ids(1), NOW), looks: 1 }, newSample("weapon.bow", "s", ids(1), NOW + HOUR)];
+  expect(nextLook({ ...noDemand(), samples })).toBe(NOW + 2 * HOUR);
 });
